@@ -126,6 +126,7 @@ autom4te*.cache
 autoscan.log
 autoscan-*.log
 depcomp
+test-driver
 aclocal.m4
 compile
 confdefs.h
