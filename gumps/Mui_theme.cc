@@ -43,14 +43,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 namespace {
 	// Config key names for each colour role (theme/colours/<name>).
-	constexpr std::array<const char*, int(Mui_colour::count)> colour_names = {
-			"backdrop",     "window",       "panel",         "panel_alt",     "frame",   "frame_light", "frame_dark",
-			"text",         "text_dim",     "text_on_accent", "text_on_danger", "title_text",   "accent",  "accent_hover", "focus",
-			"danger",       "warning",      "success",       "badge_now",     "badge_restart", "badge_changed",
-			"cheat_accent"};
+	constexpr std::array<const char*, int(Mui_colour::count)> colour_names
+			= {"backdrop",   "window",        "panel",         "panel_alt",      "frame",          "frame_light",
+			   "frame_dark", "text",          "text_dim",      "text_on_accent", "text_on_danger", "title_text",
+			   "accent",     "accent_hover",  "focus",         "danger",         "warning",        "success",
+			   "badge_now",  "badge_restart", "badge_changed", "cheat_accent"};
 
-	constexpr std::array<const char*, int(Mui_font_role::count)> font_role_names
-			= {"title", "heading", "body", "small", "mono"};
+	constexpr std::array<const char*, int(Mui_font_role::count)> font_role_names = {"title", "heading", "body", "small", "mono"};
 
 	constexpr std::array<const char*, int(Mui_face::count)> face_names = {"sans", "sans_bold", "serif", "serif_bold"};
 
@@ -61,7 +60,7 @@ namespace {
 
 	const std::array<Builtin, 2> builtins = {
 			{{"ultima", EXULT_FLX_MUI_ULTIMA_THM}, {"modern", EXULT_FLX_MUI_MODERN_THM}}
-	};
+    };
 
 	std::string exult_flx_path() {
 		return BUNDLE_CHECK(BUNDLE_EXULT_FLX, EXULT_FLX);
@@ -178,9 +177,9 @@ uint8 Mui_theme::nearest_index(uint32 want) {
 	uint8     idx  = 0;
 	// Only the non-cycling colours (0xe0 and up rotate).
 	for (int i = 0; i < 0xe0; i++) {
-		const int  r  = int((pal.rgb[i] >> 16) & 0xff);
-		const int  g  = int((pal.rgb[i] >> 8) & 0xff);
-		const int  b  = int(pal.rgb[i] & 0xff);
+		const int r = int((pal.rgb[i] >> 16) & 0xff);
+		const int g = int((pal.rgb[i] >> 8) & 0xff);
+		const int b = int(pal.rgb[i] & 0xff);
 		// Weighted distance, closer to perceived difference than plain RGB.
 		const long dr = r - wr;
 		const long dg = g - wg;
@@ -215,12 +214,12 @@ uint8 Mui_theme::blend_index(uint8 from, uint8 to, int num, int den) {
 	const uint32 a   = pal.rgb[from];
 	const uint32 b   = pal.rgb[to];
 	auto         mix = [&](int shift) {
-		const int ca = int((a >> shift) & 0xff);
-		const int cb = int((b >> shift) & 0xff);
-		return uint32(ca + (cb - ca) * num / den) << shift;
+        const int ca = int((a >> shift) & 0xff);
+        const int cb = int((b >> shift) & 0xff);
+        return uint32(ca + (cb - ca) * num / den) << shift;
 	};
-	const uint8 idx       = nearest_index(mix(16) | mix(8) | mix(0));
-	pal.blend_cache[key]  = idx;
+	const uint8 idx      = nearest_index(mix(16) | mix(8) | mix(0));
+	pal.blend_cache[key] = idx;
 	return idx;
 }
 
@@ -237,16 +236,16 @@ float Mui_theme::ui_scale(int display_w, int display_h, int percent) {
 void Mui_theme::apply(const Configuration& conf) {
 	std::string s;
 	auto        get = [&](const char* key, std::string& out) {
-		const std::string k = std::string("theme/") + key;
-		if (!conf.key_exists(k)) {
-			return false;
-		}
-		conf.value(k, out, "");
-		// Trim whitespace left by multi-line values.
-		const auto b = out.find_first_not_of(" \t\r\n");
-		const auto e = out.find_last_not_of(" \t\r\n");
-		out          = b == std::string::npos ? std::string() : out.substr(b, e - b + 1);
-		return true;
+        const std::string k = std::string("theme/") + key;
+        if (!conf.key_exists(k)) {
+            return false;
+        }
+        conf.value(k, out, "");
+        // Trim whitespace left by multi-line values.
+        const auto b = out.find_first_not_of(" \t\r\n");
+        const auto e = out.find_last_not_of(" \t\r\n");
+        out          = b == std::string::npos ? std::string() : out.substr(b, e - b + 1);
+        return true;
 	};
 	auto get_float = [&](const char* key, float& out) {
 		std::string v;
@@ -313,8 +312,8 @@ void Mui_theme::apply(const Configuration& conf) {
 void Mui_theme::resolve_colours() {
 	// The test driver logs each theme's palette mapping once.
 	static std::vector<std::string> reported;
-	const bool report = std::getenv("EXULT_MUI_TEST") != nullptr
-						&& std::find(reported.begin(), reported.end(), name) == reported.end();
+	const bool                      report
+			= std::getenv("EXULT_MUI_TEST") != nullptr && std::find(reported.begin(), reported.end(), name) == reported.end();
 	if (report) {
 		reported.push_back(name);
 	}
@@ -322,8 +321,9 @@ void Mui_theme::resolve_colours() {
 		idx[i] = nearest_index(rgb[i]);
 		if (report) {
 			char line[96];
-			snprintf(line, sizeof(line), "MUI-TEST info theme %s %s #%06x -> %u #%06x", name.c_str(), colour_names[i],
-					 unsigned(rgb[i]), unsigned(idx[i]), unsigned(index_rgb(idx[i])));
+			snprintf(
+					line, sizeof(line), "MUI-TEST info theme %s %s #%06x -> %u #%06x", name.c_str(), colour_names[i],
+					unsigned(rgb[i]), unsigned(idx[i]), unsigned(index_rgb(idx[i])));
 			std::cout << line << std::endl;
 		}
 	}
@@ -331,16 +331,20 @@ void Mui_theme::resolve_colours() {
 
 std::shared_ptr<Mui_theme> Mui_theme::load(const std::string& want_in) {
 	// "classic_enhanced" is an alias of the built-in "ultima" theme.
-	const std::string want = want_in == "classic_enhanced" ? "ultima" : want_in;
-	auto theme = std::make_shared<Mui_theme>();
+	const std::string want  = want_in == "classic_enhanced" ? "ultima" : want_in;
+	auto              theme = std::make_shared<Mui_theme>();
 	// Compiled-in values match data/mui_modern.thm, used if exult.flx lacks it.
 	const std::array<uint32, int(Mui_colour::count)> defaults
-			= {0x000000, 0x161a20, 0x232a35, 0x2c3442, 0x3a4352, 0x4b5566, 0x11151b, 0xe6e9ef, 0x9aa3b2, 0xffffff, 0xffffff, 0xe6e9ef,
-			   0x3d7eff, 0x5a92ff, 0x8fb4ff, 0xe0483e, 0xe0a030, 0x3fb06a, 0x3fb06a, 0xe0a030, 0x3d7eff, 0xe0483e};
+			= {0x000000, 0x161a20, 0x232a35, 0x2c3442, 0x3a4352, 0x4b5566, 0x11151b, 0xe6e9ef, 0x9aa3b2, 0xffffff, 0xffffff,
+			   0xe6e9ef, 0x3d7eff, 0x5a92ff, 0x8fb4ff, 0xe0483e, 0xe0a030, 0x3fb06a, 0x3fb06a, 0xe0a030, 0x3d7eff, 0xe0483e};
 	theme->rgb   = defaults;
 	theme->fonts = {
-			{{Mui_face::sans_bold, 24}, {Mui_face::sans_bold, 16}, {Mui_face::sans, 16}, {Mui_face::sans, 13}, {Mui_face::sans, 13}}
-	};
+			{{Mui_face::sans_bold, 24},
+			 {Mui_face::sans_bold, 16},
+			 {Mui_face::sans, 16},
+			 {Mui_face::sans, 13},
+			 {Mui_face::sans, 13}}
+    };
 	std::string text;
 	if (read_theme_text("modern", text)) {
 		Configuration base("", "theme");

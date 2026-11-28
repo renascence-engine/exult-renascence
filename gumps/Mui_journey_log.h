@@ -48,8 +48,8 @@ public:
 	bool key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
 
 	// Test driver access.
-	int         saves_count() const;    // Numbered saves found.
-	int         visible_count() const;  // Saves shown (after the search).
+	int         saves_count() const;      // Numbered saves found.
+	int         visible_count() const;    // Saves shown (after the search).
 	std::string visible_name(int index) const;
 	bool        select_by_name(const std::string& name);
 
@@ -83,9 +83,9 @@ private:
 	int                                first_free = 0;
 	int                                sel_slot   = -3;    // -2 current, -1 quick, else slot number.
 	std::string                        search;
-	Sort                               sort       = Sort::newest;
-	bool                               list_view  = false;
-	bool                               restored   = false;
+	Sort                               sort          = Sort::newest;
+	bool                               list_view     = false;
+	bool                               restored      = false;
 	Mui_button*                        load_button   = nullptr;
 	Mui_button*                        save_button   = nullptr;
 	Mui_button*                        rename_button = nullptr;

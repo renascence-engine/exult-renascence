@@ -28,8 +28,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "GameEngineOptions_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
-#include "Mui_router.h"
 #include "InputOptions_gump.h"
+#include "Mui_router.h"
 #include "Newfile_gump.h"
 #include "Text_button.h"
 #include "UIOptions_gump.h"
@@ -78,12 +78,15 @@ public:
 	static auto MenuStyleLabel_() {
 		return get_text_msg(0xC04 - msg_file_start);
 	}
+
 	static auto Classic_() {
 		return get_text_msg(0xC05 - msg_file_start);
 	}
+
 	static auto Ultima_() {
 		return get_text_msg(0xC01 - msg_file_start);
 	}
+
 	static auto Modern_() {
 		return get_text_msg(0xC02 - msg_file_start);
 	}
@@ -128,11 +131,11 @@ void Gamemenu_gump::createButtons() {
 	// The one way back from Classic to the themed menus; the menus follow
 	// the setting the next time they open.
 	if (!gwin->is_in_exult_menu()) {
-		const string style = Mui::menu_style();
-		string       name  = style == "classic" ? string(Strings::Classic_())
-								  : style == "ultima" ? string(Strings::Ultima_())
-								  : style == "modern" ? string(Strings::Modern_())
-													  : style;
+		const string style     = Mui::menu_style();
+		string       name      = style == "classic"  ? string(Strings::Classic_())
+								 : style == "ultima" ? string(Strings::Ultima_())
+								 : style == "modern" ? string(Strings::Modern_())
+													 : style;
 		buttons[id_menu_style] = std::make_unique<Gamemenu_button>(
 				this, &Gamemenu_gump::menu_style, string(Strings::MenuStyleLabel_()) + name, margin, yForRow(y++),
 				preferred_button_width, 11);
