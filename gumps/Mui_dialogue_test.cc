@@ -187,11 +187,11 @@ namespace {
 			Mui_selftest::report(false, "conv-click " + part, "no such part");
 			return;
 		}
-		Game_window* gwin = Game_window::get_instance();
-		int          sx;
-		int          sy;
-		float        wx;
-		float        wy;
+		Game_window*  gwin = Game_window::get_instance();
+		int           sx;
+		int           sy;
+		float         wx;
+		float         wy;
 		SDL_Renderer* rend = SDL_GetRenderer(gwin->get_win()->get_screen_window());
 		if (!gwin->get_win()->layer_to_screen(view->get_layer(), r.x + r.w / 2, r.y + r.h / 2, sx, sy) || !rend
 			|| !SDL_RenderCoordinatesToWindow(rend, float(sx), float(sy), &wx, &wy)) {
@@ -280,10 +280,9 @@ namespace {
 			const int   max = view->history_scroll_max();
 			std::string got = view->history_open() ? "yes" : "no";
 			bool        ok  = got == rest;
-			if (view->history_open()
-				&& (rest == "top" || rest == "bottom" || rest == "middle" || rest == "scrolled")) {
-				ok = (rest == "top" && pos <= 0) || (rest == "bottom" && pos >= max)
-					 || (rest == "middle" && pos > 0 && pos < max) || (rest == "scrolled" && pos > 0);
+			if (view->history_open() && (rest == "top" || rest == "bottom" || rest == "middle" || rest == "scrolled")) {
+				ok = (rest == "top" && pos <= 0) || (rest == "bottom" && pos >= max) || (rest == "middle" && pos > 0 && pos < max)
+					 || (rest == "scrolled" && pos > 0);
 			}
 			if (view->history_open()) {
 				got += " scroll " + std::to_string(pos) + "/" + std::to_string(max);
@@ -302,8 +301,7 @@ namespace {
 					i >= 0 && i < int(log.size()) && got.find(want) != std::string::npos, "conv page-log " + rest,
 					"\"" + got + "\"");
 		} else if (cmd == "expect-conv-pages-atleast") {
-			Mui_selftest::report(
-					int(log.size()) >= std::atoi(rest.c_str()), "conv pages >= " + rest, std::to_string(log.size()));
+			Mui_selftest::report(int(log.size()) >= std::atoi(rest.c_str()), "conv pages >= " + rest, std::to_string(log.size()));
 		} else {
 			click_part(view, rest);
 		}
@@ -342,8 +340,7 @@ bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
 	} else if (cmd == "conv-log") {
 		log_conversation(d);
 		if (const Mui_dialogue* view = conv->get_view()) {
-			std::cout << "MUI-TEST info conv speaker \"" << view->speaker() << "\" pages " << view->page_log().size()
-					  << std::endl;
+			std::cout << "MUI-TEST info conv speaker \"" << view->speaker() << "\" pages " << view->page_log().size() << std::endl;
 			for (size_t i = 0; i < view->page_log().size(); i++) {
 				std::cout << "MUI-TEST info conv page-log " << i << " \"" << view->page_log()[i] << "\"" << std::endl;
 			}

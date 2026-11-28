@@ -95,16 +95,16 @@ private:
 		int         keys         = 0;    // Keys listed directly under it.
 	};
 
-	Mui_window&                              win;
-	std::function<void(const std::string&)>  rebuild;
-	std::vector<Entry>                       entries;    // Sorted by path.
-	std::vector<Node>                        nodes;      // Whole tree, in order.
-	std::map<std::string, std::string>       pending;    // path -> new value.
-	std::map<std::string, std::string>       errors;     // path -> message.
-	std::set<std::string>                    expanded;
-	std::string                              section;
-	std::string                              filter;
-	std::string                              highlight;
+	Mui_window&                             win;
+	std::function<void(const std::string&)> rebuild;
+	std::vector<Entry>                      entries;    // Sorted by path.
+	std::vector<Node>                       nodes;      // Whole tree, in order.
+	std::map<std::string, std::string>      pending;    // path -> new value.
+	std::map<std::string, std::string>      errors;     // path -> message.
+	std::set<std::string>                   expanded;
+	std::string                             section;
+	std::string                             filter;
+	std::string                             highlight;
 
 	std::vector<const Node*> visible_nodes() const;
 	std::string              value_of(const Entry& e) const;
