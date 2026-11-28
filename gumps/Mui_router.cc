@@ -43,6 +43,10 @@ namespace Mui {
 		std::string style;
 		// Reading does not create the key; classic is the default.
 		config->value("config/gameplay/menu_style", style, "classic");
+		if (style == "classic_enhanced") {
+			// Alias of the stored value "ultima" (shown as Classic: Enhanced).
+			return "ultima";
+		}
 		return style.empty() ? std::string("classic") : style;
 	}
 

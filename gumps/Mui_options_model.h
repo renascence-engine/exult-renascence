@@ -59,14 +59,14 @@ public:
 	};
 
 	struct Row {
-		std::string id;             // Stable setting id, e.g. "doubleclick".
-		int         button = -1;    // Classic button id.
-		unsigned    label  = 0;     // exultmsg id of the classic label.
-		unsigned    help   = 0;     // exultmsg id of the one-line help.
-		std::string keys;           // Config keys written, space separated.
-		Apply       apply   = Apply::now;
-		Kind        kind    = Kind::choice;
-		bool        pending = false;    // Action edits state applied later.
+		std::string id;              // Stable setting id, e.g. "doubleclick".
+		int         button   = -1;   // Classic button id.
+		unsigned    label    = 0;    // exultmsg id of the classic label.
+		unsigned    help     = 0;    // exultmsg id of the one-line help.
+		std::string keys;            // Config keys written, space separated.
+		Apply       apply    = Apply::now;
+		Kind        kind     = Kind::choice;
+		bool        pending  = false;    // Action edits state applied later.
 		// A setting of the themed menus themselves, with no classic button:
 		// its config key and the config value of each choice.
 		std::string              native_key;

@@ -725,6 +725,26 @@ void Usecode_internal::show_npc_face(
 	gwin->paint_dirty();
 	// Who speaks (for the themed view's name label).
 	Actor* speaker = npc;
+	if (arg1.is_int() && std::abs(arg1.get_int_value()) != 356 && arg1.get_int_value() != 0) {
+		// A face by number does not always name its speaker. SI's add-on
+		// faces (Silver Seed, 296 and up) share their numbers with unused NPC
+		// slots, all named "Trapper", and some retail faces with another
+		// NPC's slot (Johnson, NPC 285, speaks with face 275, Hazard's). When
+		// the slot's NPC is not here, the speaker is the caller: an actor
+		// other than the Avatar.
+		const Actor* owner  = speaker ? speaker : gwin->get_npc(std::abs(arg1.get_int_value()));
+		Actor*       caller = this->frame->caller_item ? this->frame->caller_item->as_actor() : nullptr;
+		if (caller == gwin->get_main_actor()) {
+			caller = nullptr;
+		}
+		const bool owner_real = owner && !owner->is_unused() && !owner->get_npc_name_string().empty();
+		if (caller && caller != owner
+			&& (!owner_real || owner->is_pos_invalid() || owner->get_map() != caller->get_map() || owner->distance(caller) > 24)) {
+			speaker = caller;
+		} else if (!owner_real) {
+			speaker = nullptr;
+		}
+	}
 	if (!speaker && arg1.is_int() && (std::abs(arg1.get_int_value()) == 356 || arg1.get_int_value() == 0)) {
 		speaker = gwin->get_main_actor();
 	}

@@ -213,8 +213,8 @@ void Mui_box::layout(Mui_painter& p) {
 	int       dummy_h;
 	measure(p, rect.w, dummy_w, dummy_h);
 	const TileRect in(rect.x + padp, rect.y + padp, std::max(0, rect.w - 2 * padp), std::max(0, rect.h - 2 * padp));
-	int            used      = 0;
-	int            n         = 0;
+	int            used    = 0;
+	int            n       = 0;
 	int            stretch_n = 0;
 	for (size_t i = 0; i < children.size(); i++) {
 		if (!children[i]->visible) {
@@ -262,7 +262,8 @@ void Mui_box::layout(Mui_painter& p) {
 void Mui_box::paint(Mui_painter& p) {
 	if (panel) {
 		if (bg == Mui_colour::panel && p.get_theme().panel_parchment) {
-			p.texture_parchment(rect, p.col(Mui_colour::panel), p.col(Mui_colour::panel), p.col(Mui_colour::panel_alt));
+			p.texture_parchment(
+					rect, p.col(Mui_colour::panel), p.col(Mui_colour::panel), p.col(Mui_colour::panel_alt));
 		} else {
 			p.rounded_fill(rect, radius(p), p.col(bg));
 		}
@@ -437,12 +438,12 @@ void Mui_button::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 }
 
 void Mui_button::paint(Mui_painter& p) {
-	const bool live = is_live();
-	const bool hot  = live && is_hover();
-	const bool down = live && is_pressed() && hot;
-	uint8      fill = p.col(Mui_colour::panel_alt);
-	uint8      ink  = p.col(Mui_colour::text);
-	uint8      line = p.col(Mui_colour::frame);
+	const bool live  = is_live();
+	const bool hot   = live && is_hover();
+	const bool down  = live && is_pressed() && hot;
+	uint8      fill  = p.col(Mui_colour::panel_alt);
+	uint8      ink   = p.col(Mui_colour::text);
+	uint8      line  = p.col(Mui_colour::frame);
 	switch (style) {
 	case Style::primary:
 		fill = p.col(hot ? Mui_colour::accent_hover : Mui_colour::accent);
@@ -543,8 +544,8 @@ void Mui_toggle::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 }
 
 void Mui_toggle::paint(Mui_painter& p) {
-	const int   th = rect.h * 3 / 4;
-	TileRect    track(rect.x, rect.y + (rect.h - th) / 2, rect.w, th);
+	const int th = rect.h * 3 / 4;
+	TileRect  track(rect.x, rect.y + (rect.h - th) / 2, rect.w, th);
 	const uint8 on_c  = p.col(is_hover() ? Mui_colour::accent_hover : Mui_colour::accent);
 	const uint8 off_c = p.col(Mui_colour::frame);
 	const int   rad   = stone(p) ? 0 : th / 2;
@@ -792,7 +793,7 @@ void Mui_list::paint(Mui_painter& p) {
 	const bool need_bar = int(rows.size()) > rows_shown();
 	const int  bar      = need_bar ? std::max(4, p.px(6)) : 0;
 	for (int i = scroll; i < int(rows.size()) && i < scroll + rows_shown() + 1; i++) {
-		TileRect   r(rect.x, rect.y + (i - scroll) * row_px, rect.w - bar, row_px);
+		TileRect r(rect.x, rect.y + (i - scroll) * row_px, rect.w - bar, row_px);
 		const bool sel  = i == selected;
 		uint8      fill = bg;
 		if (sel) {
@@ -814,9 +815,9 @@ void Mui_list::paint(Mui_painter& p) {
 		}
 	}
 	if (need_bar) {
-		const int n  = int(rows.size());
-		const int th = std::max(bar * 2, rect.h * rows_shown() / n);
-		const int ty = rect.y + (rect.h - th) * scroll / std::max(1, n - rows_shown());
+		const int n     = int(rows.size());
+		const int th    = std::max(bar * 2, rect.h * rows_shown() / n);
+		const int ty    = rect.y + (rect.h - th) * scroll / std::max(1, n - rows_shown());
 		p.rounded_fill(TileRect(rect.x + rect.w - bar, rect.y, bar, rect.h), bar / 2, p.col(Mui_colour::panel_alt));
 		p.rounded_fill(TileRect(rect.x + rect.w - bar, ty, bar, th), bar / 2, p.col(Mui_colour::frame_light));
 	}
@@ -1013,11 +1014,11 @@ void Mui_dropdown::open_popup() {
 	list->visible_rows = std::min(8, int(options.size()));
 	Mui_list* l        = list.get();
 	l->on_activate     = [this](int i) {
-        Mui_window* w = win;
-        set(i);
-        if (w) {
-            w->close_overlay();
-        }
+		Mui_window* w = win;
+		set(i);
+		if (w) {
+			w->close_overlay();
+		}
 	};
 	// on_select only moves the highlight; a click activates.
 	win->open_popup(this, std::move(list), rect);
@@ -1075,8 +1076,8 @@ Mui_slider::Mui_slider(std::string id_, int min_, int max_, int step_, int value
 }
 
 void Mui_slider::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	h        = p.px(metrics(p).control_h);
-	knob_px  = h * 2 / 3;
+	h       = p.px(metrics(p).control_h);
+	knob_px = h * 2 / 3;
 	auto fmt = [this](int v) {
 		return format ? format(v) : std::to_string(v);
 	};
@@ -1092,9 +1093,9 @@ TileRect Mui_slider::track_rect(const Mui_painter* p) const {
 }
 
 void Mui_slider::paint(Mui_painter& p) {
-	const TileRect t    = track_rect(&p);
-	const int      th   = std::max(3, p.px(4));
-	const int      cy   = rect.y + rect.h / 2;
+	const TileRect t  = track_rect(&p);
+	const int      th = std::max(3, p.px(4));
+	const int      cy = rect.y + rect.h / 2;
 	const int      span = std::max(1, maxv - minv);
 	const int      kx   = t.x + (value - minv) * t.w / span;
 	p.rounded_fill(TileRect(t.x, cy - th / 2, t.w, th), th / 2, p.col(Mui_colour::frame));
@@ -1108,8 +1109,8 @@ void Mui_slider::paint(Mui_painter& p) {
 	}
 	const std::string text = format ? format(value) : std::to_string(value);
 	p.text_in_idx(
-			text, TileRect(rect.x + rect.w - value_w, rect.y, value_w, rect.h), Mui_font_role::body, p.col(Mui_colour::text),
-			surface(p), Mui_align::right);
+			text, TileRect(rect.x + rect.w - value_w, rect.y, value_w, rect.h), Mui_font_role::body,
+			p.col(Mui_colour::text), surface(p), Mui_align::right);
 	if (is_focus()) {
 		p.focus_ring(knob, k / 2);
 	}
@@ -1199,9 +1200,9 @@ Mui_number_field::Mui_number_field(std::string id_, int min_, int max_, int step
 
 void Mui_number_field::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	h            = p.px(metrics(p).control_h);
-	const int tw = std::max(
-			p.text_width(std::to_string(minv), Mui_font_role::body), p.text_width(std::to_string(maxv), Mui_font_role::body));
-	w = std::min(avail_w, tw + 2 * h + 2 * p.px(metrics(p).unit * 2));
+	const int tw = std::max(p.text_width(std::to_string(minv), Mui_font_role::body),
+							p.text_width(std::to_string(maxv), Mui_font_role::body));
+	w            = std::min(avail_w, tw + 2 * h + 2 * p.px(metrics(p).unit * 2));
 }
 
 TileRect Mui_number_field::minus_rect() const {
@@ -1240,7 +1241,7 @@ void Mui_number_field::paint(Mui_painter& p) {
 }
 
 void Mui_number_field::set(int v) {
-	v = std::clamp(v, minv, maxv);
+	v     = std::clamp(v, minv, maxv);
 	typed.clear();
 	if (v == value) {
 		invalidate();
@@ -1348,7 +1349,8 @@ bool Mui_number_field::on_wheel(int x, int y, int dy) {
 
 Mui_text_field::Mui_text_field(
 		std::string id_, std::string text_, std::string placeholder_, std::function<void(const std::string&)> change)
-		: Mui_widget(std::move(id_)), text(std::move(text_)), placeholder(std::move(placeholder_)), on_change(std::move(change)) {
+		: Mui_widget(std::move(id_)), text(std::move(text_)), placeholder(std::move(placeholder_)),
+		  on_change(std::move(change)) {
 	focusable = true;
 }
 
@@ -1388,9 +1390,8 @@ void Mui_text_field::paint(Mui_painter& p) {
 		f->draw(p.get_buf(), text, tr.x - offset, tr.y + (tr.h - f->height()) / 2, p.col(Mui_colour::text), fill);
 	}
 	if (foc && (SDL_GetTicks() / 500) % 2 == 0) {
-		p.fill_rect(
-				TileRect(tr.x - offset + cx, tr.y + (tr.h - f->height()) / 2, std::max(1, p.px(2)), f->height()),
-				p.col(Mui_colour::text));
+		p.fill_rect(TileRect(tr.x - offset + cx, tr.y + (tr.h - f->height()) / 2, std::max(1, p.px(2)), f->height()),
+					p.col(Mui_colour::text));
 	}
 	p.pop_clip();
 	if (foc) {
@@ -1409,7 +1410,7 @@ void Mui_text_field::set_text(const std::string& t, bool notify) {
 }
 
 bool Mui_text_field::insert(const std::string& s) {
-	size_t      cur = cursor == std::string::npos ? text.size() : std::min(cursor, text.size());
+	size_t cur = cursor == std::string::npos ? text.size() : std::min(cursor, text.size());
 	std::string add;
 	for (const char c : s) {
 		if (static_cast<unsigned char>(c) >= ' ' && text.size() + add.size() < max_len) {
@@ -1517,10 +1518,10 @@ Mui_grid::Mui_grid(std::string id_, int count_, float card_w_ref, float card_h_r
 }
 
 void Mui_grid::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	cw             = p.px(card_w);
-	ch             = p.px(card_h);
-	gapx           = p.px(metrics(p).gap * 2);
-	cols           = std::max(1, (avail_w + gapx) / std::max(1, cw + gapx));
+	cw   = p.px(card_w);
+	ch   = p.px(card_h);
+	gapx = p.px(metrics(p).gap * 2);
+	cols = std::max(1, (avail_w + gapx) / std::max(1, cw + gapx));
 	const int rows = (count + cols - 1) / cols;
 	w              = avail_w;
 	h              = rows > 0 ? rows * (ch + gapx) - gapx : 0;
@@ -1635,7 +1636,8 @@ bool Mui_grid::find_part(const std::string& want, TileRect& r) {
  */
 
 Mui_tabs::Mui_tabs(std::string id_, std::vector<std::string> labels_, int index_, bool vertical_, std::function<void(int)> change)
-		: Mui_widget(std::move(id_)), labels(std::move(labels_)), index(index_), vertical(vertical_), on_change(std::move(change)) {
+		: Mui_widget(std::move(id_)), labels(std::move(labels_)), index(index_), vertical(vertical_),
+		  on_change(std::move(change)) {
 	focusable = true;
 }
 
@@ -1669,8 +1671,8 @@ TileRect Mui_tabs::tab_rect(int i) const {
 void Mui_tabs::paint(Mui_painter& p) {
 	const uint8 bg = surface(p);
 	for (int i = 0; i < int(labels.size()); i++) {
-		const TileRect r    = tab_rect(i);
-		const bool     sel  = i == index;
+		const TileRect r   = tab_rect(i);
+		const bool     sel = i == index;
 		uint8          fill = bg;
 		if (vertical) {
 			if (sel) {
@@ -1696,8 +1698,8 @@ void Mui_tabs::paint(Mui_painter& p) {
 					p.vline(t.x + t.w - 1, t.y, t.h, p.col(Mui_colour::frame_dark));
 					fill = p.col(Mui_colour::panel);
 				} else {
-					p.fill_rect(
-							TileRect(r.x, r.y + r.h - std::max(3, p.px(3)), r.w, std::max(3, p.px(3))), p.col(Mui_colour::accent));
+					p.fill_rect(TileRect(r.x, r.y + r.h - std::max(3, p.px(3)), r.w, std::max(3, p.px(3))),
+								p.col(Mui_colour::accent));
 				}
 			}
 			const Mui_colour ink = sel ? (stone(p) ? Mui_colour::text : Mui_colour::text)

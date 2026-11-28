@@ -1,6 +1,6 @@
 # Themed Conversations (Modern Dialogue) — Implementation Summary
 ## Overview
-This document describes the themed conversation screen, built on the themed menu toolkit described in [modern_ui.md](modern_ui.md). When a themed style is selected, conversations are shown in a panel at the bottom of the screen: portrait cards, the speaker's name, paged text with a continue cue, answer buttons and a scroll-back history of the conversation so far.
+This document describes the themed conversation screen on the `feature/modern-dialogue` branch, built on the themed menu toolkit described in [modern_ui.md](modern_ui.md). When a themed style is selected, conversations are shown in a panel at the bottom of the screen: portrait cards, the speaker's name, paged text with a continue cue, answer buttons and a scroll-back history of the conversation so far.
 
 **Design Philosophy:** Usecode scripts do not change. `Conversation` (usecode/conversation.cc) keeps all conversation state exactly as before; only the display and the two waits (click to continue, choose an answer) branch. In the classic style the themed code is never created and the classic code runs unchanged.
 
@@ -27,7 +27,7 @@ This document describes the themed conversation screen, built on the themed menu
 |---|---|
 | `follow` (default, also when the key is missing) | Use `config/gameplay/menu_style`, so the default stays classic and one switch changes menus and conversations together. |
 | `classic` | The classic faces and text, exactly as before. |
-| `ultima` | Parchment panel in a stone frame, gold accents, serif type. |
+| `ultima` (shown as Classic: Enhanced) | Parchment panel in a stone frame, gold accents, serif type. |
 | `modern` | Dark flat panel, rounded corners, blue accent, sans type. |
 | any other name | A theme file of that name (the same lookup as `menu_style`). |
 
@@ -39,7 +39,7 @@ The keys are listed in Options → Advanced (and its search), like every other e
 ## Configuration Keys
 | Key | Values | Default |
 |---|---|---|
-| `config/gameplay/dialogue_style` | `follow`, `classic`, `ultima`, `modern`, or a theme name | `follow` |
+| `config/gameplay/dialogue_style` | `follow`, `classic`, `ultima` (alias `classic_enhanced`), `modern`, or a theme name | `follow` |
 | `config/gameplay/dialogue_text_size` | `small`, `normal`, `large` (body text × 0.85, 1.0, 1.3) | `normal` |
 | `config/gameplay/dialogue_auto_advance` | `off`, `slow`, `normal`, `fast` | `off` |
 

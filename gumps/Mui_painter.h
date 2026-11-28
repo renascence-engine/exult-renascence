@@ -104,8 +104,8 @@ public:
 	void blit_scaled(const unsigned char* pixels, int w, int h, int pitch, const TileRect& r, int transparent = -1);
 
 	// Text. Returns the width drawn.
-	int text(const std::string& s, int x, int y, Mui_font_role role, Mui_colour fg, Mui_colour bg);
-	int text_idx(const std::string& s, int x, int y, Mui_font_role role, uint8 fg, uint8 bg);
+	int  text(const std::string& s, int x, int y, Mui_font_role role, Mui_colour fg, Mui_colour bg);
+	int  text_idx(const std::string& s, int x, int y, Mui_font_role role, uint8 fg, uint8 bg);
 	// Single line in r, vertically centred, elided to fit.
 	void text_in(const std::string& s, const TileRect& r, Mui_font_role role, Mui_colour fg, Mui_colour bg, Mui_align align);
 	void text_in_idx(const std::string& s, const TileRect& r, Mui_font_role role, uint8 fg, uint8 bg, Mui_align align);

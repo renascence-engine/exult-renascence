@@ -347,11 +347,11 @@ void Mui_config_editor::reload() {
 	nodes.clear();
 	for (const auto& s : sections) {
 		Node n;
-		n.path         = s;
-		n.label        = last_segment(s);
-		n.depth        = depth_of(s);
-		n.keys         = counts.count(s) ? counts[s] : 0;
-		auto it        = sections.upper_bound(s);
+		n.path  = s;
+		n.label = last_segment(s);
+		n.depth = depth_of(s);
+		n.keys  = counts.count(s) ? counts[s] : 0;
+		auto it = sections.upper_bound(s);
 		n.has_children = it != sections.end() && it->rfind(s + "/", 0) == 0;
 		nodes.push_back(std::move(n));
 	}
@@ -442,7 +442,7 @@ bool Mui_config_editor::apply(bool& wrote) {
 	std::vector<std::pair<std::string, std::string>> now;
 	for (const auto& kv : pending) {
 		config->set(kv.first, kv.second, false);
-		wrote                   = true;
+		wrote = true;
 		const Mui_config_key* k = Mui_config_meta::get().find(kv.first);
 		if (k && k->apply == Mui_config_key::Apply::now) {
 			now.emplace_back(kv.first, kv.second);
@@ -595,16 +595,16 @@ void Mui_config_editor::build(Mui_box& body) {
 	body.gap = 6;
 	body.add<Mui_section_header>(Strings::Title());
 	body.add<Note>(Strings::Intro())->id = "adv.intro";
-	auto* bar                            = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	auto* field                          = bar->add<Key_text_field>("adv.filter", filter, Strings::Filter());
-	field->search_icon                   = true;
-	field->help                          = Strings::FilterHelp();
-	field->on_change                     = [this](const std::string& s) {
-        win.post([this, s] {
-            filter = s;
-            highlight.clear();
-            rebuild("adv.filter");
-        });
+	auto* bar = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	auto* field = bar->add<Key_text_field>("adv.filter", filter, Strings::Filter());
+	field->search_icon = true;
+	field->help        = Strings::FilterHelp();
+	field->on_change   = [this](const std::string& s) {
+		win.post([this, s] {
+			filter = s;
+			highlight.clear();
+			rebuild("adv.filter");
+		});
 	};
 	int shown = 0;
 	if (filter.empty()) {
@@ -614,9 +614,7 @@ void Mui_config_editor::build(Mui_box& body) {
 	} else {
 		shown = int(search(lower(filter)).size());
 	}
-	auto* count = bar->add<Mui_label>(
-			std::to_string(shown) + " " + (shown == 1 ? Strings::Key() : Strings::Keys()), Mui_font_role::body,
-			Mui_colour::text_dim);
+	auto* count    = bar->add<Mui_label>(std::to_string(shown) + " " + (shown == 1 ? Strings::Key() : Strings::Keys()), Mui_font_role::body, Mui_colour::text_dim);
 	count->id      = "adv.count";
 	count->stretch = true;
 	if (!errors.empty()) {
@@ -662,8 +660,8 @@ void Mui_config_editor::build_tree(Mui_box& col) {
 		const int         cw    = count.empty() ? 0 : p.text_width(count, Mui_font_role::small) + unit;
 		p.text_in_idx(n.label, TileRect(x, r.y, r.x + r.w - x - cw, r.h), Mui_font_role::body, ink, fill, Mui_align::left);
 		if (!count.empty()) {
-			p.text_in_idx(
-					count, TileRect(r.x + r.w - cw - unit / 2, r.y, cw, r.h), Mui_font_role::small, dim, fill, Mui_align::right);
+			p.text_in_idx(count, TileRect(r.x + r.w - cw - unit / 2, r.y, cw, r.h), Mui_font_role::small, dim, fill,
+						  Mui_align::right);
 		}
 	};
 	list->on_select = [this, nodes_shown](int i) {
@@ -692,7 +690,7 @@ void Mui_config_editor::build_tree(Mui_box& col) {
 
 void Mui_config_editor::build_keys(Mui_box& col) {
 	if (filter.empty()) {
-		const std::string title                               = section == other_node ? std::string(Strings::Other()) : section;
+		const std::string title = section == other_node ? std::string(Strings::Other()) : section;
 		col.add<Mui_label>(title, Mui_font_role::heading)->id = "adv.section";
 		if (section == other_node) {
 			col.add<Note>(Strings::Unknown());
@@ -735,11 +733,10 @@ void Mui_config_editor::build_row(Mui_box& col, const Entry& e) {
 		row->bg    = Mui_colour::panel_alt;
 	}
 	// Name and badges, then the control and Reset, then path and text.
-	auto* line = row->add<Mui_box>(Mui_box::Dir::horizontal);
-	auto* name
-			= line->add<Mui_label>(last_segment(e.path), Mui_font_role::body, e.present ? Mui_colour::text : Mui_colour::text_dim);
-	name->stretch          = true;
-	name->id               = cid + ".name";
+	auto* line    = row->add<Mui_box>(Mui_box::Dir::horizontal);
+	auto* name    = line->add<Mui_label>(last_segment(e.path), Mui_font_role::body, e.present ? Mui_colour::text : Mui_colour::text_dim);
+	name->stretch = true;
+	name->id      = cid + ".name";
 	const std::string help = description(e);
 	name->help             = help;
 	if (!e.present && !pending.count(e.path)) {
@@ -758,24 +755,24 @@ void Mui_config_editor::build_row(Mui_box& col, const Entry& e) {
 	auto* edit = row->add<Mui_box>(Mui_box::Dir::horizontal);
 	add_control(*edit, e);
 	if (e.meta) {
-		const std::string path = e.path;
-		auto* reset    = edit->add<Mui_button>(cid + ".reset", Strings::ResetDefault(), Mui_button::Style::flat, [this, path] {
-            win.post([this, path] {
-                auto it = std::find_if(entries.begin(), entries.end(), [&](const Entry& x) {
-                    return x.path == path;
-                });
-                if (it != entries.end() && it->meta) {
-                    set_pending(*it, it->meta->def, true);
-                }
-            });
-        });
+		const std::string path  = e.path;
+		auto*             reset = edit->add<Mui_button>(cid + ".reset", Strings::ResetDefault(), Mui_button::Style::flat, [this, path] {
+			win.post([this, path] {
+				auto it = std::find_if(entries.begin(), entries.end(), [&](const Entry& x) {
+					return x.path == path;
+				});
+				if (it != entries.end() && it->meta) {
+					set_pending(*it, it->meta->def, true);
+				}
+			});
+		});
 		reset->help    = Strings::ResetHelp();
 		reset->enabled = !e.meta->def.empty() && !e.meta->is_default(value);
 	}
 	edit->add<Mui_spacer>(0, true);
 	row->add<Mui_label>(e.path, Mui_font_role::mono, Mui_colour::text_dim)->id = cid + ".path";
-	row->add<Note>(help)->id                                                   = cid + ".desc";
-	auto err                                                                   = errors.find(e.path);
+	row->add<Note>(help)->id = cid + ".desc";
+	auto err = errors.find(e.path);
 	if (err != errors.end()) {
 		row->add<Note>(err->second, Mui_colour::danger)->id = cid + ".error";
 	}
@@ -796,7 +793,7 @@ void Mui_config_editor::add_control(Mui_box& line, const Entry& e) {
 			fn(*it);
 		}
 	};
-	const Type  type    = e.meta ? e.meta->type : Type::string;
+	const Type  type = e.meta ? e.meta->type : Type::string;
 	Mui_widget* control = nullptr;
 	if (type == Type::boolean) {
 		control = line.add<Mui_toggle>(cid, is_yes(value), [this, with_entry](bool v) {
@@ -831,13 +828,13 @@ void Mui_config_editor::add_control(Mui_box& line, const Entry& e) {
 		const int maxv = int(e.meta->maxv);
 		auto*     s    = line.add<Key_slider>(cid, minv, maxv, 1, std::clamp(std::atoi(value.c_str()), minv, maxv));
 		s->on_change   = [this, with_entry, s](int v) {
-            // While dragging, rebuild only when the knob is released.
-            const bool dragging = win.get_pressed() == s;
-            win.post([this, with_entry, v, dragging] {
-                with_entry([this, v, dragging](const Entry& x) {
-                    set_pending(x, std::to_string(v), !dragging);
-                });
-            });
+			// While dragging, rebuild only when the knob is released.
+			const bool dragging = win.get_pressed() == s;
+			win.post([this, with_entry, v, dragging] {
+				with_entry([this, v, dragging](const Entry& x) {
+					set_pending(x, std::to_string(v), !dragging);
+				});
+			});
 		};
 		s->on_release = [this, cid] {
 			win.post([this, cid] {
@@ -849,13 +846,13 @@ void Mui_config_editor::add_control(Mui_box& line, const Entry& e) {
 		const int minv = e.meta->has_range ? int(e.meta->minv) : -999999;
 		const int maxv = e.meta->has_range ? int(e.meta->maxv) : 999999;
 		control        = line.add<Mui_number_field>(
-                cid, minv, maxv, 1, std::clamp(std::atoi(value.c_str()), minv, maxv), [this, with_entry](int v) {
-                    win.post([this, with_entry, v] {
-                        with_entry([this, v](const Entry& x) {
-                            set_pending(x, std::to_string(v), true);
-                        });
-                    });
-                });
+				cid, minv, maxv, 1, std::clamp(std::atoi(value.c_str()), minv, maxv), [this, with_entry](int v) {
+					win.post([this, with_entry, v] {
+						with_entry([this, v](const Entry& x) {
+							set_pending(x, std::to_string(v), true);
+						});
+					});
+				});
 	} else {
 		// Paths, text, numbers with a fraction and unknown keys.
 		auto* f      = line.add<Key_text_field>(cid, value);

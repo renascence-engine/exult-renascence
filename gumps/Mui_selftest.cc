@@ -43,6 +43,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "listfiles.h"
 #include "mouse.h"
 #include "ucmachine.h"
+
 #include "vgafile.h"
 
 #include <SDL3/SDL.h>
@@ -76,12 +77,12 @@ namespace {
 		int                      fail      = 0;
 		bool                     log_open  = false;    // Log the next gump seen.
 		std::string              last_opened;
-		Mui_window*              window         = nullptr;
-		bool                     mod_set        = false;
-		bool                     restored       = false;    // Last Journey Log loaded a game.
+		Mui_window*              window    = nullptr;
+		bool                     mod_set   = false;
+		bool                     restored  = false;    // Last Journey Log loaded a game.
 		bool                     escape_classic = false;    // Escape the next text-mode cheat menu.
-		std::string              last_number;               // Result of prompt-number.
-		std::string              last_answer;               // Result of ask.
+		std::string              last_number;    // Result of prompt-number.
+		std::string              last_answer;    // Result of ask.
 	};
 
 	State& state() {
@@ -115,14 +116,14 @@ namespace {
 				if (end == std::string::npos) {
 					break;
 				}
-				const char*       val = std::getenv(line.substr(pos + 2, end - pos - 2).c_str());
+				const char* val = std::getenv(line.substr(pos + 2, end - pos - 2).c_str());
 				const std::string rep = val ? val : "";
 				line.replace(pos, end - pos + 1, rep);
 				pos += rep.size();
 			}
 			st.lines.push_back(line);
 		}
-		st.enabled        = true;
+		st.enabled = true;
 		int         secs  = 90;
 		const char* t_env = std::getenv("EXULT_MUI_TEST_TIMEOUT");
 		if (t_env && std::atoi(t_env) > 0) {
@@ -351,7 +352,7 @@ namespace {
 			SDL_SetModState(SDL_KMOD_NONE);
 			st.mod_set = false;
 		}
-		const std::string  line = st.lines[st.pc++];
+		const std::string line = st.lines[st.pc++];
 		std::istringstream ss(line);
 		std::string        cmd;
 		ss >> cmd;
@@ -543,8 +544,8 @@ namespace {
 			expect(got == want, "scale " + std::to_string(want), std::to_string(got));
 		} else if (cmd == "expect-frame") {
 			// Size of the window on top in layer pixels: W H.
-			const std::string got
-					= win ? std::to_string(win->get_frame_rect().w) + " " + std::to_string(win->get_frame_rect().h) : "<no window>";
+			const std::string got = win ? std::to_string(win->get_frame_rect().w) + " " + std::to_string(win->get_frame_rect().h)
+										: "<no window>";
 			std::cout << "MUI-TEST info frame " << got << std::endl;
 			if (!rest.empty()) {
 				expect(got == rest, "frame " + rest, got);
@@ -625,7 +626,8 @@ namespace {
 			const int got = count_saves();
 			expect(got == want, "saves " + std::to_string(want), std::to_string(got));
 			if (auto* log = dynamic_cast<Mui_journey_window*>(win)) {
-				expect(log->saves_count() == want, "journey saves " + std::to_string(want), std::to_string(log->saves_count()));
+				expect(log->saves_count() == want, "journey saves " + std::to_string(want),
+					   std::to_string(log->saves_count()));
 			}
 		} else if (cmd == "expect-visible") {
 			int want = 0;
@@ -638,8 +640,8 @@ namespace {
 			std::string want;
 			args >> index;
 			std::getline(args, want);
-			const auto wb         = want.find_first_not_of(' ');
-			want                  = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
 			auto*             log = dynamic_cast<Mui_journey_window*>(win);
 			const std::string got = log ? log->visible_name(index) : "no Journey Log";
 			expect(got == want, "journey card " + std::to_string(index) + " = " + want, got);
@@ -654,8 +656,8 @@ namespace {
 			std::string want;
 			args >> num;
 			std::getline(args, want);
-			const auto wb                       = want.find_first_not_of(' ');
-			want                                = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
 			char*                       name    = nullptr;
 			SaveGame_Details*           details = nullptr;
 			SaveGame_Party*             party   = nullptr;

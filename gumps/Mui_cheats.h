@@ -54,12 +54,12 @@ private:
 	CheatScreen* cscreen;
 
 	// World & time and Teleport fields (kept across rebuilds).
-	int day      = 0;
-	int hour     = 0;
-	int minute   = 0;
-	int tele_x   = 0;
-	int tele_y   = 0;
-	int tele_z   = 0;
+	int day    = 0;
+	int hour   = 0;
+	int minute = 0;
+	int tele_x = 0;
+	int tele_y = 0;
+	int tele_z = 0;
 	int tele_map = 0;
 	// NPC and flag lists (filtered numbers) and their selection.
 	std::string           npc_filter;
@@ -69,6 +69,7 @@ private:
 	std::vector<unsigned> flag_rows;
 	int                   flag_selected = -1;    // Flag number.
 	std::string           message;               // Last action result.
+	bool                  building = false;      // Inside build().
 	// Widgets of the current build (null otherwise).
 	Mui_list*   npc_list     = nullptr;
 	Mui_label*  npc_details  = nullptr;
@@ -99,7 +100,7 @@ private:
 	// Run a text-mode menu of the cheat screen, then refresh this window.
 	void run_classic(CheatScreen::Which which, Actor* actor = nullptr, unsigned flag = 0);
 	// Lay out again after list or label contents changed.
-	void        invalidate_all();
+	void invalidate_all();
 	std::string flag_label(unsigned num) const;
 };
 
