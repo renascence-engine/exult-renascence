@@ -108,6 +108,12 @@ AUDIO_OBJS:=\
 	audio/RawAudioSample.o    \
 	audio/VocAudioSample.o    \
 	audio/WavAudioSample.o    \
+	audio/Speech.o    \
+	audio/Tts.o    \
+	audio/speech_cmd.o    \
+	audio/speech_fake.o    \
+	audio/speech_speechd.o    \
+	audio/speech_win.o    \
 	$(MIDI_DRV_OBJS)
 # unused: test.o u7audiotool.o
 

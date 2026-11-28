@@ -115,6 +115,13 @@
 		E700DC241A6E2CE7006C8BE4 /* RawAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBA51A6E2CE7006C8BE4 /* RawAudioSample.cc */; };
 		E700DC281A6E2CE7006C8BE4 /* VocAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBAB1A6E2CE7006C8BE4 /* VocAudioSample.cc */; };
 		E700DC291A6E2CE7006C8BE4 /* WavAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */; };
+		E7A500000000000000007709 /* Speech.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007701 /* Speech.cc */; };
+		E7A50000000000000000770A /* Tts.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007702 /* Tts.cc */; };
+		E7A50000000000000000770B /* speech_fake.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007703 /* speech_fake.cc */; };
+		E7A500000000000000007802 /* speech_cmd.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007801 /* speech_cmd.cc */; };
+		E7A50000000000000000770C /* speech_speechd.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007704 /* speech_speechd.cc */; };
+		E7A50000000000000000770D /* speech_win.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007705 /* speech_win.cc */; };
+		E7A50000000000000000770E /* speech_mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000007706 /* speech_mac.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
 		E700DC2C1A6E2D6A006C8BE4 /* soundtest.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC2A1A6E2D6A006C8BE4 /* soundtest.cc */; };
 		E700DC8D1A6E30A7006C8BE4 /* actions.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC341A6E30A7006C8BE4 /* actions.cc */; };
 		E700DC8E1A6E30A7006C8BE4 /* actorio.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC361A6E30A7006C8BE4 /* actorio.cc */; };
@@ -535,6 +542,15 @@
 		E700DBAB1A6E2CE7006C8BE4 /* VocAudioSample.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = VocAudioSample.cc; sourceTree = "<group>"; };
 		E700DBAC1A6E2CE7006C8BE4 /* VocAudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = VocAudioSample.h; sourceTree = "<group>"; };
 		E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WavAudioSample.cc; sourceTree = "<group>"; };
+		E7A500000000000000007701 /* Speech.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Speech.cc; sourceTree = "<group>"; };
+		E7A500000000000000007702 /* Tts.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Tts.cc; sourceTree = "<group>"; };
+		E7A500000000000000007703 /* speech_fake.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = speech_fake.cc; sourceTree = "<group>"; };
+		E7A500000000000000007801 /* speech_cmd.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = speech_cmd.cc; sourceTree = "<group>"; };
+		E7A500000000000000007704 /* speech_speechd.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = speech_speechd.cc; sourceTree = "<group>"; };
+		E7A500000000000000007705 /* speech_win.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = speech_win.cc; sourceTree = "<group>"; };
+		E7A500000000000000007706 /* speech_mac.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = speech_mac.mm; sourceTree = "<group>"; };
+		E7A500000000000000007707 /* Speech.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Speech.h; sourceTree = "<group>"; };
+		E7A500000000000000007708 /* Tts.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Tts.h; sourceTree = "<group>"; };
 		E700DBAE1A6E2CE7006C8BE4 /* WavAudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WavAudioSample.h; sourceTree = "<group>"; };
 		E700DC2A1A6E2D6A006C8BE4 /* soundtest.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = soundtest.cc; sourceTree = "<group>"; };
 		E700DC2B1A6E2D6A006C8BE4 /* soundtest.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = soundtest.h; sourceTree = "<group>"; };
@@ -1109,6 +1125,15 @@
 				E700DBAB1A6E2CE7006C8BE4 /* VocAudioSample.cc */,
 				E700DBAC1A6E2CE7006C8BE4 /* VocAudioSample.h */,
 				E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */,
+				E7A500000000000000007701 /* Speech.cc */,
+				E7A500000000000000007702 /* Tts.cc */,
+				E7A500000000000000007703 /* speech_fake.cc */,
+				E7A500000000000000007801 /* speech_cmd.cc */,
+				E7A500000000000000007704 /* speech_speechd.cc */,
+				E7A500000000000000007705 /* speech_win.cc */,
+				E7A500000000000000007706 /* speech_mac.mm */,
+				E7A500000000000000007707 /* Speech.h */,
+				E7A500000000000000007708 /* Tts.h */,
 				E700DBAE1A6E2CE7006C8BE4 /* WavAudioSample.h */,
 			);
 			name = audio;
@@ -2206,6 +2231,13 @@
 				E700DC981A6E30A7006C8BE4 /* effects.cc in Sources */,
 				E700DCA11A6E30A7006C8BE4 /* istring.cc in Sources */,
 				E700DC291A6E2CE7006C8BE4 /* WavAudioSample.cc in Sources */,
+				E7A500000000000000007709 /* Speech.cc in Sources */,
+				E7A50000000000000000770A /* Tts.cc in Sources */,
+				E7A50000000000000000770B /* speech_fake.cc in Sources */,
+				E7A500000000000000007802 /* speech_cmd.cc in Sources */,
+				E7A50000000000000000770C /* speech_speechd.cc in Sources */,
+				E7A50000000000000000770D /* speech_win.cc in Sources */,
+				E7A50000000000000000770E /* speech_mac.mm in Sources */,
 				E700DCA91A6E30A7006C8BE4 /* palette.cc in Sources */,
 				E700DCDB1A6E30D8006C8BE4 /* contain.cc in Sources */,
 				E700DE821A6E3497006C8BE4 /* Face_button.cc in Sources */,

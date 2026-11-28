@@ -32,7 +32,26 @@ libaudio_la_SOURCES =	\
 	VocAudioSample.cc \
 	VocAudioSample.h  \
 	WavAudioSample.cc \
-	WavAudioSample.h
+	WavAudioSample.h  \
+	Speech.cc         \
+	Speech.h          \
+	Tts.cc            \
+	Tts.h             \
+	speech_cmd.cc     \
+	speech_fake.cc    \
+	speech_speechd.cc \
+	speech_win.cc
+if MACOSX
+# The macOS voice (AVSpeechSynthesizer); the same file serves iOS.
+libaudio_la_SOURCES += speech_mac.mm
+# The C++ flags (optimisation, sanitisers) apply to the Objective-C++ file too.
+libaudio_la_OBJCXXFLAGS = -std=gnu++17 -stdlib=libc++ -fobjc-arc $(AM_OBJCXXFLAGS) $(CXXFLAGS)
+endif
+# Unit tests of the speech engine layer (text clean-up, queue, fake backend).
+check_PROGRAMS = speech_test
+speech_test_SOURCES = Speech_test.cc Speech.cc Speech.h speech_cmd.cc speech_fake.cc speech_speechd.cc
+speech_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS)
+TESTS = speech_test
 
 EXTRA_DIST = 		\
 	module.mk	\

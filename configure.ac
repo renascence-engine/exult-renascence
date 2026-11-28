@@ -115,7 +115,7 @@ case "$host_os" in
 		WINDOWING_SYSTEM="-DMACOSX"
 		AC_DEFINE(MACOSX, 1, [Using MacOSX])
 		AC_MSG_RESULT([Mac OS X])
-		SYSLIBS="-framework CoreFoundation -framework AudioUnit -framework AudioToolbox -framework CoreMIDI"
+		SYSLIBS="-framework CoreFoundation -framework Foundation -framework AVFoundation -framework AudioUnit -framework AudioToolbox -framework CoreMIDI"
 		CXXFLAGS="$CXXFLAGS -stdlib=libc++ -pthread"
 		EXULT_DATADIR="/Library/Application\ Support/Exult/data"
 		HOME_CFGDIR="${HOME}/Library/Application\ Support"
@@ -152,6 +152,14 @@ AC_LANG([C++])
 
 AX_CXX_COMPILE_STDCXX([17], [noext], [mandatory])
 AC_PROG_CXXCPP
+dnl The read-aloud voice of macOS (audio/speech_mac.mm) is Objective-C++, built by the C++ compiler.
+dnl The check runs on every platform so automake's conditionals are defined.
+if test "x$OBJCXX" = x; then
+	OBJCXX="$CXX"
+fi
+AC_PROG_OBJCXX
+dnl Read-aloud: speech-dispatcher is opened with dlopen at run time (libdl on older glibc).
+AC_SEARCH_LIBS([dlopen], [dl])
 
 AC_PROG_INSTALL
 dnl autoconf 2.69 AC_PROG_LEX has no parameters
