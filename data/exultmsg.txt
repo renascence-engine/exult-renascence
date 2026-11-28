@@ -1449,3 +1449,12 @@
 0xDFC:Size of the text in conversations. Applies from the next conversation.
 0xDFD:Small
 0xDFE:Large
+0x1002:Read aloud
+0x1003:Reads the story text of conversations aloud with a voice from your system. Applies from the next conversation.
+0x1004:Off
+0x1005:On
+0x1006:Narrator voice
+0x1007:The voice that reads the story. Applies from the next conversation.
+0x1008:Automatic (the best voice installed)
+0x1009:Read-aloud unavailable on this system
+0x100A:The voice that reads the story. Only standard voices are installed. For a more natural one, open System Settings > Accessibility > Spoken Content > System voice > Manage Voices and download a Premium voice (Siri voices cannot be used by apps).

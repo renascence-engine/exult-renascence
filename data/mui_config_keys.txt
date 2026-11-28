@@ -110,6 +110,15 @@ config/audio/effects/convert|enum|gs|gs,mt32,gs127,none|restart|How MIDI sound e
 config/audio/speech/enabled|bool|yes||restart|Play spoken lines (Serpent Isle, and Black Gate with the speech pack). Anything other than no counts as on.
 config/audio/speech/with_subs|bool|no||restart|Show the text of spoken lines as subtitles.
 config/audio/speech/speech_volume|int|100|0..100|restart|Speech volume in per cent.
+config/audio/tts/enabled|enum|off|off,on|now|Read conversations aloud with a voice from the system. Off unless set; yes and no are read as on and off. Applies from the next conversation.
+config/audio/tts/backend|enum|auto|auto,system,speechd,command,fake|now|Which voice engine reads aloud: auto takes the command if one is set, then the platform voice (macOS, Windows), then speech-dispatcher (Linux); command runs config/audio/tts/command; fake is a test tone.
+config/audio/tts/voice|string|||now|Identifier of the narrator voice. Empty or auto: the best quality voice installed for the game's language (Premium, then Enhanced, then standard; English prefers en-GB, then en-AU, then en-US). Chosen in Options.
+config/audio/tts/command|string|||now|A command that speaks: it gets the text on its standard input and writes a WAV, or raw 16-bit mono PCM, to its standard output (for example Piper). Empty: not used. See docs/tts.md.
+config/audio/tts/command_rate|int|22050|8000..96000|now|Sample rate of raw PCM from the command (a WAV says its own).
+config/audio/tts/rate|int|100|50..200|now|Speaking speed in per cent of the voice's own speed.
+config/audio/tts/volume|int|100|0..100|now|Read-aloud volume in per cent, on top of the speech volume.
+config/audio/tts/speak_choices|enum|on_show|on_show,never|now|Read the answers aloud when they are shown (on_show), or only the story text (never).
+config/audio/tts/speaker_names|bool|yes||now|Say the speaker's name before the first line after the speaker changes.
 config/audio/midi/enabled|bool|yes||restart|Play music. Anything other than no counts as on.
 config/audio/midi/driver|enum|default|default,Disabled,FMOpl,MT32Emu,Timidity,FluidSynth,CoreAudio,CoreMidi,Alsa,UnixSeq,Windows|restart|MIDI device for music. default picks the best one this platform has; not every device exists on every platform.
 config/audio/midi/use_oggs|bool|no||restart|Play the digital (OGG) music instead of MIDI where it is installed.
