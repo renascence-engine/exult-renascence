@@ -69,13 +69,13 @@ public:
 	std::vector<std::string> wrap(const std::string& text, int max_w) const;
 
 private:
-	std::unique_ptr<Shape_file>                              shapes;
-	std::shared_ptr<Font>                                    classic;
-	int                                                      px     = 0;
-	int                                                      line_h = 0;
-	int                                                      base   = 0;
+	std::unique_ptr<Shape_file> shapes;
+	std::shared_ptr<Font>       classic;
+	int                         px     = 0;
+	int                         line_h = 0;
+	int                         base   = 0;
 	mutable std::map<uint16, std::array<unsigned char, 256>> trans_cache;
-	const unsigned char*                                     trans_for(uint8 fg, uint8 bg) const;
+	const unsigned char* trans_for(uint8 fg, uint8 bg) const;
 };
 
 /*

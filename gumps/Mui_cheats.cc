@@ -153,8 +153,9 @@ namespace {
 		grab
 	};
 
-	const char* const section_keys[] = {"player", "world", "npcs", "teleport", "flags", "usecode", "mapedit"};
-	constexpr int     num_sections   = int(std::size(section_keys));
+	const char* const section_keys[]
+			= {"player", "world", "npcs", "teleport", "flags", "usecode", "mapedit"};
+	constexpr int num_sections = int(std::size(section_keys));
 
 	// Remembered for the session.
 	int last_section = 0;
@@ -207,9 +208,9 @@ Mui_cheat_window::~Mui_cheat_window() {
 
 void Mui_cheat_window::adjust_theme(Mui_theme& t) const {
 	// Sidebar sections and the red cheat accent in every theme.
-	t.tabs_left                            = true;
-	const uint8 red                        = t.colour(Mui_colour::cheat_accent);
-	const auto  light                      = Mui_theme::nearest_index(0xffffff);
+	t.tabs_left             = true;
+	const uint8 red         = t.colour(Mui_colour::cheat_accent);
+	const auto  light       = Mui_theme::nearest_index(0xffffff);
 	t.idx[int(Mui_colour::accent)]         = red;
 	t.idx[int(Mui_colour::accent_hover)]   = Mui_theme::blend_index(red, light, 1, 4);
 	t.idx[int(Mui_colour::text_on_accent)] = t.colour(Mui_colour::text_on_danger);
@@ -258,11 +259,11 @@ void Mui_cheat_window::build_footer(Mui_box& footer) {
 	});
 	classic->help = Strings::Msg(0xD1B);
 	auto* close   = footer.add<Mui_button>("cheats.close", Strings::Close(), Mui_button::Style::primary, [this] {
-        post([this] {
-            finish();
-        });
-    });
-	close->help   = Strings::Msg(0xC1C);
+		post([this] {
+			finish();
+		});
+	});
+	close->help = Strings::Msg(0xC1C);
 }
 
 /*
@@ -279,6 +280,7 @@ void Mui_cheat_window::build(Mui_box& body) {
 	flag_name    = nullptr;
 	flag_toggle  = nullptr;
 	flag_count   = nullptr;
+	building     = true;
 	body.gap     = 8;
 	build_warning(body);
 	switch (tab_index) {
@@ -305,14 +307,15 @@ void Mui_cheat_window::build(Mui_box& body) {
 		break;
 	}
 	build_message(body);
+	building = false;
 }
 
 void Mui_cheat_window::build_warning(Mui_box& body) {
-	auto* strip   = body.add<Mui_box>(Mui_box::Dir::horizontal, "cheats.warning");
-	strip->panel  = true;
-	strip->bg     = Mui_colour::cheat_accent;
-	strip->pad    = 8;
-	auto* text    = strip->add<Mui_label>(Strings::Warning(), Mui_font_role::body, Mui_colour::text_on_danger, true);
+	auto* strip  = body.add<Mui_box>(Mui_box::Dir::horizontal, "cheats.warning");
+	strip->panel = true;
+	strip->bg    = Mui_colour::cheat_accent;
+	strip->pad   = 8;
+	auto* text   = strip->add<Mui_label>(Strings::Warning(), Mui_font_role::body, Mui_colour::text_on_danger, true);
 	text->stretch = true;
 	text->id      = "cheats.warning.text";
 }
@@ -327,9 +330,9 @@ void Mui_cheat_window::build_message(Mui_box& body) {
 namespace {
 	// Label and help on the left, the control on the right.
 	Mui_box* control_row(Mui_box& body, const std::string& label, const std::string& help) {
-		auto* row     = body.add<Mui_box>(Mui_box::Dir::horizontal);
-		auto* text    = row->add<Mui_box>(Mui_box::Dir::vertical);
-		text->gap     = 2;
+		auto* row  = body.add<Mui_box>(Mui_box::Dir::horizontal);
+		auto* text = row->add<Mui_box>(Mui_box::Dir::vertical);
+		text->gap  = 2;
 		text->stretch = true;
 		text->add<Mui_label>(label);
 		if (!help.empty()) {
@@ -341,7 +344,6 @@ namespace {
 
 void Mui_cheat_window::build_player(Mui_box& body) {
 	body.add<Mui_section_header>(Strings::Msg(0xCE3));
-
 	struct Item {
 		Player_toggle which;
 		const char*   id;
@@ -349,39 +351,39 @@ void Mui_cheat_window::build_player(Mui_box& body) {
 		void (*toggle)();
 	};
 
-	Shape_manager*          sman  = Shape_manager::get_instance();
+	Shape_manager*    sman  = Shape_manager::get_instance();
 	const std::vector<Item> items = {
-			{        god,         "cheats.god",										  cheat.in_god_mode(),
+			{god, "cheats.god", cheat.in_god_mode(),
 			 [] {
-             cheat.toggle_god();
+				 cheat.toggle_god();
 			 }},
-			{     wizard,      "cheats.wizard",									   cheat.in_wizard_mode(),
+			{wizard, "cheats.wizard", cheat.in_wizard_mode(),
 			 [] {
-             cheat.toggle_wizard();
+				 cheat.toggle_wizard();
 			 }},
-			{infravision, "cheats.infravision",                                       cheat.in_infravision(),
+			{infravision, "cheats.infravision", cheat.in_infravision(),
 			 [] {
-             cheat.toggle_infravision();
+				 cheat.toggle_infravision();
 			 }},
-			{ hack_mover,   "cheats.hackmover",                                        cheat.in_hack_mover(),
+			{hack_mover, "cheats.hackmover", cheat.in_hack_mover(),
 			 [] {
-             cheat.toggle_hack_mover();
+				 cheat.toggle_hack_mover();
 			 }},
-			{       eggs,        "cheats.eggs",											 gwin->paint_eggs,
+			{eggs, "cheats.eggs", gwin->paint_eggs,
 			 [] {
-             cheat.toggle_eggs();
+				 cheat.toggle_eggs();
 			 }},
-			{ paperdolls,  "cheats.paperdolls", sman->can_use_paperdolls() && sman->are_paperdolls_enabled(),
+			{paperdolls, "cheats.paperdolls", sman->can_use_paperdolls() && sman->are_paperdolls_enabled(),
 			 [] {
-             CheatScreen::toggle_paperdolls();
+				 CheatScreen::toggle_paperdolls();
 			 }},
-			{ pickpocket,  "cheats.pickpocket",                                        cheat.in_pickpocket(),
+			{pickpocket, "cheats.pickpocket", cheat.in_pickpocket(),
 			 [] {
-             cheat.toggle_pickpocket();
+				 cheat.toggle_pickpocket();
 			 }},
-			{       grab,        "cheats.grab",									   cheat.grabbing_actor(),
+			{grab, "cheats.grab", cheat.grabbing_actor(),
 			 [] {
-             cheat.toggle_grab_actor();
+				 cheat.toggle_grab_actor();
 			 }},
 	};
 	for (const auto& it : items) {
@@ -394,48 +396,40 @@ void Mui_cheat_window::build_player(Mui_box& body) {
 		const std::string id   = it.id;
 		auto              fn   = it.toggle;
 		auto*             t    = row->add<Mui_toggle>(id, it.value, [this, fn, id](bool) {
-            post([this, fn, id] {
-                fn();
-                message.clear();
-                rebuild(id);
-            });
-        });
+			post([this, fn, id] {
+				fn();
+				message.clear();
+				rebuild(id);
+			});
+		});
 		t->help                = help;
 	}
 	body.add<Mui_section_header>(Strings::Msg(0xCDE));
-	Mui_box* row = control_row(body, Strings::Msg(0xCDF), Strings::Msg(0xCE0));
-	row->add<Mui_button>(
-			   "cheats.heal", Strings::Msg(0xCDF), Mui_button::Style::secondary,
-			   [this] {
-				   post([this] {
-					   cheat.heal_party();
-					   message = std::string(Strings::Msg(0xD1D)) + " " + Strings::Msg(0xCDF);
-					   rebuild("cheats.heal");
-				   });
-			   })
-			->help
-			= Strings::Msg(0xCE0);
+	Mui_box* row  = control_row(body, Strings::Msg(0xCDF), Strings::Msg(0xCE0));
+	row->add<Mui_button>("cheats.heal", Strings::Msg(0xCDF), Mui_button::Style::secondary, [this] {
+		post([this] {
+			cheat.heal_party();
+			message = std::string(Strings::Msg(0xD1D)) + " " + Strings::Msg(0xCDF);
+			rebuild("cheats.heal");
+		});
+	})->help = Strings::Msg(0xCE0);
 	row = control_row(body, Strings::Msg(0xCE1), Strings::Msg(0xCE2));
-	row->add<Mui_button>(
-			   "cheats.levelup", Strings::Msg(0xCE1), Mui_button::Style::secondary,
-			   [this] {
-				   post([this] {
-					   cheat.levelup_party();
-					   message = std::string(Strings::Msg(0xD1D)) + " " + Strings::Msg(0xCE1);
-					   rebuild("cheats.levelup");
-				   });
-			   })
-			->help
-			= Strings::Msg(0xCE2);
+	row->add<Mui_button>("cheats.levelup", Strings::Msg(0xCE1), Mui_button::Style::secondary, [this] {
+		post([this] {
+			cheat.levelup_party();
+			message = std::string(Strings::Msg(0xD1D)) + " " + Strings::Msg(0xCE1);
+			rebuild("cheats.levelup");
+		});
+	})->help = Strings::Msg(0xCE2);
 }
 
 void Mui_cheat_window::build_world(Mui_box& body) {
 	Game_clock* clk = gwin->get_clock();
 	body.add<Mui_section_header>(Strings::Section(1));
 	body.add<Mui_label>(format_time(clk), Mui_font_role::heading)->id = "cheats.now";
-	auto* fields                                                      = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	fields->gap                                                       = 12;
-	auto field = [&](const char* id, unsigned label, int minv, int maxv, int& var) {
+	auto* fields = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	fields->gap  = 12;
+	auto field   = [&](const char* id, unsigned label, int minv, int maxv, int& var) {
 		auto* col = fields->add<Mui_box>(Mui_box::Dir::vertical);
 		col->gap  = 2;
 		col->add<Mui_label>(Strings::Msg(label), Mui_font_role::small, Mui_colour::text_dim);
@@ -462,23 +456,23 @@ void Mui_cheat_window::build_world(Mui_box& body) {
 			rebuild("cheats.settime");
 		});
 	});
-	set->help = Strings::Msg(0xCE9);
+	set->help    = Strings::Msg(0xCE9);
 	body.add<Help_text>(set->help);
 	// Time rate.
-	Mui_box* row  = control_row(body, Strings::Msg(0xCEA), Strings::Msg(0xCEB));
+	Mui_box* row = control_row(body, Strings::Msg(0xCEA), Strings::Msg(0xCEB));
 	auto*    rate = row->add<Mui_slider>("cheats.timerate", 1, 20, 1, std::clamp(clk->get_time_rate(), 1, 20), [](int v) {
-        Game_window::get_instance()->get_clock()->set_time_rate(v);
-    });
+		Game_window::get_instance()->get_clock()->set_time_rate(v);
+	});
 	rate->help    = Strings::Msg(0xCEB);
 	row           = control_row(body, Strings::Msg(0xCEC), Strings::Msg(0xCED));
 	auto* fake    = row->add<Mui_button>("cheats.fakeperiod", Strings::Msg(0xCEC), Mui_button::Style::secondary, [this] {
-        post([this] {
-            cheat.fake_time_period();
-            read_world();
-            message.clear();
-            rebuild("cheats.fakeperiod");
-        });
-    });
+		post([this] {
+			cheat.fake_time_period();
+			read_world();
+			message.clear();
+			rebuild("cheats.fakeperiod");
+		});
+	});
 	fake->help    = Strings::Msg(0xCED);
 	// Position, as on the classic cheat screen.
 	body.add<Mui_section_header>(Strings::Msg(0xCEE));
@@ -488,9 +482,8 @@ void Mui_cheat_window::build_world(Mui_box& body) {
 	const int        longi  = ((t.tx - 0x3A5) / 10);
 	const int        lati   = ((t.ty - 0x46E) / 10);
 	snprintf(
-			buf, sizeof(buf), "%s%d %s %d %s, %s%d", Classic::Coordinates(), abs(lati),
-			(lati < 0 ? Classic::North() : Classic::South()), abs(longi), (longi < 0 ? Classic::West() : Classic::East()),
-			Classic::Map(), curmap);
+			buf, sizeof(buf), "%s%d %s %d %s, %s%d", Classic::Coordinates(), abs(lati), (lati < 0 ? Classic::North() : Classic::South()),
+			abs(longi), (longi < 0 ? Classic::West() : Classic::East()), Classic::Map(), curmap);
 	body.add<Mui_label>(buf)->id = "cheats.position";
 	snprintf(buf, sizeof(buf), "%s(%04x, %04x, %02x)", Classic::Hex(), t.tx, t.ty, t.tz);
 	body.add<Mui_label>(buf, Mui_font_role::mono)->id = "cheats.hex";
@@ -505,8 +498,7 @@ void Mui_cheat_window::build_world(Mui_box& body) {
 	body.add<Mui_label>(std::string(Classic::Running()) + "\"" + title + "\"", Mui_font_role::small, Mui_colour::text_dim)->id
 			= "cheats.game";
 	body.add<Mui_label>(
-			std::string("Exult Version " VERSION " Rev: ") + std::string(VersionGetGitRevision(true)), Mui_font_role::small,
-			Mui_colour::text_dim);
+			std::string("Exult Version " VERSION " Rev: ") + std::string(VersionGetGitRevision(true)), Mui_font_role::small, Mui_colour::text_dim);
 }
 
 /*
@@ -553,8 +545,8 @@ void Mui_cheat_window::show_npc() {
 			Actor* r = gwin->get_npc(npc_rows[i]);
 			char   buf[160];
 			snprintf(
-					buf, sizeof(buf), "%4d  %s  (%s %d)", npc_rows[i], r ? r->get_npc_name().c_str() : "", Strings::Msg(0xCF8),
-					r ? r->get_shapenum() : 0);
+					buf, sizeof(buf), "%4d  %s  (%s %d)", npc_rows[i], r ? r->get_npc_name().c_str() : "",
+					Strings::Msg(0xCF8), r ? r->get_shapenum() : 0);
 			rows.emplace_back(buf);
 			if (npc_rows[i] == npc_selected) {
 				sel = int(i);
@@ -576,10 +568,11 @@ void Mui_cheat_window::show_npc() {
 			if (a->get_chunk()) {
 				const Tile_coord t = a->get_tile();
 				snprintf(
-						buf, sizeof(buf), "%s: %d, %d, %d  %s%d   %s: %d", Strings::Msg(0xCF6), t.tx, t.ty, t.tz, Classic::Map(),
-						a->get_map_num(), Strings::Msg(0xCF7), a->get_property(Actor::health));
+						buf, sizeof(buf), "%s: %d, %d, %d  %s%d   %s: %d", Strings::Msg(0xCF6), t.tx, t.ty, t.tz,
+						Classic::Map(), a->get_map_num(), Strings::Msg(0xCF7), a->get_property(Actor::health));
 			} else {
-				snprintf(buf, sizeof(buf), "%s   %s: %d", Strings::Msg(0xCF5), Strings::Msg(0xCF7), a->get_property(Actor::health));
+				snprintf(buf, sizeof(buf), "%s   %s: %d", Strings::Msg(0xCF5), Strings::Msg(0xCF7),
+						 a->get_property(Actor::health));
 			}
 			text = buf;
 		}
@@ -600,21 +593,21 @@ void Mui_cheat_window::build_npcs(Mui_box& body) {
 	search->search_icon = true;
 	search->help        = Strings::Msg(0xCEF);
 	search->on_change   = [this](const std::string& s) {
-        npc_filter = s;
-        filter_npcs();
-        show_npc();
+		npc_filter = s;
+		filter_npcs();
+		show_npc();
 	};
 	npc_list               = body.add<Mui_list>("cheats.npc.list", std::vector<std::string>{}, -1);
 	npc_list->visible_rows = 8;
 	npc_list->row_ref      = 30;
 	npc_list->help         = Strings::Msg(0xCF0);
 	npc_list->on_select    = [this](int i) {
-        if (i >= 0 && i < int(npc_rows.size())) {
-            npc_selected = npc_rows[size_t(i)];
-            post([this] {
-                show_npc();
-            });
-        }
+		if (i >= 0 && i < int(npc_rows.size())) {
+			npc_selected = npc_rows[size_t(i)];
+			post([this] {
+				show_npc();
+			});
+		}
 	};
 	npc_list->on_activate = [this](int i) {
 		if (i >= 0 && i < int(npc_rows.size())) {
@@ -624,35 +617,35 @@ void Mui_cheat_window::build_npcs(Mui_box& body) {
 			}
 		}
 	};
-	npc_details        = body.add<Mui_label>("", Mui_font_role::heading);
-	npc_details->id    = "cheats.npc.details";
-	npc_location       = body.add<Mui_label>("", Mui_font_role::body, Mui_colour::text_dim);
-	npc_location->id   = "cheats.npc.location";
-	auto* actions      = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	npc_teleport       = actions->add<Mui_button>("cheats.npc.teleport", Strings::Msg(0xCF2), Mui_button::Style::secondary, [this] {
-        post([this] {
-            // As the NPC tool's Teleport to NPC.
-            Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr;
-            if (!a) {
-                return;
-            }
-            if (!a->get_chunk()) {
-                message = Classic::NpcNotOnMap();
-            } else {
-                gwin->teleport_party(a->get_tile(), false, a->get_map_num());
-                read_world();
-                message.clear();
-            }
-            rebuild("cheats.npc.teleport");
-        });
-    });
+	npc_details     = body.add<Mui_label>("", Mui_font_role::heading);
+	npc_details->id = "cheats.npc.details";
+	npc_location    = body.add<Mui_label>("", Mui_font_role::body, Mui_colour::text_dim);
+	npc_location->id = "cheats.npc.location";
+	auto* actions   = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	npc_teleport    = actions->add<Mui_button>("cheats.npc.teleport", Strings::Msg(0xCF2), Mui_button::Style::secondary, [this] {
+		post([this] {
+			// As the NPC tool's Teleport to NPC.
+			Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr;
+			if (!a) {
+				return;
+			}
+			if (!a->get_chunk()) {
+				message = Classic::NpcNotOnMap();
+			} else {
+				gwin->teleport_party(a->get_tile(), false, a->get_map_num());
+				read_world();
+				message.clear();
+			}
+			rebuild("cheats.npc.teleport");
+		});
+	});
 	npc_teleport->help = Strings::Msg(0xCF2);
 	npc_tools          = actions->add<Mui_button>("cheats.npc.tools", Strings::Msg(0xCF3), Mui_button::Style::primary, [this] {
-        if (Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr) {
-            run_classic(CheatScreen::Which::NPC, a);
-        }
-    });
-	npc_tools->help    = Strings::Msg(0xCF4);
+		if (Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr) {
+			run_classic(CheatScreen::Which::NPC, a);
+		}
+	});
+	npc_tools->help = Strings::Msg(0xCF4);
 	body.add<Help_text>(npc_tools->help);
 	show_npc();
 }
@@ -666,16 +659,12 @@ void Mui_cheat_window::build_teleport(Mui_box& body) {
 	auto* fields = body.add<Mui_box>(Mui_box::Dir::horizontal);
 	fields->gap  = 12;
 	auto field   = [&](const char* id, unsigned label, int minv, int maxv, int& var) {
-        auto* col = fields->add<Mui_box>(Mui_box::Dir::vertical);
-        col->gap  = 2;
-        col->add<Mui_label>(Strings::Msg(label), Mui_font_role::small, Mui_colour::text_dim);
-        col->add<Mui_number_field>(
-                   id, minv, maxv, 1, std::clamp(var, minv, maxv),
-                   [&var](int v) {
-                       var = v;
-                   })
-                ->help
-                = Strings::Msg(0xCFE);
+		auto* col = fields->add<Mui_box>(Mui_box::Dir::vertical);
+		col->gap  = 2;
+		col->add<Mui_label>(Strings::Msg(label), Mui_font_role::small, Mui_colour::text_dim);
+		col->add<Mui_number_field>(id, minv, maxv, 1, std::clamp(var, minv, maxv), [&var](int v) {
+			var = v;
+		})->help = Strings::Msg(0xCFE);
 	};
 	// Ranges as the classic tile coordinates command.
 	field("cheats.tele.x", 0xCF9, 0, c_num_tiles, tele_x);
@@ -697,50 +686,34 @@ void Mui_cheat_window::build_teleport(Mui_box& body) {
 	const int highest = cscreen ? cscreen->get_highest_map() : 0;
 	if (highest != 0) {
 		Mui_box* row = control_row(body, Strings::Msg(0xCFC), Strings::Msg(0xCFF));
-		row->add<Mui_number_field>(
-				   "cheats.tele.map", 0, highest, 1, std::clamp(tele_map, 0, highest),
-				   [this](int v) {
-					   tele_map = v;
-				   })
-				->help
-				= Strings::Msg(0xCFF);
-		row->add<Mui_button>(
-				   "cheats.tele.mapgo", Strings::Msg(0xCFD), Mui_button::Style::secondary,
-				   [this] {
-					   post([this] {
-						   // As the classic Map Number command.
-						   gwin->teleport_party(gwin->get_main_actor()->get_tile(), true, tele_map);
-						   read_world();
-						   message.clear();
-						   rebuild("cheats.tele.mapgo");
-					   });
-				   })
-				->help
-				= Strings::Msg(0xCFF);
+		row->add<Mui_number_field>("cheats.tele.map", 0, highest, 1, std::clamp(tele_map, 0, highest), [this](int v) {
+			tele_map = v;
+		})->help = Strings::Msg(0xCFF);
+		row->add<Mui_button>("cheats.tele.mapgo", Strings::Msg(0xCFD), Mui_button::Style::secondary, [this] {
+			post([this] {
+				// As the classic Map Number command.
+				gwin->teleport_party(gwin->get_main_actor()->get_tile(), true, tele_map);
+				read_world();
+				message.clear();
+				rebuild("cheats.tele.mapgo");
+			});
+		})->help = Strings::Msg(0xCFF);
 	}
 	body.add<Mui_section_header>(Strings::Msg(0xD1F));
 	Mui_box* row = control_row(body, Strings::Msg(0xD02), Strings::Msg(0xD03));
-	row->add<Mui_button>(
-			   "cheats.tele.mapview", Strings::Msg(0xD02), Mui_button::Style::secondary,
-			   [this] {
-				   post([this] {
-					   run_hidden([] {
-						   cheat.map_teleport();
-					   });
-					   read_world();
-					   rebuild("cheats.tele.mapview");
-				   });
-			   })
-			->help
-			= Strings::Msg(0xD03);
+	row->add<Mui_button>("cheats.tele.mapview", Strings::Msg(0xD02), Mui_button::Style::secondary, [this] {
+		post([this] {
+			run_hidden([] {
+				cheat.map_teleport();
+			});
+			read_world();
+			rebuild("cheats.tele.mapview");
+		});
+	})->help = Strings::Msg(0xD03);
 	row = control_row(body, Strings::Msg(0xD00), Strings::Msg(0xD01));
-	row->add<Mui_button>(
-			   "cheats.tele.more", Strings::Msg(0xD00), Mui_button::Style::secondary,
-			   [this] {
-				   run_classic(CheatScreen::Which::Teleport);
-			   })
-			->help
-			= Strings::Msg(0xD01);
+	row->add<Mui_button>("cheats.tele.more", Strings::Msg(0xD00), Mui_button::Style::secondary, [this] {
+		run_classic(CheatScreen::Which::Teleport);
+	})->help = Strings::Msg(0xD01);
 }
 
 /*
@@ -749,8 +722,8 @@ void Mui_cheat_window::build_teleport(Mui_box& body) {
 
 std::string Mui_cheat_window::flag_label(unsigned num) const {
 	const auto&      names = cscreen->get_global_flag_names();
-	std::string_view name
-			= num < names.size() && !names[num].empty() ? std::string_view(names[num]) : std::string_view(Classic::Unnamed());
+	std::string_view name  = num < names.size() && !names[num].empty() ? std::string_view(names[num])
+																	  : std::string_view(Classic::Unnamed());
 	return std::to_string(num) + "  " + std::string(name);
 }
 
@@ -803,7 +776,8 @@ void Mui_cheat_window::show_flag() {
 		}
 	}
 	if (flag_count) {
-		flag_count->text = flag_rows.empty() ? Strings::Msg(0xD05) : std::to_string(flag_rows.size()) + " " + Strings::Msg(0xD0B);
+		flag_count->text = flag_rows.empty() ? Strings::Msg(0xD05)
+											 : std::to_string(flag_rows.size()) + " " + Strings::Msg(0xD0B);
 	}
 	if (flag_name) {
 		flag_name->text = flag_selected >= 0 ? flag_label(unsigned(flag_selected)) : std::string();
@@ -829,32 +803,32 @@ void Mui_cheat_window::build_flags(Mui_box& body) {
 	search->stretch     = true;
 	search->help        = Strings::Msg(0xD04);
 	search->on_change   = [this](const std::string& s) {
-        flag_filter = s;
-        filter_flags();
-        show_flag();
+		flag_filter = s;
+		filter_flags();
+		show_flag();
 	};
-	flag_count              = bar->add<Mui_label>("", Mui_font_role::small, Mui_colour::text_dim);
-	flag_count->id          = "cheats.flag.count";
-	flag_count->fill_w      = false;
+	flag_count     = bar->add<Mui_label>("", Mui_font_role::small, Mui_colour::text_dim);
+	flag_count->id = "cheats.flag.count";
+	flag_count->fill_w = false;
 	flag_list               = body.add<Mui_list>("cheats.flag.list", std::vector<std::string>{}, -1);
 	flag_list->visible_rows = 8;
 	flag_list->row_ref      = 30;
 	flag_list->help         = Strings::Msg(0xD0A);
 	flag_list->paint_row    = [this](Mui_painter& p, int i, const TileRect& r, bool sel) {
-        if (i < 0 || i >= int(flag_rows.size())) {
-            return;
-        }
-        const unsigned num  = flag_rows[size_t(i)];
-        const uint8    fill = sel ? p.col(Mui_colour::accent) : flag_list->surface(p);
-        const uint8    fg   = p.col(sel ? Mui_colour::text_on_accent : Mui_colour::text);
-        TileRect       tr   = r;
-        tr.x += p.px(12);
-        tr.w -= p.px(24);
-        p.text_in_idx(flag_list->rows[size_t(i)], tr, Mui_font_role::body, fg, fill, Mui_align::left);
-        if (gwin->get_usecode()->get_global_flag_bool(int(num))) {
-            p.text_in_idx(
-                    Strings::Msg(0xD06), tr, Mui_font_role::small, sel ? fg : p.col(Mui_colour::success), fill, Mui_align::right);
-        }
+		if (i < 0 || i >= int(flag_rows.size())) {
+			return;
+		}
+		const unsigned num  = flag_rows[size_t(i)];
+		const uint8    fill = sel ? p.col(Mui_colour::accent) : flag_list->surface(p);
+		const uint8    fg   = p.col(sel ? Mui_colour::text_on_accent : Mui_colour::text);
+		TileRect       tr   = r;
+		tr.x += p.px(12);
+		tr.w -= p.px(24);
+		p.text_in_idx(flag_list->rows[size_t(i)], tr, Mui_font_role::body, fg, fill, Mui_align::left);
+		if (gwin->get_usecode()->get_global_flag_bool(int(num))) {
+			p.text_in_idx(Strings::Msg(0xD06), tr, Mui_font_role::small,
+						  sel ? fg : p.col(Mui_colour::success), fill, Mui_align::right);
+		}
 	};
 	flag_list->on_select = [this](int i) {
 		if (i >= 0 && i < int(flag_rows.size())) {
@@ -873,23 +847,23 @@ void Mui_cheat_window::build_flags(Mui_box& body) {
 			});
 		}
 	};
-	auto* row          = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	flag_name          = row->add<Mui_label>("", Mui_font_role::heading);
-	flag_name->id      = "cheats.flag.name";
+	auto* row     = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	flag_name     = row->add<Mui_label>("", Mui_font_role::heading);
+	flag_name->id = "cheats.flag.name";
 	flag_name->stretch = true;
-	flag_toggle        = row->add<Mui_toggle>("cheats.flag.toggle", false, [this](bool) {
-        post([this] {
-            if (flag_selected >= 0) {
-                toggle_flag(unsigned(flag_selected));
-            }
-            show_flag();
-        });
-    });
-	flag_toggle->help  = Strings::Msg(0xD0A);
-	auto* adv          = row->add<Mui_button>("cheats.flag.advanced", Strings::Msg(0xD08), Mui_button::Style::secondary, [this] {
-        run_classic(CheatScreen::Which::GlobalFlag, nullptr, unsigned(std::max(0, flag_selected)));
-    });
-	adv->help          = Strings::Msg(0xD09);
+	flag_toggle   = row->add<Mui_toggle>("cheats.flag.toggle", false, [this](bool) {
+		post([this] {
+			if (flag_selected >= 0) {
+				toggle_flag(unsigned(flag_selected));
+			}
+			show_flag();
+		});
+	});
+	flag_toggle->help = Strings::Msg(0xD0A);
+	auto* adv = row->add<Mui_button>("cheats.flag.advanced", Strings::Msg(0xD08), Mui_button::Style::secondary, [this] {
+		run_classic(CheatScreen::Which::GlobalFlag, nullptr, unsigned(std::max(0, flag_selected)));
+	});
+	adv->help = Strings::Msg(0xD09);
 	body.add<Help_text>(adv->help);
 	show_flag();
 }
@@ -902,31 +876,22 @@ void Mui_cheat_window::build_usecode(Mui_box& body) {
 	body.add<Mui_section_header>(Strings::Section(5));
 	body.add<Mui_label>(Strings::Msg(0xD0C), Mui_font_role::body, Mui_colour::text, true);
 	Mui_box* row = control_row(body, Strings::Msg(0xD0D), Strings::Msg(0xD07));
-	row->add<Mui_button>(
-			   "cheats.usecode.open", Strings::Msg(0xD0D), Mui_button::Style::primary,
-			   [this] {
-				   run_classic(CheatScreen::Which::Usecode);
-			   })
-			->help
-			= Strings::Msg(0xD07);
+	row->add<Mui_button>("cheats.usecode.open", Strings::Msg(0xD0D), Mui_button::Style::primary, [this] {
+		run_classic(CheatScreen::Which::Usecode);
+	})->help = Strings::Msg(0xD07);
 	row = control_row(body, Strings::Msg(0xD0E), Strings::Msg(0xD0F));
-	row->add<Mui_button>(
-			   "cheats.usecode.reload", Strings::Msg(0xD0E), Mui_button::Style::secondary,
-			   [this] {
-				   post([this] {
-					   // As the usecode menu's Reload Usecode.
-					   gwin->get_usecode()->read_usecode();
-					   message = std::string(Strings::Msg(0xD1D)) + " " + Strings::Msg(0xD0E);
-					   rebuild("cheats.usecode.reload");
-				   });
-			   })
-			->help
-			= Strings::Msg(0xD0F);
+	row->add<Mui_button>("cheats.usecode.reload", Strings::Msg(0xD0E), Mui_button::Style::secondary, [this] {
+		post([this] {
+			// As the usecode menu's Reload Usecode.
+			gwin->get_usecode()->read_usecode();
+			message = std::string(Strings::Msg(0xD1D)) + " " + Strings::Msg(0xD0E);
+			rebuild("cheats.usecode.reload");
+		});
+	})->help = Strings::Msg(0xD0F);
 }
 
 void Mui_cheat_window::build_map_editor(Mui_box& body) {
 	body.add<Mui_section_header>(Strings::Section(6));
-
 	struct Item {
 		const char* id;
 		unsigned    label;
@@ -935,13 +900,13 @@ void Mui_cheat_window::build_map_editor(Mui_box& body) {
 	};
 
 	const Item toggles[] = {
-			{"cheats.mapeditor", 0xD10,  cheat.in_map_editor(),
+			{"cheats.mapeditor", 0xD10, cheat.in_map_editor(),
 			 [] {
-             cheat.toggle_map_editor();
+				 cheat.toggle_map_editor();
 			 }},
-			{ "cheats.tilegrid", 0xD12, cheat.show_tile_grid(),
+			{"cheats.tilegrid", 0xD12, cheat.show_tile_grid(),
 			 [] {
-             cheat.toggle_tile_grid();
+				 cheat.toggle_tile_grid();
 			 }},
 	};
 	for (const auto& it : toggles) {
@@ -950,12 +915,12 @@ void Mui_cheat_window::build_map_editor(Mui_box& body) {
 		const std::string id   = it.id;
 		auto              fn   = it.toggle;
 		auto*             t    = row->add<Mui_toggle>(id, it.value, [this, fn, id](bool) {
-            post([this, fn, id] {
-                fn();
-                message.clear();
-                rebuild(id);
-            });
-        });
+			post([this, fn, id] {
+				fn();
+				message.clear();
+				rebuild(id);
+			});
+		});
 		t->help                = help;
 		// The tile grid shows in map editor mode only.
 		if (it.label == 0xD12 && !cheat.in_map_editor()) {
@@ -963,7 +928,6 @@ void Mui_cheat_window::build_map_editor(Mui_box& body) {
 		}
 	}
 	body.add<Mui_section_header>(Strings::Msg(0xD1F));
-
 	struct Tool {
 		const char* id;
 		unsigned    label;
@@ -972,18 +936,21 @@ void Mui_cheat_window::build_map_editor(Mui_box& body) {
 	};
 
 	const Tool tools[] = {
-			{  "cheats.browser", 0xD14,
+			{"cheats.browser", 0xD14,
 			 [] {
-             cheat.shape_browser();
-			 },  true},
-			{   "cheats.sounds", 0xD16,
+				 cheat.shape_browser();
+			 },
+			 true},
+			{"cheats.sounds", 0xD16,
 			 [] {
-             cheat.sound_tester();
-			 },  true},
+				 cheat.sound_tester();
+			 },
+			 true},
 			{"cheats.lastshape", 0xD18,
 			 [] {
-             cheat.create_last_shape();
-			 }, false},
+				 cheat.create_last_shape();
+			 },
+			 false},
 	};
 	for (const auto& it : tools) {
 		const std::string help = Strings::Msg(it.label + 1);
@@ -991,22 +958,18 @@ void Mui_cheat_window::build_map_editor(Mui_box& body) {
 		const std::string id   = it.id;
 		auto              fn   = it.fn;
 		const bool        hide = it.hidden;
-		row->add<Mui_button>(
-				   id, Strings::Msg(it.label), Mui_button::Style::secondary,
-				   [this, fn, id, hide] {
-					   post([this, fn, id, hide] {
-						   if (hide) {
-							   run_hidden([fn] {
-								   fn();
-							   });
-						   } else {
-							   fn();
-						   }
-						   rebuild(id);
-					   });
-				   })
-				->help
-				= help;
+		row->add<Mui_button>(id, Strings::Msg(it.label), Mui_button::Style::secondary, [this, fn, id, hide] {
+			post([this, fn, id, hide] {
+				if (hide) {
+					run_hidden([fn] {
+						fn();
+					});
+				} else {
+					fn();
+				}
+				rebuild(id);
+			});
+		})->help = help;
 	}
 }
 
@@ -1032,6 +995,11 @@ void Mui_cheat_window::run_classic(CheatScreen::Which which, Actor* actor, unsig
 }
 
 void Mui_cheat_window::invalidate_all() {
+	// The window lays out after build(); on the first build its frame
+	// widgets do not exist yet.
+	if (building) {
+		return;
+	}
 	relayout();
 	set_dirty();
 }
