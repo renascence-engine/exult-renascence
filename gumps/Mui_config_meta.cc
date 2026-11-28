@@ -187,8 +187,8 @@ bool Mui_config_key::is_default(const std::string& value) const {
 
 std::string Mui_config_key::validate(const std::string& value) const {
 	auto range_text = [this] {
-		return std::string(Strings::RangeFrom()) + " " + number_text(minv) + " " + Strings::RangeTo() + " "
-			   + number_text(maxv) + ".";
+		return std::string(Strings::RangeFrom()) + " " + number_text(minv) + " " + Strings::RangeTo() + " " + number_text(maxv)
+			   + ".";
 	};
 	switch (type) {
 	case Type::boolean: {
@@ -301,8 +301,7 @@ size_t Mui_config_meta::parse(const std::string& text) {
 			}
 		} else if (!d.empty()) {
 			const size_t dots = d.find("..");
-			if (dots != std::string::npos && parse_double(d.substr(0, dots), k.minv)
-				&& parse_double(d.substr(dots + 2), k.maxv)) {
+			if (dots != std::string::npos && parse_double(d.substr(0, dots), k.minv) && parse_double(d.substr(dots + 2), k.maxv)) {
 				k.has_range = true;
 			}
 		}

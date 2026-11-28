@@ -106,9 +106,9 @@ const char* Mui_options_model::tab_key(Tab t) {
  */
 
 std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
-	using R = Row;
-	auto row = [](const char* id, int button, unsigned label, unsigned help, const char* keys,
-				  Apply apply = Apply::now, Kind kind = Kind::choice, bool pending = false) {
+	using R  = Row;
+	auto row = [](const char* id, int button, unsigned label, unsigned help, const char* keys, Apply apply = Apply::now,
+				  Kind kind = Kind::choice, bool pending = false) {
 		R r;
 		r.id      = id;
 		r.button  = button;
@@ -126,38 +126,37 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 	case Tab::video: {
 		using G = VideoOptions_gump;
 		rows    = {
-				row("fullscreen", G::id_fullscreen, 0x68C, 0xC40, "config/video/fullscreen"),
-				row("resolution", G::id_resolution, 0x68E, 0xC41,
-					"config/video/display/width config/video/display/height config/video/window/display/width "
-					"config/video/window/display/height"),
-				row("scaler", G::id_scaler, 0x690, 0xC42, "config/video/scale_method"),
-				row("scaling", G::id_scaling, 0x691, 0xC43, "config/video/scale"),
-				row("game_area", G::id_game_resolution, 0x692, 0xC44, "config/video/game/width config/video/game/height"),
-				row("fill_quality", G::id_fill_scaler, 0x693, 0xC45, "config/video/fill_scaler"),
-				row("fill_mode", G::id_fill_mode, 0x694, 0xC46, "config/video/fill_mode"),
-				row("aspect", G::id_has_ac, 0x695, 0xC47, "config/video/fill_mode"),
-				row("share", G::id_share_settings, 0x696, 0xC48, "config/video/share_video_settings"),
-		};
+                row("fullscreen", G::id_fullscreen, 0x68C, 0xC40, "config/video/fullscreen"),
+                row("resolution", G::id_resolution, 0x68E, 0xC41,
+					   "config/video/display/width config/video/display/height config/video/window/display/width "
+						  "config/video/window/display/height"),
+                row("scaler", G::id_scaler, 0x690, 0xC42, "config/video/scale_method"),
+                row("scaling", G::id_scaling, 0x691, 0xC43, "config/video/scale"),
+                row("game_area", G::id_game_resolution, 0x692, 0xC44, "config/video/game/width config/video/game/height"),
+                row("fill_quality", G::id_fill_scaler, 0x693, 0xC45, "config/video/fill_scaler"),
+                row("fill_mode", G::id_fill_mode, 0x694, 0xC46, "config/video/fill_mode"),
+                row("aspect", G::id_has_ac, 0x695, 0xC47, "config/video/fill_mode"),
+                row("share", G::id_share_settings, 0x696, 0xC48, "config/video/share_video_settings"),
+        };
 		break;
 	}
 	case Tab::audio: {
 		using G = AudioOptions_gump;
 		rows    = {
-				row("mixer", G::id_mixer, 0xC31, 0xC49, "config/audio/effects/sfx_volume config/audio/speech/speech_volume",
-					Apply::now, Kind::action),
-				row("audio", G::id_audio_enabled, 0x614, 0xC4A, "config/audio/enabled"),
-				row("sample_rate", G::id_sample_rate, 0x615, 0xC4B, "config/audio/sample_rate"),
-				row("speaker", G::id_speaker_type, 0x616, 0xC4C, "config/audio/stereo"),
-				row("music", G::id_music_enabled, 0x617, 0xC4D, "config/audio/midi/enabled"),
-				row("looping", G::id_music_looping, 0x618, 0xC4E, "config/audio/midi/looping"),
-				row("digital_music", G::id_music_digital, 0x619, 0xC4F, "config/audio/midi/use_oggs"),
-				row("midi_driver", G::id_midi_driver, 0x61A, 0xC50, "config/audio/midi/driver"),
-				row("midi_settings", G::id_advanced, 0xC32, 0xC51, "config/audio/midi", Apply::now, Kind::action),
-				row("sfx", G::id_sfx_enabled, 0x61B, 0xC52, "config/audio/effects/enabled config/audio/effects/midi"),
-				row("sfx_pack", G::id_sfx_pack, 0x61C, 0xC53, "config/disk/game/*/waves config/audio/effects/convert"),
-				row("speech", G::id_speech_enabled, 0x61D, 0xC54,
-					"config/audio/speech/enabled config/audio/speech/with_subs"),
-		};
+                row("mixer", G::id_mixer, 0xC31, 0xC49, "config/audio/effects/sfx_volume config/audio/speech/speech_volume",
+					   Apply::now, Kind::action),
+                row("audio", G::id_audio_enabled, 0x614, 0xC4A, "config/audio/enabled"),
+                row("sample_rate", G::id_sample_rate, 0x615, 0xC4B, "config/audio/sample_rate"),
+                row("speaker", G::id_speaker_type, 0x616, 0xC4C, "config/audio/stereo"),
+                row("music", G::id_music_enabled, 0x617, 0xC4D, "config/audio/midi/enabled"),
+                row("looping", G::id_music_looping, 0x618, 0xC4E, "config/audio/midi/looping"),
+                row("digital_music", G::id_music_digital, 0x619, 0xC4F, "config/audio/midi/use_oggs"),
+                row("midi_driver", G::id_midi_driver, 0x61A, 0xC50, "config/audio/midi/driver"),
+                row("midi_settings", G::id_advanced, 0xC32, 0xC51, "config/audio/midi", Apply::now, Kind::action),
+                row("sfx", G::id_sfx_enabled, 0x61B, 0xC52, "config/audio/effects/enabled config/audio/effects/midi"),
+                row("sfx_pack", G::id_sfx_pack, 0x61C, 0xC53, "config/disk/game/*/waves config/audio/effects/convert"),
+                row("speech", G::id_speech_enabled, 0x61D, 0xC54, "config/audio/speech/enabled config/audio/speech/with_subs"),
+        };
 		// The two action rows belong to the rows above them.
 		rows[8].indent = true;
 		break;
@@ -165,82 +164,80 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 	case Tab::engine: {
 		using G = GameEngineOptions_gump;
 		rows    = {
-				row("autonotes", G::id_allow_autonotes, 0x62A, 0xC55, "config/gameplay/allow_autonotes"),
-				row("gumps_pause", G::id_gumps_pause, 0x62B, 0xC56, "config/gameplay/gumps_dont_pause_game"),
-				row("alternate_drop", G::id_alternate_drop, 0x62C, 0xC57, "config/gameplay/alternate_drop"),
-				row("speed", G::id_frames, 0x62D, 0xC58, "config/video/fps"),
-				row("show_hits", G::id_show_hits, 0x62E, 0xC59, "config/gameplay/combat/show_hits"),
-				row("combat_mode", G::id_mode, 0x62F, 0xC5A, "config/gameplay/combat/mode"),
-				row("charmed", G::id_charmDiff, 0x630, 0xC5B, "config/gameplay/combat/charmDifficulty"),
-				row("difficulty", G::id_difficulty, 0x631, 0xC5C, "config/gameplay/combat/difficulty"),
-				row("enhancements", G::id_enhancements, 0x634, 0xC5D, "config/gameplay/enhancements"),
-				row("cheats", G::id_cheats, 0x632, 0xC5E, "config/gameplay/cheat"),
-				row("feeding", G::id_feeding, 0x633, 0xC5F, "config/gameplay/feeding"),
-		};
+                row("autonotes", G::id_allow_autonotes, 0x62A, 0xC55, "config/gameplay/allow_autonotes"),
+                row("gumps_pause", G::id_gumps_pause, 0x62B, 0xC56, "config/gameplay/gumps_dont_pause_game"),
+                row("alternate_drop", G::id_alternate_drop, 0x62C, 0xC57, "config/gameplay/alternate_drop"),
+                row("speed", G::id_frames, 0x62D, 0xC58, "config/video/fps"),
+                row("show_hits", G::id_show_hits, 0x62E, 0xC59, "config/gameplay/combat/show_hits"),
+                row("combat_mode", G::id_mode, 0x62F, 0xC5A, "config/gameplay/combat/mode"),
+                row("charmed", G::id_charmDiff, 0x630, 0xC5B, "config/gameplay/combat/charmDifficulty"),
+                row("difficulty", G::id_difficulty, 0x631, 0xC5C, "config/gameplay/combat/difficulty"),
+                row("enhancements", G::id_enhancements, 0x634, 0xC5D, "config/gameplay/enhancements"),
+                row("cheats", G::id_cheats, 0x632, 0xC5E, "config/gameplay/cheat"),
+                row("feeding", G::id_feeding, 0x633, 0xC5F, "config/gameplay/feeding"),
+        };
 		rows.back().indent = true;
 		break;
 	}
 	case Tab::display: {
 		using G = GameDisplayOptions_gump;
 		rows    = {
-				row("status_bars", G::id_facestats, 0x5C8, 0xC60, "config/gameplay/facestats"),
-				row("shortcut_bar", G::id_sc_enabled, 0x5C9, 0xC61, "config/shortcutbar/use_shortcutbar"),
-				row("outline", G::id_sc_outline, 0x5CA, 0xC62, "config/shortcutbar/use_outline_color"),
-				row("hide_missing", G::id_sb_hide_missing, 0x5CB, 0xC63, "config/shortcutbar/hide_missing_items"),
-				row("text_bg", G::id_text_bg, 0x5CC, 0xC64, "config/gameplay/textbackground"),
-				row("smooth_scrolling", G::id_smooth_scrolling, 0x5CD, 0xC65, "config/gameplay/smooth_scrolling"),
-				row("skip_intro", G::id_menu_intro, 0x5CE, 0xC66, "config/gameplay/skip_splash", Apply::restart),
-				row("skip_first_scene", G::id_usecode_intro, 0x5CF, 0xC67, "config/gameplay/skip_intro", Apply::restart),
-				row("extended_intro", G::id_extended_intro, 0x5D0, 0xC68, "config/gameplay/extended_intro",
-					Apply::restart),
-				row("paperdolls", G::id_paperdolls, 0x5D1, 0xC69, "config/gameplay/bg_paperdolls"),
-				row("android_autolaunch", G::id_android_autolaunch, 0x5D2, 0xC6A, "", Apply::restart),
-				row("language", G::id_language, 0x5D3, 0xC6B, "config/gameplay/language"),
-				row("fonts", G::id_fonts, 0x5D8, 0xC6C, "config/gameplay/fonts"),
-		};
+                row("status_bars", G::id_facestats, 0x5C8, 0xC60, "config/gameplay/facestats"),
+                row("shortcut_bar", G::id_sc_enabled, 0x5C9, 0xC61, "config/shortcutbar/use_shortcutbar"),
+                row("outline", G::id_sc_outline, 0x5CA, 0xC62, "config/shortcutbar/use_outline_color"),
+                row("hide_missing", G::id_sb_hide_missing, 0x5CB, 0xC63, "config/shortcutbar/hide_missing_items"),
+                row("text_bg", G::id_text_bg, 0x5CC, 0xC64, "config/gameplay/textbackground"),
+                row("smooth_scrolling", G::id_smooth_scrolling, 0x5CD, 0xC65, "config/gameplay/smooth_scrolling"),
+                row("skip_intro", G::id_menu_intro, 0x5CE, 0xC66, "config/gameplay/skip_splash", Apply::restart),
+                row("skip_first_scene", G::id_usecode_intro, 0x5CF, 0xC67, "config/gameplay/skip_intro", Apply::restart),
+                row("extended_intro", G::id_extended_intro, 0x5D0, 0xC68, "config/gameplay/extended_intro", Apply::restart),
+                row("paperdolls", G::id_paperdolls, 0x5D1, 0xC69, "config/gameplay/bg_paperdolls"),
+                row("android_autolaunch", G::id_android_autolaunch, 0x5D2, 0xC6A, "", Apply::restart),
+                row("language", G::id_language, 0x5D3, 0xC6B, "config/gameplay/language"),
+                row("fonts", G::id_fonts, 0x5D8, 0xC6C, "config/gameplay/fonts"),
+        };
 		break;
 	}
 	case Tab::input: {
 		using G = InputOptions_gump;
 		rows    = {
-				row("doubleclick", G::id_doubleclick, 0x647, 0xC6D, "config/gameplay/double_click_closes_gumps"),
-				row("rightclick_close", G::id_rightclick_close, 0x648, 0xC6E, "config/gameplay/right_click_closes_gumps"),
-				row("right_pathfind", G::id_right_pathfind, 0x649, 0xC6F, "config/gameplay/allow_right_pathfind"),
-				row("scroll_mouse", G::id_scroll_mouse, 0x64A, 0xC70, "config/gameplay/scroll_with_mouse"),
-				row("mouse3rd", G::id_mouse3rd, 0x64B, 0xC71, "config/gameplay/mouse3rd"),
-				row("fastmouse", G::id_fastmouse, 0x64C, 0xC72, "config/gameplay/fastmouse"),
-				row("item_menu", G::id_item_menu, 0x64D, 0xC73, "config/touch/item_menu"),
-				row("dpad", G::id_dpad_location, 0x64E, 0xC74, "config/touch/dpad_location"),
-				row("touch_pathfind", G::id_touch_pathfind, 0x64F, 0xC75, "config/touch/touch_pathfind"),
-		};
+                row("doubleclick", G::id_doubleclick, 0x647, 0xC6D, "config/gameplay/double_click_closes_gumps"),
+                row("rightclick_close", G::id_rightclick_close, 0x648, 0xC6E, "config/gameplay/right_click_closes_gumps"),
+                row("right_pathfind", G::id_right_pathfind, 0x649, 0xC6F, "config/gameplay/allow_right_pathfind"),
+                row("scroll_mouse", G::id_scroll_mouse, 0x64A, 0xC70, "config/gameplay/scroll_with_mouse"),
+                row("mouse3rd", G::id_mouse3rd, 0x64B, 0xC71, "config/gameplay/mouse3rd"),
+                row("fastmouse", G::id_fastmouse, 0x64C, 0xC72, "config/gameplay/fastmouse"),
+                row("item_menu", G::id_item_menu, 0x64D, 0xC73, "config/touch/item_menu"),
+                row("dpad", G::id_dpad_location, 0x64E, 0xC74, "config/touch/dpad_location"),
+                row("touch_pathfind", G::id_touch_pathfind, 0x64F, 0xC75, "config/touch/touch_pathfind"),
+        };
 		break;
 	}
 	case Tab::ui: {
 		using G = UIOptions_gump;
 		rows    = {
-				row("menu_style", -1, 0xD22, 0xD23, "config/gameplay/menu_style"),
-				row("menu_scale", -1, 0xD28, 0xD29, "config/gameplay/menu_scale"),
-				row("size", G::id_size, 0xB00, 0xC76, "config/video/ui/width config/video/ui/height"),
-				row("scale_method", G::id_scale_method, 0xB01, 0xC77, "config/video/ui/scale_method"),
-				row("fill_mode", G::id_fill_mode, 0xB02, 0xC78, "config/video/ui/fill_mode"),
-				row("fill_scaler", G::id_fill_scaler, 0xB03, 0xC79, "config/video/ui/fill_scaler"),
-				row("palette", G::id_palette, 0xB10, 0xC7A, "config/video/ui/palette"),
-				row("universal", G::id_universal, 0xB04, 0xC7B, "config/video/ui/universal"),
-				row("layer_mouse", G::id_layer_mouse, 0xB09, 0xC7C, "config/video/ui/mouse_pointer", Apply::now,
-					Kind::action, true),
-				row("layer_conversations", G::id_layer_conversations, 0xB0A, 0xC7C, "config/video/ui/conversations",
-					Apply::now, Kind::action, true),
-				row("layer_gumps", G::id_layer_gumps, 0xB0B, 0xC7C, "config/video/ui/gumps", Apply::now, Kind::action,
-					true),
-				row("layer_hud_gumps", G::id_layer_hud_gumps, 0xB0C, 0xC7C, "config/video/ui/hud_gumps", Apply::now,
-					Kind::action, true),
-				row("layer_text_gumps", G::id_layer_text_gumps, 0xB0D, 0xC7C, "config/video/ui/text_gumps", Apply::now,
-					Kind::action, true),
-				row("layer_modal_gumps", G::id_layer_modal_gumps, 0xB0E, 0xC7C, "config/video/ui/modal_gumps", Apply::now,
-					Kind::action, true),
-				row("layer_text_effects", G::id_layer_text_effect, 0xB0F, 0xC7C, "config/video/ui/text_effects",
-					Apply::now, Kind::action, true),
-		};
+                row("menu_style", -1, 0xD22, 0xD23, "config/gameplay/menu_style"),
+                row("menu_scale", -1, 0xD28, 0xD29, "config/gameplay/menu_scale"),
+                row("size", G::id_size, 0xB00, 0xC76, "config/video/ui/width config/video/ui/height"),
+                row("scale_method", G::id_scale_method, 0xB01, 0xC77, "config/video/ui/scale_method"),
+                row("fill_mode", G::id_fill_mode, 0xB02, 0xC78, "config/video/ui/fill_mode"),
+                row("fill_scaler", G::id_fill_scaler, 0xB03, 0xC79, "config/video/ui/fill_scaler"),
+                row("palette", G::id_palette, 0xB10, 0xC7A, "config/video/ui/palette"),
+                row("universal", G::id_universal, 0xB04, 0xC7B, "config/video/ui/universal"),
+                row("layer_mouse", G::id_layer_mouse, 0xB09, 0xC7C, "config/video/ui/mouse_pointer", Apply::now, Kind::action,
+					   true),
+                row("layer_conversations", G::id_layer_conversations, 0xB0A, 0xC7C, "config/video/ui/conversations", Apply::now,
+					   Kind::action, true),
+                row("layer_gumps", G::id_layer_gumps, 0xB0B, 0xC7C, "config/video/ui/gumps", Apply::now, Kind::action, true),
+                row("layer_hud_gumps", G::id_layer_hud_gumps, 0xB0C, 0xC7C, "config/video/ui/hud_gumps", Apply::now, Kind::action,
+					   true),
+                row("layer_text_gumps", G::id_layer_text_gumps, 0xB0D, 0xC7C, "config/video/ui/text_gumps", Apply::now,
+					   Kind::action, true),
+                row("layer_modal_gumps", G::id_layer_modal_gumps, 0xB0E, 0xC7C, "config/video/ui/modal_gumps", Apply::now,
+					   Kind::action, true),
+                row("layer_text_effects", G::id_layer_text_effect, 0xB0F, 0xC7C, "config/video/ui/text_effects", Apply::now,
+					   Kind::action, true),
+        };
 		rows[0].native_key = rows[0].keys;
 		rows[1].native_key = rows[1].keys;
 		for (size_t i = 8; i < rows.size(); i++) {
@@ -301,7 +298,7 @@ void Mui_options_model::load_native() {
 		r.choices.clear();
 		r.native_values.clear();
 		if (r.id == "menu_style") {
-			cur = Mui::menu_style();
+			cur             = Mui::menu_style();
 			r.native_values = {"classic", "ultima", "modern"};
 			r.choices       = {msg(0xC05), msg(0xC01), msg(0xC02)};
 			// Theme files of the game or mod.
@@ -316,7 +313,7 @@ void Mui_options_model::load_native() {
 				}
 			}
 		} else if (r.id == "menu_scale") {
-			cur = std::to_string(Mui::menu_scale());
+			cur                   = std::to_string(Mui::menu_scale());
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};
 			if (std::find(pcts.cbegin(), pcts.cend(), Mui::menu_scale()) == pcts.cend()) {
 				pcts.push_back(Mui::menu_scale());

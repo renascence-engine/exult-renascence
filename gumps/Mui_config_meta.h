@@ -42,7 +42,7 @@ struct Mui_config_key {
 
 	std::string              path;    // '*' = one dynamic part of a segment.
 	Type                     type = Type::string;
-	std::string              def;     // Default value; may be empty.
+	std::string              def;        // Default value; may be empty.
 	std::vector<std::string> choices;    // Enumeration values.
 	bool                     has_range = false;
 	double                   minv      = 0;

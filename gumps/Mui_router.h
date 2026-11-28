@@ -32,13 +32,13 @@ namespace Mui {
 	std::string menu_style();
 	// config/gameplay/menu_scale: size of the themed menus in percent of
 	// their normal size (50-200, default 100).
-	int         menu_scale();
-	bool        themed();
-	bool        open_game_menu();
-	bool        open_options(const char* tab = nullptr);
+	int  menu_scale();
+	bool themed();
+	bool open_game_menu();
+	bool open_options(const char* tab = nullptr);
 	// restored (if given) is set when a game was loaded there.
-	bool        open_journey_log(bool* restored = nullptr);
-	bool        open_cheats();
+	bool open_journey_log(bool* restored = nullptr);
+	bool open_cheats();
 	// Cycle classic -> ultima -> modern -> classic and save it.
 	std::string cycle_menu_style();
 }    // namespace Mui

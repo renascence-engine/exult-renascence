@@ -167,7 +167,7 @@ void Mui_painter::rounded_frame(const TileRect& r, int radius, int n, uint8 c) {
 		return;
 	}
 	// Outline = outer shape minus inner shape, row by row.
-	radius = std::clamp(radius, 0, std::min(r.w, r.h) / 2);
+	radius        = std::clamp(radius, 0, std::min(r.w, r.h) / 2);
 	auto inset_at = [](int row, int h, int rad) {
 		int dy = -1;
 		if (row < rad) {
@@ -327,8 +327,9 @@ void Mui_painter::icon(Mui_icon which, const TileRect& r, uint8 c) {
 		for (int a = 0; a < 64; a++) {
 			const double ang = a * 2 * 3.14159265358979 / 64;
 			fill_rect(
-					TileRect(ox + int(std::lround(rr * std::cos(ang))) - t / 2, oy + int(std::lround(rr * std::sin(ang))) - t / 2, t,
-							 t),
+					TileRect(
+							ox + int(std::lround(rr * std::cos(ang))) - t / 2, oy + int(std::lround(rr * std::sin(ang))) - t / 2, t,
+							t),
 					c);
 		}
 		line(ox + rr * 7 / 10, oy + rr * 7 / 10, cx + h, cy + h, t, c);
@@ -405,8 +406,7 @@ int Mui_painter::text(const std::string& s, int x, int y, Mui_font_role role, Mu
 	return text_idx(s, x, y, role, col(fg), col(bg));
 }
 
-void Mui_painter::text_in_idx(
-		const std::string& s, const TileRect& r, Mui_font_role role, uint8 fg, uint8 bg, Mui_align align) {
+void Mui_painter::text_in_idx(const std::string& s, const TileRect& r, Mui_font_role role, uint8 fg, uint8 bg, Mui_align align) {
 	const Mui_text_font* f = font(role);
 	if (!f) {
 		return;
