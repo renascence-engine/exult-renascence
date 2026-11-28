@@ -99,6 +99,7 @@ public:
 	int      last_text_height;    // Height of last text painted.
 	string   cur_text;            // Current text being shown.
 	int      npc_num = -1;        // Speaker, or -1 for a shape-only face.
+	Game_object_weak speaker;     // Speaker (also one with no NPC number), for its name.
 
 	Npc_face_info(ShapeID& sid, int num) : shape(sid), face_num(num), text_pending(false), no_show_face(false), large_face(false) {}
 };
@@ -439,6 +440,7 @@ void Conversation::show_face(int shape, int frame, int slot, Actor* speaker) {
 			last_face_shown = i;
 			if (speaker) {
 				info->npc_num = speaker->get_npc_num();
+				info->speaker = weak_from_obj(speaker);
 			}
 			break;
 		}
@@ -450,6 +452,7 @@ void Conversation::show_face(int shape, int frame, int slot, Actor* speaker) {
 		}
 		info          = new Npc_face_info(face_sid, shape);
 		info->npc_num = speaker ? speaker->get_npc_num() : -1;
+		info->speaker = weak_from_obj(speaker);
 		if (noface) {
 			info->no_show_face = true;
 		}
@@ -1017,7 +1020,6 @@ void Conversation::pop_answers() {
 		view->set_answers(answers);
 	}
 }
-
 /*
  *  Remember the answer the user chose (for the test driver).
  */
@@ -1032,7 +1034,6 @@ void Conversation::note_choice(int index) {
 		last_choice.clear();
 	}
 }
-
 /*
  *  Describe the conversation for the test driver.
  */
@@ -1084,7 +1085,6 @@ void Conversation::describe(Conv_debug& out) const {
 		}
 	}
 }
-
 /*
  *  Write the conversation layer buffers to a file (for the test driver):
  *  "EXCV", then for the conv and the convbg layer a little-endian uint32
@@ -1098,9 +1098,8 @@ bool Conversation::dump_layers(const char* path) const {
 	}
 	out.write("EXCV", 4);
 	auto put32 = [&out](uint32 v) {
-		const char b[4]
-				= {static_cast<char>(v & 0xff), static_cast<char>((v >> 8) & 0xff), static_cast<char>((v >> 16) & 0xff),
-				   static_cast<char>((v >> 24) & 0xff)};
+		const char b[4] = {static_cast<char>(v & 0xff), static_cast<char>((v >> 8) & 0xff), static_cast<char>((v >> 16) & 0xff),
+						   static_cast<char>((v >> 24) & 0xff)};
 		out.write(b, 4);
 	};
 	for (const int layer : {conv_layer, conv_bg_layer}) {
@@ -1132,7 +1131,7 @@ void Conversation::begin_session_if_needed() {
 		return;
 	}
 	session_resolved = true;
-	std::string                name;
+	std::string name;
 	std::shared_ptr<Mui_theme> theme = Mui_dialogue::resolve_style(name) ? Mui_theme::load(name) : nullptr;
 	if (theme) {
 		view       = std::make_unique<Mui_dialogue>(theme);
@@ -1187,7 +1186,8 @@ void Conversation::sync_view() {
 		f.frame                 = finfo->shape.get_framenum();
 		f.drawable              = frm != nullptr && !finfo->no_show_face;
 		f.large                 = finfo->large_face;
-		Actor* npc              = finfo->npc_num >= 0 ? gwin->get_npc(finfo->npc_num) : nullptr;
+		const Game_object_shared spk = finfo->speaker.lock();
+		Actor*                   npc = spk ? spk->as_actor() : nullptr;
 		if (npc) {
 			f.name = npc == gwin->get_main_actor() ? npc->get_npc_name() : npc->get_name();
 		}

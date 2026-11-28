@@ -207,9 +207,9 @@ Mui_fonts::Mui_fonts() {
 		IExultDataSource ds(File_spec(flx), EXULT_FLX_MUI_FONTS_VGA);
 		if (ds.good() && ds.getSize() > 0) {
 			// mui_fonts.vga is itself a Flex of font shapes.
-			const auto*                                 data = ds.getPtr();
-			IBufferDataView                             flex(data, ds.getSize());
-			const size_t                                size = ds.getSize();
+			const auto*             data = ds.getPtr();
+			IBufferDataView         flex(data, ds.getSize());
+			const size_t            size = ds.getSize();
 			std::vector<std::unique_ptr<Mui_text_font>> loaded;
 			flex.seek(0x50);
 			const uint32 magic = flex.read4();
@@ -222,8 +222,8 @@ Mui_fonts::Mui_fonts() {
 					if (off == 0 || len == 0 || size_t(off) + len > size) {
 						break;
 					}
-					IBufferDataView glyphs(data + off, len);
-					auto            shp = std::make_unique<Shape_file>(&glyphs);
+					IBufferDataView   glyphs(data + off, len);
+					auto              shp = std::make_unique<Shape_file>(&glyphs);
 					loaded.push_back(std::make_unique<Mui_text_font>(std::move(shp), font_sizes[i % font_sizes.size()]));
 				}
 			}
