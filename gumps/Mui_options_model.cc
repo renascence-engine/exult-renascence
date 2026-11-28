@@ -40,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 
 namespace {
 	// Classic toggle callbacks repaint their gump; while the model changes a
@@ -82,6 +83,20 @@ namespace {
 	bool is_indented(unsigned id) {
 		const std::string s = msg(id);
 		return !s.empty() && s[0] == ' ';
+	}
+
+	// The choice of a numeric config row nearest to n.
+	int config_index_near(const Mui_options_model::Row& r, long n) {
+		int  best      = 0;
+		long best_dist = -1;
+		for (size_t i = 0; i < r.config_values.size(); i++) {
+			const long d = std::labs(std::strtol(r.config_values[i].c_str(), nullptr, 10) - n);
+			if (best_dist < 0 || d < best_dist) {
+				best      = int(i);
+				best_dist = d;
+			}
+		}
+		return best;
 	}
 }    // namespace
 
@@ -394,8 +409,37 @@ Gump_button* Mui_options_model::button(int id) const {
 	}
 }
 
+/*
+ *  Index of the choice matching a config row's key (the nearest one for a
+ *  number that is not one of the choices).
+ */
+
+int Mui_options_model::config_index(const Row& r) const {
+	std::string v;
+	config->value(r.keys, v, r.config_default.c_str());
+	if (r.config_values.size() == 2 && r.config_values[0] == "no" && r.config_values[1] == "yes") {
+		bool b;
+		config->value(r.keys, b, r.config_default == "yes");
+		return b ? 1 : 0;
+	}
+	char*      end = nullptr;
+	const long n   = std::strtol(v.c_str(), &end, 10);
+	if (end == v.c_str()) {
+		const long d = std::strtol(r.config_default.c_str(), nullptr, 10);
+		return config_index_near(r, d);
+	}
+	return config_index_near(r, n);
+}
+
 void Mui_options_model::refresh() {
 	for (auto& r : table) {
+		if (is_config_row(r)) {
+			r.visible     = true;
+			r.choices     = r.config_labels;
+			const auto it = config_pending.find(r.id);
+			r.value       = it != config_pending.end() ? it->second : config_index(r);
+			continue;
+		}
 		if (!r.native_key.empty()) {
 			r.visible = true;
 			r.value   = native_value[r.id];
@@ -519,6 +563,11 @@ bool Mui_options_model::set_value(const std::string& id, int index) {
 	if (!r || r->kind != Kind::choice || index < 0 || index >= int(r->choices.size()) || index == r->value) {
 		return false;
 	}
+	if (is_config_row(*r)) {
+		config_pending[id] = index;
+		refresh();
+		return false;
+	}
 	if (!r->native_key.empty()) {
 		native_value[id] = index;
 		refresh();
@@ -562,7 +611,27 @@ void Mui_options_model::activate(const std::string& id) {
 	refresh();
 }
 
+/*
+ *  Write the changed config rows (the classic save_settings() below writes
+ *  exult.cfg back). Returns true if a shaded light key was written.
+ */
+
+bool Mui_options_model::apply_config_rows() {
+	bool shaded = false;
+	for (const auto& r : table) {
+		const auto it = config_pending.find(r.id);
+		if (!is_config_row(r) || it == config_pending.end() || !row_changed(r)) {
+			continue;
+		}
+		config->set(r.keys, r.config_values[size_t(it->second)], false);
+		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
+	}
+	config_pending.clear();
+	return shaded;
+}
+
 void Mui_options_model::apply() {
+	apply_config_rows();
 	Modal_gump* g = gump.get();
 	switch (which) {
 	case Tab::video:
@@ -607,6 +676,7 @@ void Mui_options_model::apply() {
 void Mui_options_model::revert() {
 	// Destroy first: VideoOptions_gump restores the palette it forced.
 	gump.reset();
+	config_pending.clear();
 	create();
 	refresh();
 	touched = false;
