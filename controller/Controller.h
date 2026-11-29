@@ -89,6 +89,7 @@ namespace Controller {
 		bool        attach();
 		bool        detach();
 		bool        attached();
+		double      bench_tick(int passes);                        // Mean microseconds per tick() with the pad as it is.
 		bool        button(const std::string& name, bool down);    // "A", "LB"... as in the map.
 		bool        axis(const std::string& name, int value);      // "LEFTX", "RIGHTY", "LT"... (-32768..32767; triggers 0..32767).
 		std::string state();                                       // One line: cursor, flags, for logs.

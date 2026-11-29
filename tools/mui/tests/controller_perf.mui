@@ -1,0 +1,25 @@
+# Rule 9: cost of Controller::tick per main-loop pass (docs/controller.md).
+# Run: .agents/tasks/controller/run-pad.sh -e <exult> -s tools/mui/tests/controller_perf.mui
+# Cases in the same world, in order: no pad; pad attached, not yet used; pad used and idle (twice);
+# right stick held; stick back to the middle.
+style classic
+wait 48000
+pad bench 200000
+pad attach
+wait 600
+pad bench 200000
+pad press LB
+wait 300
+pad release LB
+wait 300
+expect-pad lastpad yes
+pad bench 200000
+pad bench 200000
+pad axis RIGHTX 30000
+wait 300
+pad bench 200000
+pad axis RIGHTX 0
+wait 300
+pad bench 200000
+pad detach
+quit

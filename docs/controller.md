@@ -88,6 +88,7 @@ The scenario creates an SDL virtual gamepad of the Xbox type and plays through t
 
 Three more scripts run the same way: `controller_off.mui` (with `-c "<controller><enabled>no</enabled></controller>"`: no pad key is bound and the buttons do nothing), `controller_badmap.mui` (with `-c "<controller><map>/tmp/bad-map.txt</map></controller>"` and a map of broken lines: they are reported and skipped, the good ones load), and `controller_stock.mui` (no pad at all, used for the leak comparison with the base build).
 
+`controller_perf.mui` measures what the pad costs per main-loop pass (`pad bench N` times `Controller::tick`): with no pad `tick` returns on its first test (about 3 ns), with a pad in use and the sticks centred it takes about 0.2 to 0.3 microseconds. Nothing runs between passes and no thread is used, so the worker thread count does not matter.
 ## Limits of part 1
 - Classic windows and the themed windows take no pad input yet (part 2). B, and the world buttons, work while they are open but do not move inside them.
 - No on-screen keyboard: text fields keep the keyboard. Save names get a default.

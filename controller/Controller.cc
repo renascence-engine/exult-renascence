@@ -44,6 +44,7 @@
 #include "utils.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -917,6 +918,21 @@ namespace Controller {
 
 		bool attached() {
 			return st().test_pad != 0;
+		}
+
+		double bench_tick(int passes) {
+			// Mean cost of one Controller::tick with the pad as it is now
+			// (idle: sticks centred), in microseconds, for the rule 9 report.
+			if (passes < 1) {
+				return -1;
+			}
+			const auto t0 = std::chrono::steady_clock::now();
+			uint32     t  = SDL_GetTicks();
+			for (int i = 0; i < passes; ++i) {
+				tick(t += 16);
+			}
+			const auto t1 = std::chrono::steady_clock::now();
+			return std::chrono::duration<double, std::micro>(t1 - t0).count() / passes;
 		}
 
 		bool detach() {
