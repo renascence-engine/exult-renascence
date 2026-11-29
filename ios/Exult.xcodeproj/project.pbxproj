@@ -102,6 +102,9 @@
 		E700DBBB1A6E2CE7006C8BE4 /* AudioChannel.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DB021A6E2CE7006C8BE4 /* AudioChannel.cc */; };
 		E700DBBC1A6E2CE7006C8BE4 /* AudioMixer.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DB041A6E2CE7006C8BE4 /* AudioMixer.cc */; };
 		E700DBBD1A6E2CE7006C8BE4 /* AudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DB061A6E2CE7006C8BE4 /* AudioSample.cc */; };
+		66B2898428EA491B1E6D543D /* Controller.cc in Sources */ = {isa = PBXBuildFile; fileRef = 41AB92590637AC82026CA652 /* Controller.cc */; };
+		8087FDEDEFBFC2F9DDCAD0EA /* Controller_map.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7202CF486EA62965174B7B0D /* Controller_map.cc */; };
+		6A2E60571F6DFD8FD7C17CA9 /* Pad_logic.cc in Sources */ = {isa = PBXBuildFile; fileRef = 9FA2FB4B6EB619A9482666F1 /* Pad_logic.cc */; };
 		E700DBBE1A6E2CE7006C8BE4 /* conv.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DB081A6E2CE7006C8BE4 /* conv.cc */; };
 		E700DBC21A6E2CE7006C8BE4 /* Midi.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DB0E1A6E2CE7006C8BE4 /* Midi.cc */; };
 		E700DBDC1A6E2CE7006C8BE4 /* CoreMidiDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E700DB2F1A6E2CE7006C8BE4 /* CoreMidiDriver.cpp */; };
@@ -507,6 +510,13 @@
 		E700DB051A6E2CE7006C8BE4 /* AudioMixer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AudioMixer.h; sourceTree = "<group>"; };
 		E700DB061A6E2CE7006C8BE4 /* AudioSample.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AudioSample.cc; sourceTree = "<group>"; };
 		E700DB071A6E2CE7006C8BE4 /* AudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AudioSample.h; sourceTree = "<group>"; };
+		41AB92590637AC82026CA652 /* Controller.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Controller.cc; path = ../controller/Controller.cc; sourceTree = "<group>"; };
+		7202CF486EA62965174B7B0D /* Controller_map.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Controller_map.cc; path = ../controller/Controller_map.cc; sourceTree = "<group>"; };
+		9FA2FB4B6EB619A9482666F1 /* Pad_logic.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Pad_logic.cc; path = ../controller/Pad_logic.cc; sourceTree = "<group>"; };
+		F0D5ACB395561690BD31FCAA /* Controller.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Controller.h; path = ../controller/Controller.h; sourceTree = "<group>"; };
+		7F154411EEE52E4A08199472 /* Controller_map.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Controller_map.h; path = ../controller/Controller_map.h; sourceTree = "<group>"; };
+		A324909FFC5BE3A2827C1AC9 /* Pad_logic.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Pad_logic.h; path = ../controller/Pad_logic.h; sourceTree = "<group>"; };
+		F921EBAE797A6124068D650E /* Makefile.am */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = Makefile.am; path = ../controller/Makefile.am; sourceTree = "<group>"; };
 		E700DB081A6E2CE7006C8BE4 /* conv.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = conv.cc; sourceTree = "<group>"; };
 		E700DB091A6E2CE7006C8BE4 /* conv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = conv.h; sourceTree = "<group>"; };
 		E700DB0A1A6E2CE7006C8BE4 /* convmusic.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = convmusic.h; sourceTree = "<group>"; };
@@ -1008,6 +1018,7 @@
 				E700DD661A6E3146006C8BE4 /* files */,
 				E700E0D31A6E4782006C8BE4 /* flic */,
 				E700DFBC1A6E3943006C8BE4 /* gamemgr */,
+				D833609480C6F3DE6CF8D08A /* controller */,
 				E700DE351A6E3478006C8BE4 /* gumps */,
 				E700DC2D1A6E2DBC006C8BE4 /* headers */,
 				E700DDDE1A6E3408006C8BE4 /* imagewin */,
@@ -1477,6 +1488,20 @@
 				E700DE081A6E3425006C8BE4 /* scale_xbr.h */,
 			);
 			name = imagewin;
+			sourceTree = "<group>";
+		};
+		D833609480C6F3DE6CF8D08A /* controller */ = {
+			isa = PBXGroup;
+			children = (
+				41AB92590637AC82026CA652 /* Controller.cc */,
+				7202CF486EA62965174B7B0D /* Controller_map.cc */,
+				9FA2FB4B6EB619A9482666F1 /* Pad_logic.cc */,
+				F0D5ACB395561690BD31FCAA /* Controller.h */,
+				7F154411EEE52E4A08199472 /* Controller_map.h */,
+				A324909FFC5BE3A2827C1AC9 /* Pad_logic.h */,
+				F921EBAE797A6124068D650E /* Makefile.am */,
+			);
+			name = controller;
 			sourceTree = "<group>";
 		};
 		E700DE351A6E3478006C8BE4 /* gumps */ = {
@@ -2234,6 +2259,9 @@
 				E700DCAB1A6E30A7006C8BE4 /* paths.cc in Sources */,
 				E700DF511A6E34C6006C8BE4 /* ucserial.cc in Sources */,
 				E700DE921A6E3497006C8BE4 /* GameEngineOptions_gump.cc in Sources */,
+				66B2898428EA491B1E6D543D /* Controller.cc in Sources */,
+				8087FDEDEFBFC2F9DDCAD0EA /* Controller_map.cc in Sources */,
+				6A2E60571F6DFD8FD7C17CA9 /* Pad_logic.cc in Sources */,
 				E700DBBE1A6E2CE7006C8BE4 /* conv.cc in Sources */,
 				E700DE261A6E344D006C8BE4 /* imagebuf.cc in Sources */,
 				E700DBDC1A6E2CE7006C8BE4 /* CoreMidiDriver.cpp in Sources */,

@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_selftest.h"
 
 #include "Configuration.h"
+#include "Controller.h"
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
@@ -235,7 +236,17 @@ namespace {
 	}
 
 	bool parse_key(const std::string& spec, SDL_Keycode& key, SDL_Keymod& mod) {
-		mod              = SDL_KMOD_NONE;
+		mod = SDL_KMOD_NONE;
+		if (spec.find("PAD_") != std::string::npos) {
+			// A gamepad button as in a keys file: PAD_A, Shift-PAD_LB.
+			ExultKey ek{SDLK_UNKNOWN, SDL_KMOD_NONE};
+			if (!KeyBinder::ParseKeyToken(spec, ek)) {
+				return false;
+			}
+			key = ek.key;
+			mod = ek.mod;
+			return true;
+		}
 		std::string name = spec;
 		for (;;) {
 			const auto plus = name.find('+');
@@ -809,6 +820,120 @@ namespace {
 		} else if (cmd == "expect-restored") {
 			const bool want = rest == "yes";
 			expect(st.restored == want, "journey restored " + rest, st.restored ? "yes" : "no");
+		} else if (cmd == "pad") {
+			// pad attach | detach | press B | release B | tap B | axis NAME VALUE | enabled yes|no
+			// pad give SHAPE FRAME | object SHAPE FRAME DX DY | monster DX DY | cursor-object
+			// pad cursor-mark | avatar-mark | log
+			std::string sub;
+			args >> sub;
+			bool ok = true;
+			if (sub == "attach") {
+				ok = Controller::Test::attach();
+			} else if (sub == "detach") {
+				ok = Controller::Test::detach();
+			} else if (sub == "press" || sub == "release" || sub == "tap") {
+				std::string name;
+				args >> name;
+				if (sub == "tap") {
+					ok = Controller::Test::button(name, true) && Controller::Test::button(name, false);
+				} else {
+					ok = Controller::Test::button(name, sub == "press");
+				}
+			} else if (sub == "axis") {
+				std::string name;
+				int         value = 0;
+				args >> name >> value;
+				ok = Controller::Test::axis(name, value);
+			} else if (sub == "enabled") {
+				std::string v;
+				args >> v;
+				Controller::Test::set_enabled(v != "no");
+			} else if (sub == "give") {
+				int shape = 0;
+				int frame = 0;
+				args >> shape >> frame;
+				ok = Controller::Test::give(shape, frame);
+			} else if (sub == "item") {
+				int shape = 0;
+				int frame = 0;
+				args >> shape >> frame;
+				ok = Controller::Test::spawn_object_clear(shape, frame);
+			} else if (sub == "object") {
+				int shape = 0;
+				int frame = 0;
+				int dx    = 0;
+				int dy    = 0;
+				args >> shape >> frame >> dx >> dy;
+				ok = Controller::Test::spawn_object(shape, frame, dx, dy);
+			} else if (sub == "monster") {
+				int dx = 0;
+				int dy = 0;
+				args >> dx >> dy;
+				ok = Controller::Test::spawn_monster(dx, dy);
+			} else if (sub == "cursor-object") {
+				ok = Controller::Test::cursor_to_object();
+			} else if (sub == "cursor-avatar") {
+				ok = Controller::Test::cursor_to_avatar();
+			} else if (sub == "cursor-mark") {
+				Controller::Test::mark_cursor();
+			} else if (sub == "avatar-mark") {
+				Controller::Test::mark_avatar();
+			} else if (sub == "log") {
+				std::cout << "MUI-TEST info pad " << Controller::Test::state() << std::endl;
+			} else {
+				ok = false;
+			}
+			if (!ok) {
+				expect(false, "pad " + rest, "failed");
+			}
+		} else if (cmd == "info-bindings") {
+			// Prints how many key bindings there are and how many are pad keys.
+			size_t total = 0;
+			size_t pads  = 0;
+			if (keybinder) {
+				for (const auto& b : keybinder->ListBindings()) {
+					total++;
+					if (b.key.key >= Controller::pad_key_base && b.key.key < Controller::pad_key_base + Pad_button::Count) {
+						pads++;
+					}
+				}
+			}
+			std::cout << "MUI-TEST info bindings total " << total << " pad " << pads << std::endl;
+		} else if (cmd == "expect-pad") {
+			// expect-pad cursor-moved|avatar-moved|object-moved|gumps|lastpad|click|snap|on-target yes|no
+			//            expect-pad target INDEX (spawn order)
+			std::string what;
+			std::string want;
+			args >> what >> want;
+			bool got = false;
+			if (what == "target") {
+				const long idx = Controller::Test::target_index();
+				expect(idx == std::atol(want.c_str()), "pad target " + want, std::to_string(idx));
+			} else {
+				if (what == "cursor-moved") {
+					got = Controller::Test::cursor_moved();
+				} else if (what == "avatar-moved") {
+					got = Controller::Test::avatar_moved();
+				} else if (what == "object-moved") {
+					got = Controller::Test::object_moved();
+				} else if (what == "gumps") {
+					got = gwin->get_gump_man()->showing_gumps(true);
+				} else if (what == "lastpad") {
+					got = Controller::last_input_was_pad();
+				} else if (what == "on-target") {
+					got = Controller::Test::cursor_on_last_target();
+				} else if (what == "in-pack") {
+					got = Controller::Test::object_in_pack();
+				} else if (what == "click-wait") {
+					got = Controller::Test::waiting_for_click();
+				} else if (what == "combat") {
+					got = gwin->in_combat();
+				} else {
+					expect(false, "expect-pad " + what, "unknown");
+					return;
+				}
+				expect(got == (want == "yes"), "pad " + what + " " + want, got ? "yes" : "no");
+			}
 		} else if (cmd == "close") {
 			if (win) {
 				win->finish();
@@ -909,8 +1034,9 @@ void Mui_selftest::forget(Mui_window* win) {
 }
 
 void Mui_selftest::on_conversation_wait(Paintable* paint) {
-	// Other Get_click users (targeting, number prompts) are left alone.
-	if (!state().enabled || dynamic_cast<Conversation*>(paint) == nullptr) {
+	// Other Get_click users (targeting, number prompts) are left alone, except
+	// while a test pad is attached (the map and target mode wait for the pad).
+	if (!state().enabled || (dynamic_cast<Conversation*>(paint) == nullptr && !Controller::Test::attached())) {
 		return;
 	}
 	step(nullptr, nullptr);

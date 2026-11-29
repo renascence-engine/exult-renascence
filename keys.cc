@@ -34,6 +34,7 @@
 #endif    // __GNUC__
 
 #include "Configuration.h"
+#include "Controller.h"
 #include "Scroll_gump.h"
 #include "U7file.h"
 #include "actors.h"
@@ -190,6 +191,14 @@ const struct Action {
 		{       "TOGGLE_BBOXES",       ActionToggleBBoxes,           nullptr, 0x856, Action::mapedit_keys,         NONE, false,  true,  true, false},
 		{       "PERF_METRICS",         ActionPerfMetrics,           nullptr, 0x856, Action::dont_show,            NONE, false,  true,  true, false},
 		{          "MENU_STYLE",          ActionMenuStyle,           nullptr, 0xC03,  Action::normal_keys,         NONE,  true,  true,  true, false},
+		{           "PAD_CLICK",   Controller::ActionPadClick, Controller::ActionPadClickRelease, 0xFC0, Action::normal_keys, NONE, false, true, true, false},
+		{    "PAD_DOUBLE_CLICK", Controller::ActionPadDoubleClick,       nullptr, 0xFC1,  Action::normal_keys,         NONE, false,  true,  true, false},
+		{     "PAD_CURSOR_SNAP",    Controller::ActionPadSnap, Controller::ActionPadSnapRelease, 0xFC2, Action::normal_keys, NONE, true, true, true, false},
+		{           "PAD_RADIAL", Controller::ActionPadRadial, Controller::ActionPadRadialRelease, 0xFC3, Action::normal_keys, NONE, false, true, true, false},
+		{      "PAD_PARTY_NEXT", Controller::ActionPadPartyNext,       nullptr, 0xFC4,  Action::normal_keys,         NONE, false, false,  true, false},
+		{      "PAD_PARTY_PREV", Controller::ActionPadPartyPrev,       nullptr, 0xFC5,  Action::normal_keys,         NONE, false, false,  true, false},
+		{     "PAD_TARGET_NEXT", Controller::ActionPadTargetNext,       nullptr, 0xFC6,  Action::normal_keys,         NONE, false, false,  true, false},
+		{     "PAD_AUTO_TARGET", Controller::ActionPadAutoTarget,       nullptr, 0xFC7,  Action::normal_keys,         NONE, false,  true,  true, false},
 		{                    "",                  nullptr,           nullptr,     0,    Action::dont_show,         NONE, true,  true,  true, false}  //  terminator
 		// clang-format on
 };
@@ -256,6 +265,22 @@ const struct {
 		{      "F13",         SDLK_F13},
 		{      "F14",         SDLK_F14},
 		{      "F15",         SDLK_F15},
+		{"PAD_A", Controller::pad_key_base + 0},
+		{"PAD_B", Controller::pad_key_base + 1},
+		{"PAD_X", Controller::pad_key_base + 2},
+		{"PAD_Y", Controller::pad_key_base + 3},
+		{"PAD_VIEW", Controller::pad_key_base + 4},
+		{"PAD_MENU", Controller::pad_key_base + 5},
+		{"PAD_L3", Controller::pad_key_base + 6},
+		{"PAD_R3", Controller::pad_key_base + 7},
+		{"PAD_LB", Controller::pad_key_base + 8},
+		{"PAD_RB", Controller::pad_key_base + 9},
+		{"PAD_UP", Controller::pad_key_base + 10},
+		{"PAD_DOWN", Controller::pad_key_base + 11},
+		{"PAD_LEFT", Controller::pad_key_base + 12},
+		{"PAD_RIGHT", Controller::pad_key_base + 13},
+		{"PAD_SHARE", Controller::pad_key_base + 14},
+		{"PAD_RT", Controller::pad_key_base + 15},
 		{         "",     SDLK_UNKNOWN}  // terminator
 		// clang-format on
 };
@@ -773,6 +798,28 @@ void KeyBinder::LoadFromFile(const char* filename) {
 
 	cout << "Loading keybindings from file " << filename << endl;
 	LoadFromFileInternal(filename);
+	// A keys file written before pads existed has no pad keys: add the
+	// pad defaults (a file with any pad key is the player's own set).
+	bool has_pad = false;
+	for (const auto& b : log) {
+		if (b.key.key >= Controller::pad_key_base && b.key.key < Controller::pad_key_base + Pad_button::Count) {
+			has_pad = true;
+			break;
+		}
+	}
+	if (!has_pad) {
+		AddPadDefaults();
+	}
+}
+
+void KeyBinder::AddPadDefaults() {
+	const std::string text = Controller::default_keys_text();
+	if (text.empty()) {
+		return;
+	}
+	const Source keep = cur_source;
+	LoadFromText(text, Source::defaults);
+	cur_source = keep;
 }
 
 void KeyBinder::LoadFromPatch() {
@@ -799,6 +846,8 @@ void KeyBinder::LoadDefaults(bool quiet) {
 	if (txt && len > 0) {
 		ParseText(reinterpret_cast<char*>(txt.get()), len);
 	}
+	// The pad's default buttons (nothing when the pad is turned off).
+	AddPadDefaults();
 }
 
 void KeyBinder::LoadConfigured() {

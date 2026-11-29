@@ -1361,6 +1361,7 @@ android/app/build.gradle
 android/lib/Makefile
 android/lib/src/Makefile
 audio/Makefile
+controller/Makefile
 audio/midi_drivers/Makefile
 audio/midi_drivers/timidity/Makefile
 conf/Makefile

@@ -16,6 +16,9 @@
     <Filter Include="audio">
       <UniqueIdentifier>{93823729-846b-4fc5-8384-ef7b60390558}</UniqueIdentifier>
     </Filter>
+    <Filter Include="controller">
+      <UniqueIdentifier>{7e2b4c91-3d58-4a06-b1f7-c05a9e8d2614}</UniqueIdentifier>
+    </Filter>
     <Filter Include="audio\midi_drivers">
       <UniqueIdentifier>{3a14c202-8e85-45cb-ac4b-7ae6f3c5599b}</UniqueIdentifier>
     </Filter>
@@ -69,6 +72,12 @@
     </None>
     <None Include="..\..\audio\module.mk">
       <Filter>audio</Filter>
+    </None>
+    <None Include="..\..\controller\Makefile.am">
+      <Filter>controller</Filter>
+    </None>
+    <None Include="..\..\controller\module.mk">
+      <Filter>controller</Filter>
     </None>
     <None Include="..\..\audio\mtest">
       <Filter>audio</Filter>
@@ -319,6 +328,15 @@
     </ClCompile>
     <ClCompile Include="..\..\audio\AudioSample.cc">
       <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\controller\Controller.cc">
+      <Filter>controller</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\controller\Controller_map.cc">
+      <Filter>controller</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\controller\Pad_logic.cc">
+      <Filter>controller</Filter>
     </ClCompile>
     <ClCompile Include="..\..\audio\conv.cc">
       <Filter>audio</Filter>
@@ -1008,6 +1026,15 @@
     </ClInclude>
     <ClInclude Include="..\..\audio\AudioSample.h">
       <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\controller\Controller.h">
+      <Filter>controller</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\controller\Controller_map.h">
+      <Filter>controller</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\controller\Pad_logic.h">
+      <Filter>controller</Filter>
     </ClInclude>
     <ClInclude Include="..\..\audio\conv.h">
       <Filter>audio</Filter>

@@ -115,6 +115,8 @@ private:
 	std::vector<std::string> mapedithelp;
 	std::vector<std::string> last_created_key;
 	void                     LoadFromFileInternal(const char* filename);
+	// Binds the gamepad's default buttons (controller/Controller.h).
+	void                     AddPadDefaults();
 	KeyMap::const_iterator   TranslateEvent(const SDL_Event& ev) const;
 
 public:

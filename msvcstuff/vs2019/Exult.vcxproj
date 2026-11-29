@@ -352,6 +352,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     </CustomBuild>
     <None Include="..\..\audio\Makefile.am" />
     <None Include="..\..\audio\module.mk" />
+    <None Include="..\..\controller\Makefile.am" />
+    <None Include="..\..\controller\module.mk" />
     <None Include="..\..\audio\mtest" />
     <None Include="..\..\audio\README" />
     <None Include="..\..\conf\Makefile.am" />
@@ -380,6 +382,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\audio\AudioMixer.cc" />
     <ClCompile Include="..\..\audio\AudioSample.cc" />
     <ClCompile Include="..\..\audio\conv.cc" />
+    <ClCompile Include="..\..\controller\Controller.cc" />
+    <ClCompile Include="..\..\controller\Controller_map.cc" />
+    <ClCompile Include="..\..\controller\Pad_logic.cc" />
     <ClCompile Include="..\..\audio\Midi.cc" />
     <ClCompile Include="..\..\audio\midi_drivers\FluidSynthMidiDriver.cpp" />
     <ClCompile Include="..\..\audio\midi_drivers\fmopl.cpp" />
@@ -619,6 +624,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\audio\AudioMixer.h" />
     <ClInclude Include="..\..\audio\AudioSample.h" />
     <ClInclude Include="..\..\audio\conv.h" />
+    <ClInclude Include="..\..\controller\Controller.h" />
+    <ClInclude Include="..\..\controller\Controller_map.h" />
+    <ClInclude Include="..\..\controller\Pad_logic.h" />
     <ClInclude Include="..\..\audio\convmusic.h" />
     <ClInclude Include="..\..\audio\Midi.h" />
     <ClInclude Include="..\..\audio\midi_drivers\FluidSynthMidiDriver.h" />

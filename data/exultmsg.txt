@@ -1491,3 +1491,40 @@
 0xDF6:Using the keys file %1.
 0xDF7:%1 no longer has a key.
 0xDF8:Reset %1 to Exult's own keys.
+# Controller (gamepad) support, block 0xFC0-0xFFF.
+0xFC0:Pad: click (hold to drag)
+0xFC1:Pad: double-click (use, talk)
+0xFC2:Pad: snap cursor to objects (hold)
+0xFC3:Pad: radial menu (hold)
+0xFC4:Pad: next party member
+0xFC5:Pad: previous party member
+0xFC6:Pad: next combat target
+0xFC7:Pad: auto-target on/off
+0xFC8:Auto-target on
+0xFC9:Auto-target off
+0xFCA:No target in range
+0xFCB:Controller ready. %1 uses and talks, %2 looks, %3 closes windows or opens the menu.
+0xFCC:Controller disconnected
+0xFCD:Target: %1
+0xFD0:Inventory
+0xFD1:Spellbook
+0xFD2:Journal
+0xFD3:Combat
+0xFD8:Gamepad buttons
+0xFD9:Use a gamepad: buttons, right stick cursor, triggers. The left stick always walks. See docs/controller.md.
+0xFE0:A
+0xFE1:B
+0xFE2:X
+0xFE3:Y
+0xFE4:View
+0xFE5:Menu
+0xFE6:L3
+0xFE7:R3
+0xFE8:LB
+0xFE9:RB
+0xFEA:Up
+0xFEB:Down
+0xFEC:Left
+0xFED:Right
+0xFEE:Share
+0xFEF:RT

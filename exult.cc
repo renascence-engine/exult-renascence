@@ -31,6 +31,7 @@
 #include "Audio.h"
 #include "AudioMixer.h"
 #include "Configuration.h"
+#include "Controller.h"
 #include "Face_stats.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
@@ -1456,6 +1457,7 @@ static void Handle_events() {
 			Handle_event(event);
 		}
 		Mui_selftest::tick(ticks);
+		Controller::tick(ticks);
 
 		// Animate unless dormant.
 		if (gwin->have_focus() && !dragging) {
@@ -1776,6 +1778,8 @@ static void Handle_event(SDL_Event& event) {
 	static uint32 last_b1_click     = 0;
 	static uint32 last_b3_click     = 0;
 	static uint32 last_b1down_click = 0;
+	// Gamepad buttons, triggers and the right stick (and the hint style).
+	Controller::observe(event, dragging);
 	switch (event.type) {
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
 		// Ignore axis changes on anything but a specific thumb-stick
@@ -2539,6 +2543,23 @@ static bool Get_click(
 				}
 				break;
 			}
+			case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+			case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+				// A and X click where the cursor is, B cancels (as Esc).
+				switch (Controller::click_event(event, x, y)) {
+				case 1:
+					if (chr) {
+						*chr = 0;
+					}
+					g_waiting_for_click = false;
+					return true;
+				case 2:
+					g_waiting_for_click = false;
+					return false;
+				default:
+					break;
+				}
+				break;
 			case SDL_EVENT_WINDOW_FOCUS_GAINED:
 				gwin->get_focus();
 				break;
@@ -2547,6 +2568,7 @@ static bool Get_click(
 				break;
 			}
 		}
+		Controller::tick(SDL_GetTicks());    // The right stick moves the cursor here too.
 		if (dragging) {
 			gwin->paint_dirty();
 		}

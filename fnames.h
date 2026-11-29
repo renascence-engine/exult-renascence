@@ -180,6 +180,7 @@
 #define PATCH_AUTONOTES "<PATCH>/autonotes.txt"
 
 #define PATCH_KEYS "<PATCH>/patchkeys.txt"
+#define PATCH_CONTROLLER_MAP "<PATCH>/controller_map.txt"
 
 #define GUMP_INFO       "<STATIC>/gump_info.txt"
 #define PATCH_GUMP_INFO "<PATCH>/gump_info.txt"

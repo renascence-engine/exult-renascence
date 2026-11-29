@@ -33,7 +33,8 @@ EXULT_FLX_OBJECTS = \
 	mui_fonts.vga \
 	mui_ultima.thm \
 	mui_modern.thm \
-	mui_config_keys.txt
+	mui_config_keys.txt \
+	controller_map.txt
 
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS = \
 	fonts/original.in \

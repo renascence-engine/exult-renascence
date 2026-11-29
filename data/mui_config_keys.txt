@@ -188,6 +188,13 @@ config/touch/item_menu|bool|no||now|Show a menu of actions when an item is tappe
 config/touch/dpad_location|enum|no|no,left,right|restart|Where the on-screen direction pad is: no, left or right. Phones and tablets default to right.
 config/touch/touch_pathfind|bool|no||now|Walk to a spot by tapping and holding it. Phones and tablets default to yes.
 
+# --- Gamepad ---------------------------------------------------------------
+config/input/controller/enabled|bool|yes||now|Use the gamepad buttons, triggers and right stick (the Gamepad buttons row on the Input page of Options). The left stick always walks. Anything other than no counts as on.
+config/input/controller/deadzone|int|25|5..90|restart|Dead zone of the right stick in percent: pushes smaller than this do not move the cursor.
+config/input/controller/cursor_speed|int|100|10..400|restart|How fast the right stick moves the cursor, in percent.
+config/input/controller/glyphs|enum|auto|auto,xbox,playstation,nintendo,deck|restart|Button names in hints: auto uses the pad that is plugged in (Xbox names when none).
+config/input/controller/map|path|||restart|A gamepad map file to use instead of the bundled one (controller_map.txt). A mod's controller_map.txt in its patch folder is used when this is empty.
+
 # --- Debugging ---------------------------------------------------------------
 config/debug/trace/intrinsics|bool|no||restart|Log every intrinsic call made by usecode (for debugging).
 config/debug/trace/usecode|enum|no|no,yes,verbose|restart|Log the usecode functions that run: no, yes, or verbose (every instruction).
