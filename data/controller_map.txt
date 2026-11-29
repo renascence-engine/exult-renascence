@@ -1,0 +1,33 @@
+# Default gamepad map (Controller, docs/controller.md).
+# Format:  context [LT+]BUTTON = ACTION [numbers]    # comment
+# Buttons are named as on an Xbox pad: A B X Y VIEW MENU L3 R3 LB RB UP DOWN
+# LEFT RIGHT SHARE RT. LT is the left trigger, held like Shift. Actions are
+# the key actions of the key bindings (keys.cc); a button is rebound in the key
+# bindings editor (PAD_A, Shift-PAD_LB, ...) or a keys file like any key.
+# A mod may ship its own <PATCH>/controller_map.txt.
+# The left stick walks and runs, the right stick moves the cursor.
+
+# --- World play ---
+world A      = PAD_DOUBLE_CLICK     # use, talk, open, pick up (double-click)
+world X      = PAD_CLICK            # look at; hold and move the cursor to drag
+world B      = CLOSE_OR_MENU        # close windows; with none open, the game menu
+world MENU   = GAME_MENU
+world VIEW   = INVENTORY            # next party member's inventory
+world Y      = TOGGLE_COMBAT
+world LB     = PAD_PARTY_PREV
+world RB     = PAD_PARTY_NEXT
+world RT     = PAD_CURSOR_SNAP      # hold, then flick the right stick to the next object
+world L3     = PAD_RADIAL           # hold, point the right stick, let go
+world UP     = USEITEM 178 0        # the map
+world LEFT   = USEITEM 761          # spellbook
+world RIGHT  = NOTEBOOK             # journal
+world DOWN   = USEFOOD
+world LT+LB  = PAD_TARGET_NEXT      # nearest enemy first
+world LT+RB  = PAD_AUTO_TARGET
+world LT+Y   = PAUSE_COMBAT
+world LT+A   = TARGET_MODE
+world LT+X   = STATS
+world LT+B   = QUICKSAVE
+world LT+MENU = SAVE_RESTORE
+world LT+DOWN = USE_HEALING_ITEMS
+world LT+VIEW = FACE_STATS

@@ -1,0 +1,10 @@
+style ultima
+wait 48000
+style classic
+wait 500
+key right
+wait 1200
+key down
+wait 1200
+shot /tmp/leaks-stock.png
+quit

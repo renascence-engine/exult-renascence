@@ -1,0 +1,11 @@
+# A malformed controller map (config/input/controller/map): the bad lines are reported and
+# skipped, the good ones load, nothing crashes. Needs /tmp/bad-map.txt (see docs/controller.md).
+wait 2000
+info-bindings
+expect-binding PAD_MENU quit
+expect-binding PAD_RB pad_party_next
+expect-binding PAD_B none
+pad attach
+wait 500
+pad detach
+quit

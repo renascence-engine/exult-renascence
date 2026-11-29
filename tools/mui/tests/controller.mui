@@ -1,0 +1,194 @@
+# Controller part 1: world play with SDL's virtual Xbox gamepad (docs/controller.md).
+# Run: .agents/tasks/controller/run-pad.sh -e <exult> -s tools/mui/tests/controller.mui
+# The map is the defaults of data/controller_map.txt, bound as pad keys. Each pad
+# button is pressed, held for a few frames and released (a virtual pad that changes
+# twice between two polls reports nothing).
+# The opening scene runs about 45 s (themed dialogue pages turn by themselves, see run-pad.sh).
+style ultima
+wait 48000
+style classic
+wait 500
+# --- The map is in the key bindings: a button is a key, rebindable ---
+info-bindings
+expect-binding PAD_A pad_double_click
+expect-binding PAD_X pad_click
+expect-binding PAD_B close_or_menu
+expect-binding PAD_MENU game_menu
+expect-binding PAD_UP useitem 178 0
+expect-binding Shift-PAD_LB pad_target_next
+expect-binding Shift-PAD_RB pad_auto_target
+expect-binding PAD_RT pad_cursor_snap
+pad attach
+wait 600
+pad log
+expect-pad lastpad no
+# --- Walk: left stick (existing code), unchanged ---
+pad avatar-mark
+pad axis LEFTY 30000
+wait 1500
+pad axis LEFTY 0
+wait 300
+expect-pad avatar-moved yes
+# --- Right stick moves the cursor ---
+pad cursor-mark
+pad axis RIGHTX 30000
+wait 400
+pad axis RIGHTX 0
+wait 200
+expect-pad cursor-moved yes
+expect-pad lastpad yes
+# --- Use: A double-clicks a chest under the cursor and it opens; B closes it ---
+pad object 800 0 1 1
+wait 300
+pad cursor-object
+wait 300
+expect-pad gumps no
+pad press A
+wait 120
+pad release A
+wait 4000
+expect-pad gumps yes
+pad press B
+wait 120
+pad release B
+wait 800
+expect-pad gumps no
+# --- Pick up and drop: hold X on a torch, move the cursor with the stick, let go ---
+pad item 595 0
+wait 300
+pad cursor-object
+wait 200
+shot ${PAD_SHOT_DIR}/torch.png
+pad press X
+wait 200
+pad axis RIGHTX 30000
+wait 1000
+pad axis RIGHTX 0
+wait 200
+shot ${PAD_SHOT_DIR}/drag.png
+pad log
+pad release X
+wait 600
+shot ${PAD_SHOT_DIR}/dropped.png
+expect-pad object-moved yes
+# --- Snap: hold RT, flick the right stick, the cursor jumps to an object ---
+pad cursor-avatar
+wait 200
+pad cursor-mark
+pad press RT
+wait 200
+pad axis RIGHTX 30000
+pad axis RIGHTY 30000
+wait 300
+pad axis RIGHTX 0
+pad axis RIGHTY 0
+wait 300
+pad log
+pad release RT
+wait 200
+expect-pad cursor-moved yes
+# --- Radial menu: hold L3, point up (Inventory), let go: the inventory opens ---
+pad press L3
+wait 200
+pad axis RIGHTY -30000
+wait 400
+pad release L3
+pad axis RIGHTY 0
+wait 1000
+expect-pad gumps yes
+pad press B
+wait 120
+pad release B
+wait 800
+expect-pad gumps no
+# --- The map: Up uses the map item, B closes it ---
+pad give 178 0
+wait 300
+pad press UP
+wait 120
+pad release UP
+wait 2500
+expect-pad click-wait yes
+pad press B
+wait 120
+pad release B
+wait 800
+expect-pad click-wait no
+# --- Combat targets: nearest first, wrapping ---
+pad monster 3 0
+pad monster 6 2
+pad monster -9 1
+wait 500
+pad press Y
+wait 120
+pad release Y
+wait 800
+pad log
+expect-pad combat yes
+pad press LT
+wait 120
+pad press LB
+wait 120
+pad release LB
+wait 300
+expect-pad target 0
+expect-pad on-target yes
+pad press LB
+wait 120
+pad release LB
+wait 300
+expect-pad target 1
+pad press LB
+wait 120
+pad release LB
+wait 300
+expect-pad target 2
+pad press LB
+wait 120
+pad release LB
+wait 300
+expect-pad target 0
+pad release LT
+wait 120
+# auto-target toggles
+pad press LT
+wait 120
+pad press RB
+wait 120
+pad release RB
+wait 120
+pad release LT
+wait 200
+pad log
+# --- Menu opens the game menu ---
+pad press Y
+wait 120
+pad release Y
+wait 300
+pad press MENU
+wait 120
+pad release MENU
+wait 800
+expect-gump Gamemenu
+close
+wait 300
+# --- Pads off: buttons do nothing ---
+pad enabled no
+pad cursor-mark
+pad press X
+wait 120
+pad release X
+pad axis RIGHTX 30000
+wait 400
+pad axis RIGHTX 0
+wait 200
+expect-pad cursor-moved no
+pad press MENU
+wait 120
+pad release MENU
+wait 400
+expect-gump none
+pad enabled yes
+pad detach
+wait 300
+quit

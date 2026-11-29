@@ -1,0 +1,24 @@
+# config/input/controller/enabled = no: no pad key is bound and the pad buttons do nothing.
+# Run with -c "<controller><enabled>no</enabled></controller>" (docs/controller.md).
+wait 2000
+info-bindings
+expect-binding PAD_A none
+expect-binding PAD_MENU none
+expect-binding Shift-PAD_LB none
+pad attach
+wait 500
+pad press MENU
+wait 150
+pad release MENU
+wait 150
+pad press X
+wait 150
+pad release X
+pad axis RIGHTX 30000
+wait 500
+pad axis RIGHTX 0
+wait 300
+expect-gump none
+expect-pad lastpad no
+pad detach
+quit
