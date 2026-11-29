@@ -878,6 +878,11 @@ namespace {
 				Controller::Test::mark_cursor();
 			} else if (sub == "avatar-mark") {
 				Controller::Test::mark_avatar();
+			} else if (sub == "bench") {
+				int passes = 0;
+				args >> passes;
+				std::cout << "MUI-TEST info pad-bench tick_us_mean " << Controller::Test::bench_tick(passes) << " passes " << passes
+						  << std::endl;
 			} else if (sub == "log") {
 				std::cout << "MUI-TEST info pad " << Controller::Test::state() << std::endl;
 			} else {
