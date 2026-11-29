@@ -48,8 +48,11 @@ public:
 	// Read the config: creates the backend when read-aloud is on, drops it
 	// when it is off. Called when a conversation starts.
 	void configure();
-	// Speak a line. A new line replaces the one being said.
-	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker = std::string());
+	// Speak a line. A new line replaces the one being said. The speaker picks the
+	// voice (per character), a speaker without a voice (the Avatar, creatures) is
+	// not read.
+	void say(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker);
+	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker_label = std::string());
 	// Stop at once (a page was advanced, the window closed, Escape).
 	void stop(const char* reason);
 	// The conversation is over: stop and forget the speaker.
@@ -83,6 +86,8 @@ private:
 	void                            stop_playing(const char* reason, uint64_t generation);
 	std::unique_ptr<Speech_backend> make_backend(const std::string& which) const;
 	void                            load_pronounce();
+	void                            load_cast();
+	std::string                     read_patch_file(const char* name);
 	bool                            on              = false;
 	bool                            choices_on_show = true;
 	std::atomic<bool>               log_on{false};
@@ -93,6 +98,13 @@ private:
 	int                             command_rate = 22050;
 	std::string                     language     = "en";
 	Speech_text::Pronounce          pronounce;
+	Speech_cast                     cast;
+	Speech_cast_settings            cast_settings;
+	std::vector<Speech_voice>       voice_list;     // What the backend offers, read when read-aloud is configured.
+	bool                            use_ssml = true;
+	std::string                     last_speaker_key;       // Who spoke the last line of this conversation.
+	int                             pending_lead_ms = 0;    // Silence in front of the line being rendered.
+	int                             play_lead_ms    = 0;
 	float                           rate   = 1.0f;
 	int                             volume = 100;    // Per cent, on top of the speech volume.
 	std::string                     dump_dir;
