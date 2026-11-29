@@ -46,7 +46,11 @@ struct Speech_voice {
 	std::string language;           // BCP 47, e.g. en-GB.
 	int         quality = 0;        // 0 standard (compact), 1 enhanced, 2 premium.
 	bool        novelty = false;    // A novelty voice (Bells, Zarvox ...): never picked by itself.
+	int         gender  = -1;       // 0 male, 1 female, -1 not known (the backend does not say).
 };
+// The gender of a voice: its own when it says (0 or 1), else a guess from the
+// first name of the common system voices (Daniel, Serena, David, Zira ...), else -1.
+int Speech_voice_gender(const Speech_voice& voice);
 
 // The voice to use when none is set: the best quality installed for the
 // language (en, fr, de, es), and among equal quality en-GB, en-AU, en-US
@@ -64,6 +68,9 @@ struct Speech_request {
 	float       volume      = 1.0f;     // Used by backends that play on their own.
 	uint64_t    generation  = 0;        // Echoed back with the audio.
 	bool        play_direct = false;    // Do not hand the audio back; play it on the platform output.
+	// SSML for the same line, for a backend that supports_ssml(). Empty: speak
+	// the plain text. A backend that cannot use it speaks the plain text.
+	std::string ssml;
 };
 
 // Mono or stereo 16-bit PCM handed back by a backend that renders.
@@ -88,6 +95,10 @@ public:
 	// plays it). False: the backend plays it on the platform output.
 	virtual bool                      renders_to_buffer() const = 0;
 	virtual std::vector<Speech_voice> voices() const            = 0;
+	// True when speak() understands Speech_request::ssml (pauses, phonemes).
+	virtual bool supports_ssml() const {
+		return false;
+	}
 	// Never blocks. Replaces whatever is being spoken.
 	virtual void speak(const std::string& utf8, const Speech_request& req) = 0;
 	virtual void stop()                                                    = 0;
@@ -143,18 +154,27 @@ namespace Speech_text {
 	 */
 	class Pronounce {
 	public:
-		// Returns the number of entries read.
+		struct Entry {
+			std::string respelling;    // Plain text said in its place. Empty: the word is left as it is.
+			std::string ipa;           // IPA phonemes for an SSML backend. Empty: none.
+		};
+		// Returns the number of entries read. The form is "Word = respelling",
+		// "Word = ipa:phonemes" or "Word = ipa:phonemes | respelling".
 		size_t      parse(const std::string& file_text);
 		std::string apply(const std::string& text) const;
-
+		// The entry for a lower-case word (letters, digits, inner and leading
+		// apostrophes), or null.
+		const Entry* find(const std::string& lower_word) const;
+		// The entry for a word as it is written. When the whole word has none, a
+		// leading apostrophe ("'Tis") and a possessive "'s" are left out: lead and
+		// tail are the number of bytes of the word they take.
+		const Entry* find_word(const std::string& word, size_t& lead, size_t& tail) const;
 		bool empty() const {
 			return words.empty();
 		}
-
 	private:
-		std::vector<std::pair<std::string, std::string>> words;    // Lower-case word, spoken form.
+		std::vector<std::pair<std::string, Entry>> words;    // Lower-case word, entry.
 	};
-
 	struct Options {
 		// The Avatar's name. Replaces the placeholder <Avatar> (any case)
 		// that a mod or the pronunciation file may use. Empty: the
@@ -169,6 +189,11 @@ namespace Speech_text {
 		size_t max_bytes = 32768;
 		// Spoken forms of words, or null.
 		const Pronounce* pronounce = nullptr;
+		// Keep what an SSML builder needs: an ellipsis stays U+2026, and a line
+		// break or '~' becomes '\n' (a paragraph or a short pause, by what
+		// comes before it). No '.' is inserted and the spoken forms are not
+		// applied (Speech_ssml_build does that).
+		bool structured = false;
 	};
 
 	// '*' and '\r' dropped, white space becomes one space, '^x' is x in
@@ -231,4 +256,91 @@ private:
 std::vector<uint8_t> Speech_to_wav(const Speech_pcm& pcm);
 // Read a WAV file image (16-bit PCM, mono or stereo). False if it is not one.
 bool Speech_from_wav(const std::vector<uint8_t>& wav, Speech_pcm& pcm);
+/*
+ *  Voice per character. A speaker is told apart by NPC number (stable for a
+ *  save and a mod) or by the name shown. The voice comes from, in order:
+ *  the cast file (<PATCH>/tts_names.txt), silence for the Avatar and (by
+ *  default) creatures, the voice chosen in Options (when it names one), then
+ *  a pool of the installed voices of the speaker's sex: one picked by a
+ *  stable hash of the NPC number, with a small pitch and rate offset of its own.
+ */
+struct Speech_speaker {
+	int         npc      = 0;        // NPC number, 0 when not known.
+	std::string name;                // As shown (cleaned), may be empty.
+	int         sex      = -1;       // 0 male, 1 female, -1 not known.
+	bool        creature = false;    // Not a person (monster shape class): no voice by default.
+	bool        avatar   = false;    // The Avatar's own words are never read.
+};
+struct Speech_cast_entry {
+	std::string voice;                // A voice name or id. Empty or "auto": by the pool.
+	bool        silent = false;       // "none": this speaker is not read.
+	float       pitch  = 0;           // Factor, 0: not set.
+	float       rate   = 0;           // Factor, 0: not set.
+};
+// <PATCH>/tts_names.txt: "speaker = voice [pitch=1.05] [rate=0.95]" per line, '#'
+// starts a comment. The speaker is an NPC number or a name (any case; a
+// leading or trailing '*' is a wildcard). The voice is a name (in double
+// quotes when it holds spaces), an identifier, "auto" or "none".
+class Speech_cast {
+public:
+	// Returns the number of entries read; lines that are not understood are counted in bad_lines().
+	size_t                   parse(const std::string& file_text);
+	const Speech_cast_entry* find(int npc, const std::string& name) const;
+	size_t                   bad_lines() const {
+        return bad;
+	}
+	bool empty() const {
+		return by_num.empty() && by_name.empty();
+	}
+private:
+	std::vector<std::pair<int, Speech_cast_entry>>         by_num;
+	std::vector<std::pair<std::string, Speech_cast_entry>> by_name;    // Lower-case pattern.
+	size_t                                                 bad = 0;
+};
+struct Speech_cast_settings {
+	std::string fixed_voice;                // Narrator voice from Options. Empty or "auto": the pool.
+	bool        per_character = true;       // False: everyone gets the narrator voice.
+	bool        creatures     = false;      // True: creatures speak too (by the pool).
+};
+struct Speech_voice_choice {
+	std::string voice_id;      // Empty: the backend's default voice.
+	std::string voice_name;
+	std::string language;      // Of the voice (en-GB), empty when not known.
+	std::string how;           // cast, cast-missing, pool, fixed, narrator, creature, avatar.
+	float       pitch  = 1.0f;
+	float       rate   = 1.0f;
+	bool        silent = false;
+};
+// A stable hash of a speaker (the NPC number, else the name): the same on every run and machine.
+uint32_t Speech_speaker_hash(const Speech_speaker& who);
+// The pool for a sex (0 or 1) and a language: the best installed qualities, accents en-GB, en-AU,
+// en-US and others last, widened one accent at a time until it holds min_size voices.
+// Sorted, so it does not depend on the order the backend lists the voices in.
+std::vector<Speech_voice> Speech_voice_pool(
+		const std::vector<Speech_voice>& voices, const std::string& language, int sex, size_t min_size = 3);
+Speech_voice_choice Speech_choose_voice(
+		const std::vector<Speech_voice>& voices, const std::string& language, const Speech_speaker& who, const Speech_cast* cast,
+		const Speech_cast_settings& settings);
+/*
+ *  SSML for one line, from the structured text of Speech_text::clean
+ *  (Options::structured; the speaker's name goes in front as text): pauses at commas, stops, ellipses, dashes and
+ *  paragraph breaks, IPA phonemes for words with an "ipa:" spoken form (the
+ *  respelling otherwise). Everything is escaped. language is the voice's
+ *  (en-GB), written as xml:lang.
+ */
+struct Speech_pacing {
+	int   comma_ms     = 120;
+	int   colon_ms     = 200;
+	int   stop_ms      = 320;    // . ! ?
+	int   ellipsis_ms  = 600;
+	int   dash_ms      = 220;
+	int   paragraph_ms = 650;
+	float scale        = 1.0f;    // Multiplies every pause.
+	// The voice's own pitch and rate factors (1 = unchanged), written as <prosody>.
+	// AVSpeech ignores the utterance's rate and pitch once the utterance is made from SSML.
+	float pitch = 1.0f;
+	float rate  = 1.0f;
+};
+std::string Speech_ssml_build(
+		const std::string& structured, const Speech_text::Pronounce* pronounce, const Speech_pacing& pacing, const std::string& language);
 #endif

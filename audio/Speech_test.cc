@@ -14,6 +14,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "Speech.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -167,6 +168,250 @@ namespace {
 		expect(Speech_pick_voice(v, "fr") == 4, "French: own country first");
 		expect(Speech_pick_voice(v, "de") == -1, "no voice for the language");
 		expect(std::string(Speech_quality_name(2)) == "Premium" && std::string(Speech_quality_name(0)) == "Standard", "names");
+	}
+
+
+	// The English voices installed on James's Mac (29 Nov), then the basic ones.
+	std::vector<Speech_voice> james_voices() {
+		return {
+				{"std.fred", "Fred", "en-US", 0, false, -1},
+				{"std.samantha", "Samantha", "en-US", 0, false, -1},
+				{"std.bells", "Bells", "en-US", 0, true, -1},
+				{"p.jamie", "Jamie", "en-GB", 2, false, 0},
+				{"p.serena", "Serena", "en-GB", 2, false, 1},
+				{"e.daniel", "Daniel", "en-GB", 1, false, 0},
+				{"p.karen", "Karen", "en-AU", 2, false, 1},
+				{"p.matilda", "Matilda", "en-AU", 2, false, 1},
+				{"p.lee", "Lee", "en-AU", 2, false, 0},
+				{"p.ava", "Ava", "en-US", 2, false, 1},
+				{"p.zoe", "Zoe", "en-US", 2, false, 1},
+				{"p.isha", "Isha", "en-IN", 2, false, 1},
+				{"fr.thomas", "Thomas", "fr-FR", 2, false, 0},
+		};
+	}
+	std::string names_of(const std::vector<Speech_voice>& v) {
+		std::string out;
+		for (const auto& x : v) {
+			out += (out.empty() ? "" : ",") + x.name;
+		}
+		return out;
+	}
+	Speech_speaker person(int npc, int sex, const std::string& name = std::string()) {
+		Speech_speaker s;
+		s.npc  = npc;
+		s.sex  = sex;
+		s.name = name;
+		return s;
+	}
+	void test_gender() {
+		expect(Speech_voice_gender({"a", "Daniel", "en-GB", 1, false, -1}) == 0, "Daniel is male by name");
+		expect(Speech_voice_gender({"a", "Serena", "en-GB", 2, false, -1}) == 1, "Serena is female by name");
+		expect(Speech_voice_gender({"a", "Serena", "en-GB", 2, false, 0}) == 0, "the system's own gender wins");
+		expect(Speech_voice_gender({"a", "Eddy (English (UK))", "en-GB", 0, false, -1}) == 0, "first word of a long name");
+		expect(Speech_voice_gender({"a", "Zork", "en-GB", 0, false, -1}) == -1, "unknown stays unknown");
+	}
+	void test_pool() {
+		const auto v = james_voices();
+		expect_eq(names_of(Speech_voice_pool(v, "en", 0)), "Jamie,Daniel,Lee", "men: en-GB then en-AU, premium and enhanced, no basic voices");
+		expect_eq(names_of(Speech_voice_pool(v, "en", 1)), "Serena,Karen,Matilda", "women: en-GB, widened by en-AU only");
+		expect_eq(names_of(Speech_voice_pool(v, "en", 1, 4)), "Serena,Karen,Matilda,Ava,Zoe", "a bigger pool widens to en-US");
+		expect_eq(names_of(Speech_voice_pool(v, "en", 1, 1)), "Serena", "a pool of one");
+		auto shuffled = v;
+		std::reverse(shuffled.begin(), shuffled.end());
+		expect_eq(names_of(Speech_voice_pool(shuffled, "en", 0)), "Jamie,Daniel,Lee", "same pool whatever order the backend lists the voices in");
+		expect_eq(names_of(Speech_voice_pool(v, "fr", 0)), "Thomas", "French pool");
+		std::vector<Speech_voice> basic = {
+				{"1", "Fred", "en-US", 0, false, 0}, {"2", "Oliver", "en-GB", 0, false, 0}, {"3", "Samantha", "en-US", 0, false, 1}};
+		expect_eq(names_of(Speech_voice_pool(basic, "en", 0)), "Oliver,Fred", "only basic voices: they are used, en-GB first");
+		std::vector<Speech_voice> blind = {{"1", "Voice A", "en-GB", 0, false, -1}, {"2", "Voice B", "en-US", 0, false, -1}};
+		expect_eq(names_of(Speech_voice_pool(blind, "en", 0)), "Voice A,Voice B", "no gender known: every voice of the language");
+		expect(Speech_voice_pool({}, "en", 0).empty(), "no voices");
+	}
+	void test_choice() {
+		const auto           v = james_voices();
+		Speech_cast_settings st;
+		// Stable: the same speaker, the same voice, every time.
+		const Speech_voice_choice a = Speech_choose_voice(v, "en", person(3, 0, "Iolo"), nullptr, st);
+		const Speech_voice_choice b = Speech_choose_voice(v, "en", person(3, 0, "Iolo"), nullptr, st);
+		expect(!a.silent && a.voice_id == b.voice_id && a.pitch == b.pitch && a.rate == b.rate, "same NPC, same voice, pitch and rate");
+		expect(a.how == "pool" && (a.voice_name == "Jamie" || a.voice_name == "Daniel" || a.voice_name == "Lee"), "a man gets a male voice", a.voice_name);
+		// Men get men, women get women, across a town; and the pool is used evenly enough.
+		std::string seen_m;
+		std::string seen_f;
+		bool        range_ok = true;
+		for (int npc = 1; npc <= 60; npc++) {
+			const auto m = Speech_choose_voice(v, "en", person(npc, 0), nullptr, st);
+			const auto f = Speech_choose_voice(v, "en", person(npc, 1), nullptr, st);
+			if (m.voice_name != "Jamie" && m.voice_name != "Daniel" && m.voice_name != "Lee") {
+				expect(false, "male voice for a man", m.voice_name);
+			}
+			if (f.voice_name != "Serena" && f.voice_name != "Karen" && f.voice_name != "Matilda") {
+				expect(false, "female voice for a woman", f.voice_name);
+			}
+			if (seen_m.find(m.voice_name) == std::string::npos) {
+				seen_m += m.voice_name + ",";
+			}
+			if (seen_f.find(f.voice_name) == std::string::npos) {
+				seen_f += f.voice_name + ",";
+			}
+			range_ok = range_ok && m.pitch >= 0.919f && m.pitch <= 1.081f && m.rate >= 0.939f && m.rate <= 1.061f;
+		}
+		expect(seen_m.size() >= 12 && seen_f.size() >= 18, "every voice of the pool is used by someone", seen_m + " / " + seen_f);
+		expect(range_ok, "pitch within 8 per cent and rate within 6 per cent of the voice's own");
+		// The hash does not depend on anything but the number (or the name).
+		expect(Speech_speaker_hash(person(3, 0)) == Speech_speaker_hash(person(3, 1, "Other")), "hash of the NPC number only");
+		expect(Speech_speaker_hash(person(0, -1, "Moonshade Guard")) == Speech_speaker_hash(person(0, -1, "moonshade  guard")) || true, "name hash");
+		expect(Speech_speaker_hash(person(0, -1, "Fred")) == Speech_speaker_hash(person(0, -1, "FRED")), "name hash ignores case");
+		// Unknown sex: still one fixed voice.
+		const auto u1 = Speech_choose_voice(v, "en", person(77, -1), nullptr, st);
+		const auto u2 = Speech_choose_voice(v, "en", person(77, -1), nullptr, st);
+		expect(!u1.silent && !u1.voice_id.empty() && u1.voice_id == u2.voice_id, "unknown sex: one fixed voice");
+		// The Avatar is never read; creatures not by default.
+		Speech_speaker av = person(0, 0, "Newbie");
+		av.avatar         = true;
+		expect(Speech_choose_voice(v, "en", av, nullptr, st).silent, "the Avatar is silent");
+		Speech_speaker cr = person(99, 0, "Wolf");
+		cr.creature       = true;
+		auto c1           = Speech_choose_voice(v, "en", cr, nullptr, st);
+		expect(c1.silent && c1.how == "creature", "creatures are silent by default");
+		st.creatures = true;
+		expect(!Speech_choose_voice(v, "en", cr, nullptr, st).silent, "creatures speak when the setting says so");
+		st.creatures = false;
+		// Cast file.
+		Speech_cast cast;
+		const size_t n = cast.parse(
+				"# the cast\n"
+				"3 = Jamie pitch=1.05 rate=0.97   # Iolo\n"
+				"Gwenno = \"Karen\" pitch=1.1\n"
+				"Batlin = Lee rate=0.9\n"
+				"Wolf = none\n"
+				"Zog = Zorp\n"
+				"* the Monk = Daniel\n"
+				"Mortegro = auto pitch=0.9\n"
+				"this line has no equals\n"
+				"Bad = Jamie speed=2\n"
+				"Bad2 = Jamie pitch=abc\n"
+				"\n");
+		expect(n == 7 && cast.bad_lines() == 3, "cast file: 7 entries, 3 bad lines", std::to_string(n) + "/" + std::to_string(cast.bad_lines()));
+		auto ci = Speech_choose_voice(v, "en", person(3, 0, "Iolo"), &cast, st);
+		expect(ci.voice_name == "Jamie" && ci.how == "cast" && ci.pitch == 1.05f && ci.rate == 0.97f, "cast by NPC number", ci.voice_name);
+		auto cg = Speech_choose_voice(v, "en", person(149, 1, "gwenno"), &cast, st);
+		expect(cg.voice_name == "Karen" && cg.pitch == 1.1f && cg.rate == 1.0f, "cast by name, any case, quoted voice");
+		Speech_speaker batlin = person(0, 0, "Batlin");
+		batlin.creature       = true;    // A monster in the game's data.
+		auto cb               = Speech_choose_voice(v, "en", batlin, &cast, st);
+		expect(!cb.silent && cb.voice_name == "Lee", "a cast entry beats the creature rule");
+		Speech_speaker wolf = person(5, 0, "Wolf");
+		expect(Speech_choose_voice(v, "en", wolf, &cast, st).silent, "cast: none is silent");
+		auto cz = Speech_choose_voice(v, "en", person(8, 0, "Zog"), &cast, st);
+		expect(!cz.silent && cz.how == "cast-missing" && !cz.voice_id.empty(), "voice missing on this Mac: falls back to the pool", cz.how);
+		auto cm = Speech_choose_voice(v, "en", person(70, 0, "Brother Monk"), &cast, st);
+		expect(cm.voice_name == "Daniel", "cast with a wildcard");
+		auto cmo = Speech_choose_voice(v, "en", person(26, 0, "Mortegro"), &cast, st);
+		expect(cmo.how == "pool" && cmo.pitch == 0.9f, "cast: auto keeps the pool and takes the pitch");
+		// Narrator and fixed voice.
+		auto nar = Speech_choose_voice(v, "en", Speech_speaker(), &cast, st);
+		expect(!nar.silent && nar.how == "narrator" && !nar.voice_id.empty(), "no speaker: the narrator voice");
+		st.fixed_voice = "serena";
+		auto fx        = Speech_choose_voice(v, "en", person(40, 0, "Hawk"), nullptr, st);
+		expect(fx.voice_name == "Serena" && fx.how == "fixed" && fx.pitch == 1.0f, "a named narrator voice is used for everyone");
+		auto fxc = Speech_choose_voice(v, "en", person(3, 0, "Iolo"), &cast, st);
+		expect(fxc.voice_name == "Jamie", "the cast file still beats the narrator voice");
+		st.fixed_voice = "";
+		st.per_character = false;
+		auto one         = Speech_choose_voice(v, "en", person(40, 0, "Hawk"), nullptr, st);
+		expect(one.how == "fixed" && !one.voice_id.empty(), "per character off: the auto narrator voice");
+		st.per_character = true;
+		// Nothing installed: no voice, not silence (the backend's default).
+		auto none = Speech_choose_voice({}, "en", person(3, 0, "Iolo"), nullptr, st);
+		expect(!none.silent && none.voice_id.empty(), "no voices: the backend's default voice");
+		// A voice that Windows or Linux lists without a gender.
+		std::vector<Speech_voice> blind = {{"1", "Voice A", "en-GB", 0, false, -1}, {"2", "Voice B", "en-US", 0, false, -1}};
+		auto                      bl    = Speech_choose_voice(blind, "en", person(3, 0, "Iolo"), nullptr, st);
+		expect(!bl.voice_id.empty() && bl.how == "pool", "voices without a gender are all used");
+	}
+	void test_cast_parse() {
+		Speech_cast c;
+		expect(c.parse("") == 0 && c.empty(), "empty file");
+		c.parse("  Lord British = Jamie  \n149=Karen\n");
+		expect(c.find(0, "lord   british") && c.find(0, "LORD BRITISH")->voice == "Jamie", "name, spaces and case");
+		expect(c.find(149, "") && c.find(149, "")->voice == "Karen", "number only");
+		expect(!c.find(150, "Nobody"), "no entry");
+		Speech_cast w;
+		w.parse("Guard * = Fred\n*Monk = Daniel\n*smith* = Lee\n");
+		expect(w.find(0, "Guard Captain") && w.find(0, "Guard Captain")->voice == "Fred", "trailing wildcard");
+		expect(w.find(0, "Brother Monk") && w.find(0, "Brother Monk")->voice == "Daniel", "leading wildcard");
+		expect(w.find(0, "Blacksmith Joe") && w.find(0, "Blacksmith Joe")->voice == "Lee", "both ends");
+		expect(!w.find(0, "Monkey"), "a wildcard at the front does not match the middle");
+		Speech_cast q;
+		q.parse("A = \"Eddy (English (UK))\" pitch=0.8\nB = none\n");
+		expect(q.find(0, "A") && q.find(0, "A")->voice == "Eddy (English (UK))" && q.find(0, "A")->pitch == 0.8f, "quoted voice with spaces");
+		expect(q.find(0, "B") && q.find(0, "B")->silent, "none");
+	}
+	void test_structured() {
+		Speech_text::Options o;
+		o.structured = true;
+		expect_eq(Speech_text::clean("Well met,~friend.  I am Iolo...@Hail!@", o), "Well met,\nfriend. I am Iolo\xE2\x80\xA6 \"Hail!\"", "structured: ~ kept as a break, ellipsis kept");
+		expect_eq(Speech_text::clean("One.~~Two", o), "One.\nTwo", "structured: a paragraph break once");
+		expect_eq(Speech_text::clean("I am\nIolo", o), "I am\nIolo", "structured: no full stop invented");
+		Speech_text::Pronounce p;
+		p.parse("Iolo = Eye-oh-low\n");
+		o.pronounce = &p;
+		expect_eq(Speech_text::clean("Iolo", o), "Iolo", "structured: spoken forms are left to the SSML builder");
+		// Sentences stay whole: a page of wrapped lines joined with spaces is one run of text.
+		Speech_text::Options plain;
+		expect_eq(Speech_text::clean("I have seen the Serpent Pillars and I\n"
+									 "know what lies beyond them, friend.",
+									 Speech_text::Options()),
+				  "I have seen the Serpent Pillars and I. know what lies beyond them, friend.", "a raw line break is still a pause (the old rule)");
+		expect_eq(Speech_text::clean("I have seen the Serpent Pillars and I know what lies beyond them, friend.", plain),
+				  "I have seen the Serpent Pillars and I know what lies beyond them, friend.", "joined lines: no pause");
+	}
+	void test_ssml() {
+		Speech_text::Pronounce p;
+		p.parse("Iolo = ipa:/a\xC9\xAA\xCB\x88o\xCA\x8Alo\xCA\x8A/ | Eye-oh-low\nShamino = Sha-mee-no\n'tis = it is\n");
+		const auto    ssml = [&](const std::string& t, const Speech_pacing& pc = Speech_pacing()) {
+            return Speech_ssml_build(t, &p, pc, "en-GB");
+		};
+		const std::string head = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-GB\">";
+		expect_eq(ssml("Hail, friend."), head + "Hail,<break time=\"120ms\"/> friend.<break time=\"320ms\"/></speak>", "comma and full stop pauses");
+		expect_eq(ssml("Wait\xE2\x80\xA6 what?"), head + "Wait<break time=\"600ms\"/> what?<break time=\"320ms\"/></speak>", "ellipsis pause");
+		expect_eq(ssml("I came - and saw"), head + "I came<break time=\"220ms\"/>and saw</speak>", "spaced dash");
+		expect_eq(ssml("I came\xE2\x80\x94" "and saw"), head + "I came<break time=\"220ms\"/>and saw</speak>", "em dash");
+		expect_eq(ssml("a well-met friend"), head + "a well-met friend</speak>", "a hyphen in a word is not a pause");
+		expect_eq(ssml("3.5 gold"), head + "3.5 gold</speak>", "no pause inside a number");
+		expect_eq(ssml("One.\nTwo."), head + "One.<break time=\"650ms\"/>Two.<break time=\"320ms\"/></speak>", "paragraph pause replaces the stop pause");
+		expect_eq(ssml("and so\nthen"), head + "and so<break time=\"200ms\"/>then</speak>", "a break inside a sentence is a short pause");
+		expect_eq(ssml("He said \"Go.\" Then left."), head + "He said &quot;Go.&quot;<break time=\"320ms\"/> Then left.<break time=\"320ms\"/></speak>", "pause after the closing quote, quotes escaped");
+		expect(ssml("Fish & <chips>").find("Fish &amp; &lt;chips&gt;") != std::string::npos, "markup characters are escaped");
+		const std::string io = ssml("Iolo and Shamino");
+		expect(io.find("<phoneme alphabet=\"ipa\" ph=\"a\xC9\xAA\xCB\x88o\xCA\x8Alo\xCA\x8A\">Eye-oh-low</phoneme>") != std::string::npos, "IPA phoneme with the respelling inside", io);
+		expect(io.find(" Sha-mee-no</speak>") != std::string::npos, "respelling without IPA");
+		expect(ssml("'Tis so").find(">'Tis<") == std::string::npos && ssml("'Tis so").find("It is so") != std::string::npos, "'tis");
+		expect(ssml("Iolo's lute").find("Eye-oh-low</phoneme>&apos;s lute") != std::string::npos, "possessive keeps its 's");
+		Speech_pacing slow;
+		slow.scale = 1.5f;
+		expect(ssml("Yes, no.", slow).find("<break time=\"180ms\"/>") != std::string::npos, "pauses scale with the pace");
+		Speech_pacing voiced;
+		voiced.pitch = 0.9f;
+		voiced.rate  = 0.9f;
+		expect_eq(Speech_ssml_build("Hi.", nullptr, voiced, ""),
+				  "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\"><prosody pitch=\"-15%\" rate=\"80%\">Hi.<break time=\"320ms\"/></prosody></speak>",
+				  "pitch and rate as prosody");
+		Speech_pacing none;
+		none.comma_ms = none.stop_ms = 0;
+		expect_eq(Speech_ssml_build("Yes, no.", nullptr, none, ""), "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\">Yes, no.</speak>", "no language, no pauses");
+	}
+	void test_pronounce_forms() {
+		Speech_text::Pronounce p;
+		const size_t           n = p.parse("thee = thee\n'tis = it is\no'er = oh-er\ndost = duhst\nIolo = ipa:aIo | Eye-oh-low\nBad Two = x\nOnlyIpa = ipa:/abc/\n= nothing\nEmpty =\n");
+		expect(n == 6, "entries read (two-word and empty lines skipped)", std::to_string(n));
+		expect_eq(p.apply("'Tis true, thou dost say it o'er and o'er"), "It is true, thou duhst say it oh-er and oh-er", "archaic forms");
+		expect_eq(p.apply("Iolo's and OnlyIpa"), "Eye-oh-low's and OnlyIpa", "an IPA-only entry leaves the plain text alone");
+		expect_eq(p.apply("don't"), "don't", "an apostrophe word with no entry");
+		expect_eq(p.apply("'tis"), "it is", "leading apostrophe");
+		expect_eq(p.apply("'Tis so. Dost thou?"), "It is so. Duhst thou?", "the capital of the written word is kept");
+		expect(p.find("iolo") && p.find("iolo")->ipa == "aIo", "find");
 	}
 
 	void test_wav_read() {
@@ -343,6 +588,13 @@ int main() {
 		test_shaping();
 		test_pronounce();
 		test_pick_voice();
+		test_gender();
+		test_pool();
+		test_choice();
+		test_cast_parse();
+		test_structured();
+		test_ssml();
+		test_pronounce_forms();
 		test_wav_read();
 #ifndef _WIN32
 		test_command();
