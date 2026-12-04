@@ -114,6 +114,7 @@ public:
 	virtual bool wants_raw_keys() const {
 		return false;
 	}
+
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
 

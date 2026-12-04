@@ -388,18 +388,18 @@ void Mui_options_window::build_footer(Mui_box& footer) {
 					 && (tab_index < num_model_tabs
 								 ? models[size_t(tab_index)]->changed() || (tab_index == int(Model::Tab::input) && keys->changed())
 								 : editor->changed());
-	auto* cancel   = footer.add<Mui_button>("options.cancel", Strings::Cancel(), Mui_button::Style::secondary, [this] {
-        post([this] {
-            on_cancel();
-        });
-    });
-	cancel->help   = Strings::CancelHelp();
-	auto* apply    = footer.add<Mui_button>("options.apply", Strings::Apply(), Mui_button::Style::primary, [this] {
+	auto* cancel = footer.add<Mui_button>("options.cancel", Strings::Cancel(), Mui_button::Style::secondary, [this] {
+		post([this] {
+			on_cancel();
+		});
+	});
+	cancel->help = Strings::CancelHelp();
+	auto* apply  = footer.add<Mui_button>("options.apply", Strings::Apply(), Mui_button::Style::primary, [this] {
         post([this] {
             apply_all();
         });
     });
-	apply->help    = Strings::ApplyHelp();
+	apply->help  = Strings::ApplyHelp();
 }
 
 void Mui_options_window::on_cancel() {
@@ -565,8 +565,8 @@ void Mui_options_window::build_results(Mui_box& body) {
 			Mui_font_role::body, Mui_colour::text_dim);
 	found->id = "options.search.count";
 	for (int t = 0; t < num_model_tabs; t++) {
-		const Model& m     = *models[size_t(t)];
-		bool         first = true;
+		const Model& m      = *models[size_t(t)];
+		bool         first  = true;
 		auto         header = [&] {
             if (first) {
                 body.add<Mui_section_header>(Strings::Tab(t));

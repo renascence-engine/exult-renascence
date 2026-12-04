@@ -339,6 +339,7 @@ namespace {
 		}
 		return out;
 	}
+
 	int count_saves() {
 		char mask[256];
 		snprintf(mask, sizeof(mask), SAVENAME2, GAME_BG ? "bg" : GAME_SI ? "si" : "dev");

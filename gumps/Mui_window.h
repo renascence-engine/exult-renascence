@@ -263,9 +263,9 @@ private:
 	};
 
 	std::vector<Overlay> overlays;
-	Mui_widget*          hover         = nullptr;
-	Mui_widget*          focus         = nullptr;
-	Mui_widget*          pressed       = nullptr;
+	Mui_widget*          hover   = nullptr;
+	Mui_widget*          focus   = nullptr;
+	Mui_widget*          pressed = nullptr;
 	SDL_Event            raw_key{};
 	bool                 text_input_on = false;
 	uint32               caret_ticks   = 0;
