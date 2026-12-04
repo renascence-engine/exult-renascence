@@ -22,7 +22,7 @@ static int failed = 0;
 		}                                                                              \
 	} while (0)
 
-static bool near(float a, float b, float eps = 0.001F) {
+static bool approx(float a, float b, float eps = 0.001F) {
 	return std::fabs(a - b) <= eps;
 }
 
@@ -137,38 +137,38 @@ static void test_stick() {
 	CHECK(shape_stick(0.1F, 0.1F, 0.25F).x == 0);
 	CHECK(shape_stick(0, 0, 0.25F).y == 0);
 	Stick s = shape_stick(1, 0, 0.25F);
-	CHECK(near(s.x, 1) && near(s.y, 0));
+	CHECK(approx(s.x, 1) && approx(s.y, 0));
 	s = shape_stick(0.625F, 0, 0.25F);    // halfway between the dead zone and the edge
-	CHECK(near(s.x, 0.5F));
+	CHECK(approx(s.x, 0.5F));
 	s = shape_stick(1, 1, 0.25F);    // a corner is longer than 1: clamped
-	CHECK(near(std::sqrt((s.x * s.x) + (s.y * s.y)), 1) && s.x > 0 && near(s.x, s.y));
-	CHECK(near(axis_to_float(32767), 1) && near(axis_to_float(-32768), -1) && near(axis_to_float(0), 0));
-	CHECK(near(axis_to_float(100000), 1) && near(axis_to_float(-100000), -1));
+	CHECK(approx(std::sqrt((s.x * s.x) + (s.y * s.y)), 1) && s.x > 0 && approx(s.x, s.y));
+	CHECK(approx(axis_to_float(32767), 1) && approx(axis_to_float(-32768), -1) && approx(axis_to_float(0), 0));
+	CHECK(approx(axis_to_float(100000), 1) && approx(axis_to_float(-100000), -1));
 	// Odd dead zones do not crash or divide by zero.
 	s = shape_stick(1, 0, 5.0F);
 	CHECK(std::isfinite(s.x));
 	s = shape_stick(1, 0, -1.0F);
-	CHECK(near(s.x, 1));
+	CHECK(approx(s.x, 1));
 }
 
 static void test_cursor() {
 	using namespace Pad_logic;
 	Step st = cursor_step({1, 0}, 200, 100);    // full push, 0.1 s
-	CHECK(near(st.dx, 20) && near(st.dy, 0));
+	CHECK(approx(st.dx, 20) && approx(st.dy, 0));
 	st = cursor_step({0.5F, 0}, 200, 100);    // half push is a quarter as fast
-	CHECK(near(st.dx, 5));
+	CHECK(approx(st.dx, 5));
 	st = cursor_step({1, 0}, 200, 5000);    // a stalled frame counts as 100 ms
-	CHECK(near(st.dx, 20));
+	CHECK(approx(st.dx, 20));
 	st = cursor_step({0, 0}, 200, 16);
 	CHECK(st.dx == 0 && st.dy == 0);
 	st = cursor_step({1, 0}, 0, 16);
 	CHECK(st.dx == 0);
 	Cursor c = move_cursor({10, 10}, {5.5F, -20}, 320, 200);
-	CHECK(near(c.x, 15.5F) && near(c.y, 0));
+	CHECK(approx(c.x, 15.5F) && approx(c.y, 0));
 	c = move_cursor({310, 190}, {50, 50}, 320, 200);
-	CHECK(near(c.x, 319) && near(c.y, 199));
+	CHECK(approx(c.x, 319) && approx(c.y, 199));
 	c = move_cursor({0, 0}, {1, 1}, 0, 0);    // an empty screen
-	CHECK(near(c.x, 0) && near(c.y, 0));
+	CHECK(approx(c.x, 0) && approx(c.y, 0));
 }
 
 static void test_targets() {
