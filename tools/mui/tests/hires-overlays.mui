@@ -63,3 +63,18 @@ shortbar hires expect-passes no
 shot ${SHOTS}/after/hires-off-again.png
 set-config config/shortcutbar/si/custom none
 set-config config/shortcutbar/si/quick none
+# party display, split columns (mode 3): the right column's native layer goes away when the party shrinks
+set-config config/video/hires_overlays/enabled yes
+style modern
+shortbar hires facestats off
+inv-party 2 3 4 5 6
+shortbar hires facestats-mode 3
+shortbar hires paint
+wait 300
+shortbar hires expect-native-visible 1 yes
+shortbar hires party-leave 4 5 6
+shortbar hires paint
+wait 300
+shortbar hires expect-native-visible 1 no
+shortbar hires facestats off
+set-config config/video/hires_overlays/enabled no

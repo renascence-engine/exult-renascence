@@ -1449,6 +1449,29 @@ bool Custom_bar::run_command(const std::string& cmd, const std::string& rest) {
 			} else {
 				Face_stats::RemoveGump();
 			}
+		} else if (what == "facestats-mode") {
+			// facestats-mode N: advance the party display to this mode (0-4)
+			int n = 0;
+			args >> n;
+			for (int i = 0; i < 6 && Face_stats::get_state() != n; ++i) {
+				Face_stats::AdvanceState();
+			}
+			report(Face_stats::get_state() == n, rest, std::to_string(Face_stats::get_state()));
+		} else if (what == "party-leave") {
+			// party-leave NPC...: take these NPCs out of the party
+			long npc = 0;
+			while (args >> npc) {
+				if (Actor* a = Game_window::get_instance()->get_npc(npc)) {
+					Game_window::get_instance()->get_party_man()->remove_from_party(a);
+				}
+			}
+		} else if (what == "expect-native-visible") {
+			// expect-native-visible PART yes|no
+			int         part = 0;
+			std::string want;
+			args >> part >> want;
+			const int n = Hires_overlay::visible_layers(part);
+			report((n > 0) == (want == "yes"), rest, std::to_string(n));
 		} else if (what == "expect-passes" || what == "expect-sprites" || what == "expect-fallbacks") {
 			std::string want;
 			args >> want;

@@ -174,6 +174,9 @@ void Gump_manager::render_gump_to_layer(Gump* g, int z) {
 	if (parts < 2 && g->render_layer2 >= 0) {
 		gwin->layer_set_visible(g->render_layer2, false);
 	}
+	if (is_hud && parts < 2) {
+		Hires_overlay::hide(g, 1);
+	}
 }
 
 void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_hud) {
@@ -190,6 +193,9 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 		if (layer >= 0) {
 			gwin->layer_set_visible(layer, false);
 		}
+		if (is_hud) {
+			Hires_overlay::hide(g, part);
+		}
 		if (part == 0 && g->skin) {
 			g->skin->hide();
 		}
@@ -200,6 +206,9 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 	if (b.w <= 0 || b.h <= 0) {
 		if (layer >= 0) {
 			gwin->layer_set_visible(layer, false);
+		}
+		if (is_hud) {
+			Hires_overlay::hide(g, part);
 		}
 		if (part == 0 && g->skin) {
 			g->skin->hide();

@@ -616,6 +616,20 @@ namespace Hires_overlay {
 		}
 	}
 
+	int visible_layers(int part) {
+		Game_window* gwin = Game_window::get_instance();
+		int          n    = 0;
+		if (!gwin) {
+			return 0;
+		}
+		for (const auto& e : natives) {
+			if (e.first.second == part && e.second.layer >= 0 && gwin->layer_is_visible(e.second.layer)) {
+				++n;
+			}
+		}
+		return n;
+	}
+
 	void release(Gump* g) {
 		if (natives.empty()) {
 			return;

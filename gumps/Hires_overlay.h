@@ -52,6 +52,8 @@ namespace Hires_overlay {
 
 	// Hide the native layer(s) of a gump part (the option went off, or the part is empty).
 	void hide(Gump* g, int part);
+	// Test hook: how many native layers of this gump part are visible now.
+	int visible_layers(int part);
 	// Destroy a gump's native layers (the gump's layers are being freed).
 	void release(Gump* g);
 	// Forget the loaded art set (a game change).
