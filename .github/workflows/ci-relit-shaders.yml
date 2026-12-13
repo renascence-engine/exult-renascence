@@ -1,0 +1,53 @@
+name: ci-relit-shaders
+# Checks the Relit tier's embedded shaders (imagewin/gpuworld, compile_gpuworld.py):
+#  1. the committed SPIR-V and Metal headers are what the script makes (no glslang needed);
+#  2. the GLSL still compiles with glslang, and validates with spirv-val;
+#  3. DXIL builds with dxc.  Its header is uploaded as an artifact: DXIL is made here, not on a Mac,
+#     so commit it from the artifact when the shaders change.  The job fails if a committed
+#     DXIL header (present = true) differs from the one made here.
+on:
+  push:
+    paths:
+      - "imagewin/gpuworld/**"
+      - ".github/workflows/ci-relit-shaders.yml"
+  pull_request:
+    paths:
+      - "imagewin/gpuworld/**"
+      - ".github/workflows/ci-relit-shaders.yml"
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ci-relit-shaders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools spirv-tools spirv-cross
+          curl -fsSL -o dxc.tar.gz https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.8.2505/linux_dxc_2025_05_24.x86_64.tar.gz
+          mkdir -p "$RUNNER_TEMP/dxc"
+          tar -xzf dxc.tar.gz -C "$RUNNER_TEMP/dxc"
+          echo "DXC=$(find "$RUNNER_TEMP/dxc" -name dxc -type f | head -1)" >> "$GITHUB_ENV"
+      - name: SPIR-V and Metal headers match the script
+        run: |
+          cd imagewin/gpuworld
+          python3 compile_gpuworld.py --format local
+          git diff --exit-code -- gpuworld_spirv.h gpuworld_metal.h
+      - name: GLSL compiles and validates
+        run: |
+          cd imagewin/gpuworld
+          python3 compile_gpuworld.py --format spirv --from-source --out "$RUNNER_TEMP/from-source"
+      - name: DXIL builds
+        run: |
+          cd imagewin/gpuworld
+          python3 compile_gpuworld.py --format dxil --out "$RUNNER_TEMP/dxil"
+          if grep -q "present = true" gpuworld_dxil.h; then
+            diff -q gpuworld_dxil.h "$RUNNER_TEMP/dxil/gpuworld_dxil.h"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gpuworld_dxil.h
+          path: ${{ runner.temp }}/dxil/gpuworld_dxil.h

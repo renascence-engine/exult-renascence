@@ -35,6 +35,8 @@
 #ifndef SHADEDLIGHT_H
 #define SHADEDLIGHT_H 1
 
+#include "environment_core.h"
+#include "gpuworld/gpuworld_core.h"
 #include "lut_core.h"
 #include "moons_core.h"
 #include "shapeid.h"
@@ -1563,9 +1565,47 @@ private:
 	std::vector<uint8_t>  ov_world;    // The unlit world the overlay was made for.
 	int                   ov_w = 0, ov_h = 0;
 	void                  shift_overlay(int dx, int dy);
-	bool                  screen_dumps  = false;    // EXULT_SHADED_DUMP_SCREEN.
-	int                   screen_every  = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).
-	int                   screens_taken = 0;
+	// The Relit tier (imagewin/gpuworld): the GPU lights the recorded world when config/video/relit/enabled
+	// is on and its pipelines are built; every other case is the CPU path above, unchanged.  The lit world
+	// is a texture drawn in the overlay's place (Image_window::set_relit_overlay); ov_world is the unlit
+	// frame it was made for, so what is drawn over the world since is shown as drawn (the patch).
+	bool                  relit_option  = false;               // config/video/relit/enabled.
+	bool                  relit_route   = false;               // The GPU draws the world this paint.
+	int                   relit_logged  = -1;                  // The state last logged (RELIT: lines).
+	bool                  relit_full    = true;                // Send every row of the planes at the next show.
+	bool                  relit_rebuild = true;                // Make the planes again from the recorder (a scroll, a new size).
+	int                   relit_y0 = 1 << 30, relit_y1 = 0;    // Rows of the planes changed since the last show.
+	std::vector<uint8_t>  relit_surface, relit_normals;        // RGBA planes of the recorder (Gpu_world_core::Make_row).
+	std::vector<uint32_t> relit_patch;                         // Pixels changed since the record, ARGB (alpha 0 = none).
+	std::vector<uint8_t>  relit_patch_rows;                    // Per row: the patch has a pixel.
+	std::vector<uint8_t>  relit_palette;                       // 768, the last one sent.
+	// The tier's inputs beyond the recorder: material classes (environment.txt read for the tier alone when the
+	// environment option is off), the look file's colours, and the per-object table of one conversion.
+	Environment_core::Data                  relit_env;
+	bool                                    relit_env_loaded = false;
+	Gpu_world_core::Look                    relit_look;
+	std::string                             relit_look_game;    // The game the look was read for (empty: not yet).
+	std::vector<Gpu_world_core::Pixel_info> relit_objects, relit_row_info;
+
+public:
+	// True while the GPU lights the world.
+	bool relit_active() const {
+		return relit_route;
+	}
+
+private:
+	void                                  relit_log(int state, const std::string& text);
+	void                                  relit_set_route(bool route, Image_window8* win, const std::string& why);
+	void                                  relit_convert_rows(int y0, int y1, int x0, int x1);
+	void                                  relit_load_look();
+	const Environment_core::Data*         relit_materials();
+	void                                  relit_fill_moons(Gpu_world_core::Frame_params& fp);
+	void                                  relit_record(int y0, int y1, int x0, int x1);
+	bool                                  relit_show(Image_window8& win);
+	void                                  palette_rgb(std::vector<uint8_t>& out);
+	bool                                  screen_dumps  = false;    // EXULT_SHADED_DUMP_SCREEN.
+	int                                   screen_every  = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).
+	int                                   screens_taken = 0;
 	std::chrono::steady_clock::time_point last_screen{};
 	int                                   screen_dump = -1;    // Dump whose screen is read back next paint.
 	void                                  dump_screen(int number);
@@ -1822,6 +1862,7 @@ private:
 	int  pending_day      = -1;
 	int  pending_minute   = 0;
 	bool pending_teleport = false;
+	int  pending_spawn    = 0;    // EXULT_SHADED_SPAWN (test only).
 	int  teleport_to[3]   = {0, 0, 0};
 	// Headless dumps (EXULT_SHADED_DUMP).
 	std::string       dump_dir;

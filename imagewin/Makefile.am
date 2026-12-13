@@ -3,6 +3,7 @@ AM_CPPFLAGS = -I$(top_srcdir)/headers -I$(top_srcdir) -I$(top_srcdir)/files \
 		$(SDL_CFLAGS) $(PNG_CFLAGS) $(INCDIRS) $(WINDOWING_SYSTEM) \
 		$(DEBUG_LEVEL) $(OPT_LEVEL) $(WARNINGS) $(CPPFLAGS)
 
+AUTOMAKE_OPTIONS = subdir-objects
 if HAVE_SDL
 noinst_LTLIBRARIES = libimagewin.la
 
@@ -56,11 +57,34 @@ libimagewin_la_SOURCES += \
 	shaders/scalers_dxil.h \
 	shaders/scalers_hq_lut.h \
 	scale_xbr.cc \
-	scale_xbr.h
+	scale_xbr.h \
+	gpuworld/gpuworld.cc \
+	gpuworld/gpuworld.h \
+	gpuworld/gpuworld_core.cc \
+	gpuworld/gpuworld_core.h \
+	gpuworld/gpuworld_layout.h \
+	gpuworld/gpuworld_shaders.h \
+	gpuworld/gpuworld_spirv.h \
+	gpuworld/gpuworld_metal.h \
+	gpuworld/gpuworld_dxil.h
 endif
 endif
 
 EXTRA_DIST = \
+	gpuworld/compile_gpuworld.py \
+	gpuworld/gen_layout.py \
+	gpuworld/gpuworld_test.cc \
+	gpuworld/shaders/README.md \
+	gpuworld/shaders/blur.frag \
+	gpuworld/shaders/blur.frag.spv.h \
+	gpuworld/shaders/frame.glsl \
+	gpuworld/shaders/lighting.frag \
+	gpuworld/shaders/lighting.frag.spv.h \
+	gpuworld/shaders/occlusion.frag \
+	gpuworld/shaders/occlusion.frag.spv.h \
+	gpuworld/shaders/post.frag \
+	gpuworld/shaders/post.frag.spv.h \
+	gpuworld/shaders/trace.glsl \
 	tests/validate_spirv.py \
 	tests/validate_metal.py \
 	tests/run_gpu_tests.ps1 \

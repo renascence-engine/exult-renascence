@@ -1,0 +1,26 @@
+# Relit look for Serpent Isle (docs/relit_tier.md). Read only by the Relit render tier (config/video/relit/enabled);
+# a mod replaces the whole file with <PATCH>/relit_look.txt. Linear light, hour-independent: the tier scales the
+# sun by the time of day and weather. A bad line ignores the file and the built-in values (the same as these) stay.
+# Values follow Britannia Relit's compute_sky() and grade constants (Copyright (C) 2026 Britannia Relit,
+# GPL-2.0-or-later, https://github.com/britannia-relit/britannia-relit, commit f2fdb21680d1b3383d1d5e1d78c749745df64479).
+# Keys: sky sky_night bounce bounce_night sun sun_low fog (R G B); grade_dark grade_light grade_dark_night
+# grade_light_night (R G B and saturation or contrast; mixed night to day by the daylight); sun_gain moon_gain
+# tilt_shift vignette (one number; tilt_shift and vignette 0 turn them off).
+# Calibrated against Relit's own frames at Trinsic, 960x600, 23:00 and 12:00 (FEAT-003, tools/sir/relit-parity.py):
+# sky_night, sun_gain and moon_gain are raised from Relit's constants because our sun is lower at noon (50 vs 62
+# degrees) and our moons differ; Serpent Isle has no reference and uses the Black Gate values.
+sky 0.20 0.235 0.31
+sky_night 0.16 0.175 0.26
+bounce 0.10 0.085 0.06
+bounce_night 0.015 0.015 0.03
+sun 1.00 0.95 0.86
+sun_low 1.00 0.62 0.38
+sun_gain 3.2
+moon_gain 1.0
+fog 0.62 0.66 0.72
+grade_dark 0.93 0.92 1.06 1.10
+grade_light 1.04 1.01 0.95 1.06
+grade_dark_night 0.90 0.95 1.10 0.92
+grade_light_night 1.00 0.98 0.96 1.04
+tilt_shift 2.5
+vignette 0.3

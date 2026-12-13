@@ -200,6 +200,8 @@
 		A1B2C3D4E5F600010000AF05 /* moons_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE05 /* moons_core.cc */; };
 		A1B2C3D4E5F600010000AF07 /* seasons.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE07 /* seasons.cc */; };
 		A1B2C3D4E5F600010000AF09 /* seasons_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE09 /* seasons_core.cc */; };
+		A1B2C3D4E5F600010000AF20 /* gpuworld.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE20 /* gpuworld.cc */; };
+		A1B2C3D4E5F600010000AF22 /* gpuworld_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE22 /* gpuworld_core.cc */; };
 		E700DCAA1A6E30A7006C8BE4 /* party.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC741A6E30A7006C8BE4 /* party.cc */; };
 		E7A9F0C01B2C4D5E00F10001 /* party_formation_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */; };
 		E700DCAB1A6E30A7006C8BE4 /* paths.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC761A6E30A7006C8BE4 /* paths.cc */; };
@@ -797,6 +799,15 @@
 		A1B2C3D4E5F600010000AE08 /* seasons.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = seasons.h; path = ../seasons.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AE09 /* seasons_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = seasons_core.cc; path = ../seasons_core.cc; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AE0A /* seasons_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = seasons_core.h; path = ../seasons_core.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE20 /* gpuworld.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = gpuworld.cc; path = ../imagewin/gpuworld/gpuworld.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE21 /* gpuworld.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld.h; path = ../imagewin/gpuworld/gpuworld.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE22 /* gpuworld_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = gpuworld_core.cc; path = ../imagewin/gpuworld/gpuworld_core.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE23 /* gpuworld_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld_core.h; path = ../imagewin/gpuworld/gpuworld_core.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE24 /* gpuworld_layout.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld_layout.h; path = ../imagewin/gpuworld/gpuworld_layout.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE25 /* gpuworld_shaders.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld_shaders.h; path = ../imagewin/gpuworld/gpuworld_shaders.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE26 /* gpuworld_spirv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld_spirv.h; path = ../imagewin/gpuworld/gpuworld_spirv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE27 /* gpuworld_metal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld_metal.h; path = ../imagewin/gpuworld/gpuworld_metal.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AE28 /* gpuworld_dxil.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gpuworld_dxil.h; path = ../imagewin/gpuworld/gpuworld_dxil.h; sourceTree = "<group>"; };
 		E700DC741A6E30A7006C8BE4 /* party.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party.cc; path = ../party.cc; sourceTree = "<group>"; };
 		E700DC751A6E30A7006C8BE4 /* party.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = party.h; path = ../party.h; sourceTree = "<group>"; };
 		E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party_formation_core.cc; path = ../party_formation_core.cc; sourceTree = "<group>"; };
@@ -1536,6 +1547,15 @@
 				A1B2C3D4E5F600010000AE08 /* seasons.h */,
 				A1B2C3D4E5F600010000AE09 /* seasons_core.cc */,
 				A1B2C3D4E5F600010000AE0A /* seasons_core.h */,
+				A1B2C3D4E5F600010000AE20 /* gpuworld.cc */,
+				A1B2C3D4E5F600010000AE21 /* gpuworld.h */,
+				A1B2C3D4E5F600010000AE22 /* gpuworld_core.cc */,
+				A1B2C3D4E5F600010000AE23 /* gpuworld_core.h */,
+				A1B2C3D4E5F600010000AE24 /* gpuworld_layout.h */,
+				A1B2C3D4E5F600010000AE25 /* gpuworld_shaders.h */,
+				A1B2C3D4E5F600010000AE26 /* gpuworld_spirv.h */,
+				A1B2C3D4E5F600010000AE27 /* gpuworld_metal.h */,
+				A1B2C3D4E5F600010000AE28 /* gpuworld_dxil.h */,
 				E700DC741A6E30A7006C8BE4 /* party.cc */,
 				E700DC751A6E30A7006C8BE4 /* party.h */,
 				E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */,
@@ -2692,6 +2712,8 @@
 				A1B2C3D4E5F600010000AF05 /* moons_core.cc in Sources */,
 				A1B2C3D4E5F600010000AF07 /* seasons.cc in Sources */,
 				A1B2C3D4E5F600010000AF09 /* seasons_core.cc in Sources */,
+				A1B2C3D4E5F600010000AF20 /* gpuworld.cc in Sources */,
+				A1B2C3D4E5F600010000AF22 /* gpuworld_core.cc in Sources */,
 				E700DCDB1A6E30D8006C8BE4 /* contain.cc in Sources */,
 				E700DE821A6E3497006C8BE4 /* Face_button.cc in Sources */,
 				E700DC231A6E2CE7006C8BE4 /* OggAudioSample.cc in Sources */,

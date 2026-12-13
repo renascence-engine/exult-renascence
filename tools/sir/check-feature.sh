@@ -74,6 +74,22 @@ def git(*args, check=True, text=True):
     return r.stdout
 
 
+def am_listing(ref, path):
+    """Names of the Makefile.am variables that list <path>, searching its own
+    folder's Makefile.am first and then each parent folder's, by relative path."""
+    parts = path.split("/")
+    for i in range(len(parts) - 1, -1, -1):
+        am = show(ref, "/".join(parts[:i] + ["Makefile.am"])) or ""
+        rel = re.escape("/".join(parts[i:]))
+        found = []
+        for m in re.finditer(r"^([A-Za-z_][\w]*)\s*[+:]?=((?:[^\n]*\\\n)*[^\n]*)", am.replace("\r", ""), re.M):
+            if re.search(r"(?<![\w.])" + rel + r"(?![\w.])", m.group(2)):
+                found.append(m.group(1))
+        if found:
+            return found
+    return []
+
+
 _blob = {}
 
 
@@ -175,12 +191,17 @@ def main():
         stem = f.rsplit(".", 1)[0]
         is_cc = f.endswith((".cc", ".cpp"))
         is_test = re.search(r"_test\.(cc|h)$", f) is not None
-        am = show(branch, os.path.join(d, "Makefile.am")) or ""
         mk = show(branch, os.path.join(d, "module.mk")) or ""
         o_re = re.compile(r"(^|[\s\\])" + re.escape(stem) + r"\.o(\s|\\|$)", re.M)
         r = {}
-        r["am"] = re.search(r"(?<![\w.])" + re.escape(b) + r"(?![\w.])", am) is not None
-        if is_test:
+        # The file may be listed by the Makefile.am of its own folder or of any
+        # parent folder (e.g. imagewin/Makefile.am lists gpuworld/x.cc).
+        am_vars = am_listing(branch, f)
+        r["am"] = bool(am_vars)
+        # A header listed only in EXTRA_DIST is distributed data (e.g. a
+        # generator's input), not a build source: no IDE project rows needed.
+        dist_only = bool(am_vars) and not is_cc and all(v == "EXTRA_DIST" for v in am_vars)
+        if is_test or dist_only:
             r.update({"mk": None, "mingw": None, "vcx": None, "flt": None, "pbx": None})
         else:
             wild = "wildcard" in mk and not re.search(r"filter-out[^\n]*" + re.escape(b), mk)

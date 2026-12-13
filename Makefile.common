@@ -311,7 +311,9 @@ IMAGEWIN_OBJS:=\
 	imagewin/BilinearScalerInternal_Arb.o \
 	imagewin/BilinearScalerInternal_X1Y12.o \
 	imagewin/BilinearScalerInternal_X2Y24.o \
-	imagewin/PointScaler.o
+	imagewin/PointScaler.o \
+	imagewin/gpuworld/gpuworld.o \
+	imagewin/gpuworld/gpuworld_core.o
 
 ### Just in case...
 

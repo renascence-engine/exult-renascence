@@ -432,6 +432,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));
 			rows.push_back(percent("season_strength", 0x1332, 0x1333, "config/video/seasons/strength", 0, 100, 10));
 		}
+		// The Relit tier (gpuworld.h): its data (relit_look.txt) is in both games.
+		rows.push_back(on_off("relit", 0x1220, 0x1221, "config/video/relit/enabled", Apply::now, "no"));
 		// The performance preset and its machine suggestion (options-reorg, Mui_settings_manifest.cc). The preset row shows
 		// the preset every preset row matches, or Custom; choosing one sets those rows.
 		rows.push_back(config_row(

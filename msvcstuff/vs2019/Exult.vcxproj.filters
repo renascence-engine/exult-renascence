@@ -734,6 +734,12 @@
     <ClCompile Include="..\..\imagewin\PointScaler.cpp">
       <Filter>imagewin</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\imagewin\gpuworld\gpuworld.cc">
+      <Filter>imagewin</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\imagewin\gpuworld\gpuworld_core.cc">
+      <Filter>imagewin</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\imagewin\scale_2x.cc">
       <Filter>imagewin</Filter>
     </ClCompile>
@@ -1643,6 +1649,27 @@
       <Filter>imagewin</Filter>
     </ClInclude>
     <ClInclude Include="..\..\imagewin\PointScaler.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_core.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_layout.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_shaders.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_spirv.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_metal.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_dxil.h">
       <Filter>imagewin</Filter>
     </ClInclude>
     <ClInclude Include="..\..\imagewin\scale_2x.h">

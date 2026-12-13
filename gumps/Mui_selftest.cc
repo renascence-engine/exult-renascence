@@ -1711,6 +1711,9 @@ namespace {
 			if (key == "config/gameplay/combat/health_bars") {
 				Combat::health_bars = value == "yes";
 			}
+			if (key.rfind("config/video/relit/", 0) == 0) {
+				Shaded_light::get().reload_sliders();    // As the Options row: applies at once.
+			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
 			int tx = 0;

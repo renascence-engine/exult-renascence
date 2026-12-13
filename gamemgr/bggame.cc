@@ -164,6 +164,7 @@ BG_Game::BG_Game() : shapes(ENDSHAPE_FLX, -1, PATCH_ENDSHAPE) {
 		add_resource("files/item_categories", gameflx, EXULT_BG_FLX_ITEM_CATEGORIES_TXT);
 		add_resource("files/shortcut_items", gameflx, EXULT_BG_FLX_SHORTCUT_ITEMS_TXT);
 		add_resource("files/moons", gameflx, EXULT_BG_FLX_MOONS_TXT);
+		add_resource("files/relit_look", gameflx, EXULT_BG_FLX_RELIT_LOOK_TXT);
 
 		add_resource("palettes/count", nullptr, 18);
 		add_resource("palettes/0", PALETTES_FLX, 0);

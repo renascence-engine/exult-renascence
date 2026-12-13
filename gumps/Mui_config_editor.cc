@@ -446,6 +446,8 @@ void Mui_config_editor::apply_now(const std::string& path, const std::string& va
 		Environment::refresh_config();
 	} else if (key.rfind("video/seasons/", 0) == 0) {
 		Season_system::refresh_config();
+	} else if (key.rfind("video/relit/", 0) == 0) {
+		Shaded_light::get().reload_sliders();
 	} else if (key.rfind("video/moons/", 0) == 0) {
 		Shaded_light::get().reload_sliders();
 	} else if (key.rfind("gameplay/party_formation/", 0) == 0) {

@@ -37,6 +37,7 @@ Boston, MA  02111-1307, USA.
 #include "common_types.h"
 #include "exceptions.h"
 #include "gamewin.h"
+#include "gpuworld/gpuworld.h"
 #include "ibuf8.h"
 #include "istring.h"
 #include "items.h"
@@ -2243,6 +2244,13 @@ void Image_window::free_layer_textures() {
 }
 
 void Image_window::free_light_texture() {
+	gpu_world.reset();    // Before the renderer it borrows the device of.
+	if (patch_texture != nullptr) {
+		SDL_DestroyTexture(patch_texture);
+		patch_texture = nullptr;
+	}
+	gpu_world_on = patch_on = false;
+	patch_w = patch_h = 0;
 	if (light_texture != nullptr) {
 		SDL_DestroyTexture(light_texture);
 		light_texture = nullptr;
@@ -2335,6 +2343,20 @@ bool Image_window::set_light_overlay(const uint32* mul, const uint32* add, int g
 }
 
 void Image_window::render_light_overlay() {
+	if (gpu_world_on && gpu_world && gpu_world->output() && !scene_mode) {
+		// The same place as the textures below: the game area, through the zoom's crop.
+		const float ox = view_crop_on ? view_crop_x : float(get_start_x());
+		const float oy = view_crop_on ? view_crop_y : float(get_start_y());
+		const float kx = float(display_width) / (view_crop_on ? view_crop_w : float(get_full_width()));
+		const float ky = float(display_height) / (view_crop_on ? view_crop_h : float(get_full_height()));
+		SDL_FRect   dst
+				= {(float(gpu_world_gx) - ox) * kx, (float(gpu_world_gy) - oy) * ky, float(patch_w) * kx, float(patch_h) * ky};
+		SDL_RenderTexture(screen_renderer, gpu_world->output(), nullptr, &dst);
+		if (patch_on && patch_texture != nullptr) {
+			SDL_RenderTexture(screen_renderer, patch_texture, nullptr, &dst);
+		}
+		return;
+	}
 	if (!light_on || light_texture == nullptr || scene_mode) {
 		return;
 	}
@@ -2350,6 +2372,61 @@ void Image_window::render_light_overlay() {
 	if (glow_on && glow_texture != nullptr) {
 		SDL_RenderTexture(screen_renderer, glow_texture, nullptr, &dst);
 	}
+}
+
+Gpu_world* Image_window::relit_world(bool want) {
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+	if (!want) {
+		if (gpu_world) {
+			gpu_world.reset();
+			gpu_world_on = patch_on = false;
+		}
+		return nullptr;
+	}
+	if (!gpu_world && screen_renderer != nullptr && scaler_gpu_enabled && ::ScaleFX::GPU::available(screen_renderer)) {
+		gpu_world = std::make_unique<Gpu_world>(screen_renderer);
+		gpu_world->create();
+	}
+	if (gpu_world) {
+		gpu_world->reap();
+	}
+	return gpu_world.get();
+#else
+	(void)want;
+	return nullptr;
+#endif
+}
+
+bool Image_window::set_relit_overlay(int gx, int gy, int w, int h, const uint32* patch, int row0, int row1, bool any_patch) {
+	if (!gpu_world || !gpu_world->output() || screen_renderer == nullptr || w <= 0 || h <= 0) {
+		return false;
+	}
+	if (patch_texture == nullptr || patch_w != w || patch_h != h) {
+		if (patch_texture != nullptr) {
+			SDL_DestroyTexture(patch_texture);
+		}
+		patch_texture = SDL_CreateTexture(screen_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+		if (patch_texture == nullptr) {
+			return false;
+		}
+		SDL_SetTextureScaleMode(patch_texture, SDL_SCALEMODE_NEAREST);
+		SDL_SetTextureBlendMode(patch_texture, SDL_BLENDMODE_BLEND);
+		row0 = 0;    // A new texture: send it all.
+		row1 = h;
+	}
+	patch_w = w;
+	patch_h = h;
+	row0    = std::clamp(row0, 0, h);
+	row1    = std::clamp(row1, row0, h);
+	if (row1 > row0 && patch != nullptr) {
+		const SDL_Rect rows = {0, row0, w, row1 - row0};
+		SDL_UpdateTexture(patch_texture, &rows, patch + size_t(row0) * w, w * 4);
+	}
+	gpu_world_gx = gx;
+	gpu_world_gy = gy;
+	gpu_world_on = true;
+	patch_on     = any_patch;
+	return true;
 }
 
 void Image_window::set_view_crop(float x, float y, float w, float h) {

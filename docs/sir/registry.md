@@ -60,7 +60,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | cheat-resurrect | 0x1390-0x139F | 16 ids: 0x1390 "Resurrect" (button and F2 label), 0x1391 its help, 0x1392 "%s is alive again", 0x1393-0x1399 the other result messages, the key action text and "Resurrect at home" (`feature/cheat-resurrect`, section 32). 0x139A-0x139F free. The card's 0x1340-0x134F is party-formation's (0x1340-0x135F). |
 | (in use, not registered) | 0x12C0-0x12E9 | Used by the codex (Bestiary, Library, item tooltips) in `data/exultmsg.txt`; its block still needs a row here. |
 | gpu-scaling | 0x1240-0x124F | 16 ids: 0x1240 Options row "GPU scaling", 0x1241 its help, 0x1242 "Automatic", 0x1243 "Off" (`feature/gpu-scaling`, section 28). |
-| (unassigned) | 0x1220-0x123F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
+| relit-tier | 0x1220-0x122F | 16 ids: 0x1220 Options row "Relit light (GPU)", 0x1221 its help (`feature/relit-tier`, section 28). Moved from the card's 0x1340-0x134F, which is party-formation's. |
+| (unassigned) | 0x1230-0x123F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -254,6 +255,7 @@ gpu-scaling | feature/gpu-scaling | 0x1240-0x124F |
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
+relit-tier | feature/relit-tier | 0x1220-0x122F | shaded-light,environment-foundation,options-reorg,sun-tint,seasons
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -471,3 +473,14 @@ Branch `feature/cheat-resurrect`, cut from `sir-integration` 012cb9988 (batch 21
 | exultmsg ids | 0x1390-0x139F | 0x1390 "Resurrect", 0x1391 its help, 0x1392 "%s is alive again", 0x1393 "Not dead", 0x1394 "No body found", 0x1395 key action text "Resurrect target", 0x1396 "That is not an NPC's body", 0x1397 "Resurrect at home", 0x1398 "Cheats are off", 0x1399 "Not an NPC". 0x139A-0x139F free. |
 | Key actions | `RESURRECT_TARGET` (message 0x1395) | cheat keys; default `Alt-R` in `data/si/defaultkeys.txt` and `data/bg/defaultkeys.txt`. |
 | Config keys, patch-folder data files, `flx.in` entries, usecode intrinsics, save files | none | |
+
+## 28. relit-tier block (Graphics stream)
+Branch `feature/relit-tier`, cut from the spike tip `a1ab8a8bc` on `sir-integration` 56970e0ff (declared dependencies: shaded light, the environment foundation, the options-reorg manifest, sun tint, seasons). Card: `.agents/tasks/pm/cards/relit-gpu-world-pass.md`. Doc: `docs/relit_tier.md`. Opt-in "Relit" render tier for strong GPUs (SDL GPU device from #1066); the CPU Shaded path stays the fallback.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1220-0x122F | Option label, help, status strings. Added in the wiring commit. |
+| Config keys | `config/video/relit/enabled` | `enabled` no. Further keys (quality, occlusion_scale, sun_steps, grade) are reserved, not built; each goes in `data/mui_config_keys.txt`. |
+| Patch-folder data files | `relit_look.txt` | Sky, sun, bounce and grade colours. Read only while the option is on; missing file means built-in defaults. |
+| `flx.in` entries | `data/bg/flx.in` and `data/si/flx.in`: `relit_look.txt`, appended after the last row | |
+| Environment | `EXULT_RELIT_*` | Debug only, for example `EXULT_RELIT_FAIL=pipeline` forces the CPU fallback. |
+| Key actions, usecode intrinsics, save files | none | |

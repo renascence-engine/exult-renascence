@@ -2265,3 +2265,5 @@
 0x1371:When you sleep, the night goes by in view instead of a black screen; a key or click hurries it. The game afterwards is the same as with a black screen.
 0x1372:Sleep length:
 0x1373:How many seconds a night of 8 hours takes to go by when Sleep passes time is on.
+0x1220:Relit light (GPU)
+0x1221:Lights the world on the graphics card with Britannia Relit's look: sun and moon shadows, lamp shadows and glow, and a colour grade. Needs shaded light on with its colour option, and the GPU renderer; with neither, the shaded light is drawn as before. Off: the shaded light as before.

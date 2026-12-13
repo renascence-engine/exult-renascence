@@ -556,6 +556,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\imagewin\imagewin.cc" />
     <ClCompile Include="..\..\imagewin\iwin8.cc" />
     <ClCompile Include="..\..\imagewin\PointScaler.cpp" />
+    <ClCompile Include="..\..\imagewin\gpuworld\gpuworld.cc" />
+    <ClCompile Include="..\..\imagewin\gpuworld\gpuworld_core.cc" />
     <ClCompile Include="..\..\imagewin\save_screenshot.cc" />
     <ClCompile Include="..\..\imagewin\scale_2x.cc" />
     <ClCompile Include="..\..\imagewin\scale_2xSaI.cc" />
@@ -892,6 +894,13 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\imagewin\iwin8.h" />
     <ClInclude Include="..\..\imagewin\manip.h" />
     <ClInclude Include="..\..\imagewin\PointScaler.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_core.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_layout.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_shaders.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_spirv.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_metal.h" />
+    <ClInclude Include="..\..\imagewin\gpuworld\gpuworld_dxil.h" />
     <ClInclude Include="..\..\imagewin\scale_2x.h" />
     <ClInclude Include="..\..\imagewin\scale_2xSaI.h" />
     <ClInclude Include="..\..\imagewin\scale_bilinear.h" />
