@@ -140,6 +140,15 @@ Metal 3-18 ms. The CPU path draws meanwhile. AMD and Intel are unmeasured.
   `relit_look.txt`: logged, ignored, the tier still draws. Toggled 15 times while the pipelines build: no crash.
 - A real fallback on Windows: before the D3D12 fix below, the 5080 logged `RELIT: fallback cpu (pipeline 0: ... 0x80070057)`
   and drew the CPU picture, so the fallback works on a driver failure as well as on the forced one.
+## Proofs of feature/relit-look, phases 1 and 2 (14 Dec, MacBook)
+- `make check`: 12 of 12 tests pass, `gpuworld_test` included (new: the `hd_lights.txt` parser and the bundled Black Gate
+  file, 14 materials and flag bits, glow bytes, roof map bytes, falloff and sun models).
+- Stock unchanged: Black Gate at Trinsic, noon, 960x600, SDL dummy video driver, `relit/enabled no`, the debug dumps of this
+  build against the base build (`feature/relit-tier`, `--nocrc`). Mean absolute difference of the unlit and lit pictures
+  0.028 and 0.012 per channel, the same as two runs of one binary (0.028 and 0.010: townsfolk move).
+- Not run: the GPU passes (a GPU device needs a window; no visible windows on the Mac) and the PC build, sanitiser and
+  `ci-relit-shaders` runs (the push for CI was refused). The new shaders are Britannia Relit's own SPIR-V; the DXIL for the
+  three is made by CI, and until then a D3D12 device draws without halo or occlusion.
 ## Vulkan and D3D12
 - D3D12 links the vertex and pixel shader signatures by register. The full-screen vertex shader writes `v_color` and `v_uv`;
   three of Relit's pixel shaders read only `v_uv`, so their DXIL put it in register 0 and pipeline creation failed
