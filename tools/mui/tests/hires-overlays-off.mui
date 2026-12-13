@@ -1,0 +1,45 @@
+# Stock-unchanged scenario for feature/hires-overlays. Everything the feature does is behind its option and the
+# Enhanced/Modern styles, so with the option off (the default), and in Classic with it on, the shortcut bar and the
+# party health display are those of the base build. Uses only commands the base build has, so hires-overlays-off.sh
+# runs it with both binaries and compares the shots. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+pause-world on
+inv-party 1
+shortbar game si
+shortbar stock on
+key r
+wait 300
+# a still spot indoors (no water, no one walking), so runs of the same build give the same pixels
+teleport 2000 600 0
+wait 500
+style ultima
+wait 300
+shot ${SHOTS}/after/off-stock-enhanced.png
+style modern
+wait 300
+shot ${SHOTS}/after/off-stock-modern.png
+style classic
+wait 300
+shot ${SHOTS}/after/off-stock-classic.png
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick yes
+style ultima
+wait 300
+shot ${SHOTS}/after/off-custom-enhanced.png
+style modern
+wait 300
+shot ${SHOTS}/after/off-custom-modern.png
+style classic
+wait 300
+shot ${SHOTS}/after/off-custom-classic.png
+# the option on, in Classic: still the base's pixels
+set-config config/video/hires_overlays/enabled yes
+style classic
+wait 300
+shot ${SHOTS}/after/on-custom-classic.png
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/quick none
+wait 300
+shot ${SHOTS}/after/on-stock-classic.png

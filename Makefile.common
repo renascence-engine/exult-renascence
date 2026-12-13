@@ -256,6 +256,9 @@ GUMPS_OBJS:= \
 	gumps/Gump_button.o \
 	gumps/Gump_manager.o \
 	gumps/Gump_skin.o \
+	gumps/Hires_assets.o \
+	gumps/Hires_bars.o \
+	gumps/Hires_overlay.o \
 	gumps/Gump_widget.o \
 	gumps/Gump_ToggleButton.o \
 	gumps/ShortcutBar_gump.o \

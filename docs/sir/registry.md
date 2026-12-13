@@ -483,4 +483,14 @@ Branch `feature/relit-tier`, cut from the spike tip `a1ab8a8bc` on `sir-integrat
 | Patch-folder data files | `relit_look.txt` | Sky, sun, bounce and grade colours. Read only while the option is on; missing file means built-in defaults. |
 | `flx.in` entries | `data/bg/flx.in` and `data/si/flx.in`: `relit_look.txt`, appended after the last row | |
 | Environment | `EXULT_RELIT_*` | Debug only, for example `EXULT_RELIT_FAIL=pipeline` forces the CPU fallback. |
+
+## 31. hires-overlays block (13 Dec 2026, Screens stream)
+Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21; transitional exception: needs shortcut bar v2, the Edition's UI layers and runtime TTF). Card: `.agents/tasks/pm/cards/hires-overlays.md`. Doc: `docs/hires_overlays.md`. Edition T.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1380-0x138F | 0x1380 "Hi-res overlays", 0x1381 its help. 0x1382-0x138F free. |
+| Config keys | `config/video/hires_overlays/enabled` | `no` by default. In `data/mui_config_keys.txt`. Manifest row `display/hires_overlays`. |
+| Patch-folder data files | `hires_overlays.flx` | Replaces the bundled set; read only while the option is on in Enhanced or Modern. Record 0 is the palette, record 1 the manifest. |
+| `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
+| Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | |

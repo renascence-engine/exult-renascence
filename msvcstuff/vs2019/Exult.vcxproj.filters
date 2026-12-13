@@ -896,6 +896,15 @@
     <ClCompile Include="..\..\gumps\Gump_skin.cc">
       <Filter>gumps</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\gumps\Hires_assets.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gumps\Hires_bars.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gumps\Hires_overlay.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\gumps\Inv_categories.cc">
       <Filter>gumps</Filter>
     </ClCompile>
@@ -1555,6 +1564,9 @@
     <ClInclude Include="..\..\shapes\u7drag.h">
       <Filter>shapes</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\shapes\Hires_sink.h">
+      <Filter>shapes</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\shapes\vgafile.h">
       <Filter>shapes</Filter>
     </ClInclude>
@@ -1859,6 +1871,15 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Gump_skin.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Hires_assets.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Hires_bars.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Hires_overlay.h">
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Inv_categories.h">

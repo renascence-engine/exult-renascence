@@ -21,7 +21,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Custom_bar.h"
 
 #include "Configuration.h"
+#include "Face_stats.h"
 #include "Gump_manager.h"
+#include "Hires_overlay.h"
 #include "Mui_router.h"
 #include "Mui_selftest.h"
 #include "Notebook_gump.h"
@@ -993,9 +995,20 @@ void Custom_bar::paint() {
 	const unsigned char plate   = static_cast<unsigned char>(first < 0 ? Shape_manager::get_special_pixel(BLACK_PIXEL) : last);
 	const unsigned char line    = static_cast<unsigned char>(first < 0 ? Shape_manager::get_special_pixel(BLACK_PIXEL) : first + 1);
 	const Look          look    = look_for(style_name, Mui::menu_opacity(100));
-	auto                fill    = [&](unsigned char c, int x, int y, int w, int h) {
-        local_to_screen(x, y);
-        gwin->get_win()->fill8(c, w, h, x, y);
+	// A native overlay pass takes the same drawing at the display's resolution, in the style's own colours.
+	Hires_sink* const sink = Hires_sink::current();
+	if (sink) {
+		sink->set_index_colour(backing, look.backing);
+		sink->set_index_colour(line, look.line);
+		sink->set_index_colour(plate, look.plate);
+	}
+	auto fill = [&](unsigned char c, int x, int y, int w, int h) {
+		local_to_screen(x, y);
+		if (sink) {
+			sink->fill_index(c, x, y, w, h);
+		} else {
+			gwin->get_win()->fill8(c, w, h, x, y);
+		}
 	};
 	if (style_name != "classic") {
 		// The backing, with cut corners, and a one pixel border in the plate colour.
@@ -1047,12 +1060,20 @@ void Custom_bar::paint() {
 				int cy = b.rect.y;
 				local_to_screen(cx, cy);
 				gwin->get_win()->set_clip(cx, cy, b.rect.w, b.rect.h);
-				sman->paint_shape(ix, iy, fr);
+				if (sink) {
+					sink->set_clip(cx, cy, b.rect.w, b.rect.h);
+				}
+				if (!sink || !sink->shape(id, ix, iy, false)) {
+					sman->paint_shape(ix, iy, fr);
+				}
 				// Art can have an outline, as on the stock bar, when the player turned it on.
 				if (fr->is_rle() && gwin->get_outline_color() < NPIXCOLORS && b.zone != zone_quick && style_name == "classic") {
 					sman->paint_outline(ix, iy, fr, gwin->get_outline_color());
 				}
 				gwin->get_win()->clear_clip();
+				if (sink) {
+					sink->clear_clip();
+				}
 				if (b.greyed) {
 					// Dim it: the backing over every other pixel.
 					for (int yy = 0; yy < b.rect.h; ++yy) {
@@ -1072,7 +1093,11 @@ void Custom_bar::paint() {
 			int tx = b.rect.x + (b.rect.w - sman->get_text_width(2, t.c_str())) / 2;
 			int ty = b.rect.y + (b.rect.h - sman->get_text_height(2)) / 2;
 			local_to_screen(tx, ty);
-			sman->paint_text(2, t.c_str(), tx, ty);
+			if (sink) {
+				sink->text(t.c_str(), tx, ty, sman->get_text_height(2));
+			} else {
+				sman->paint_text(2, t.c_str(), tx, ty);
+			}
 		}
 		// The slot's key, and a count when there is more than one, on a small plate.
 		if (b.zone == zone_quick && b.index >= 0) {
@@ -1080,7 +1105,11 @@ void Custom_bar::paint() {
 			int tx = b.rect.x + 3;
 			int ty = b.rect.y + 2;
 			local_to_screen(tx, ty);
-			sman->paint_text(2, b.key.c_str(), tx, ty);
+			if (sink) {
+				sink->text(b.key.c_str(), tx, ty, sman->get_text_height(2));
+			} else {
+				sman->paint_text(2, b.key.c_str(), tx, ty);
+			}
 		}
 		if (b.count > 1 && b.shape >= 0) {
 			const std::string n  = std::to_string(b.count);
@@ -1090,7 +1119,11 @@ void Custom_bar::paint() {
 			int tx = b.rect.x + b.rect.w - tw - 2;
 			int ty = b.rect.y + b.rect.h - th - 2;
 			local_to_screen(tx, ty);
-			sman->paint_text(2, n.c_str(), tx, ty);
+			if (sink) {
+				sink->text(n.c_str(), tx, ty, th);
+			} else {
+				sman->paint_text(2, n.c_str(), tx, ty);
+			}
 		}
 		if (static_cast<int>(i) == focus && focused) {
 			const unsigned char ring = Shape_manager::get_special_pixel(HIT_PIXEL);
@@ -1385,6 +1418,85 @@ bool Custom_bar::run_command(const std::string& cmd, const std::string& rest) {
 	auto report = [&](bool ok, const std::string& what, const std::string& got) {
 		Mui_selftest::report(ok, "shortbar " + what, got);
 	};
+	if (sub == "hires") {
+		// hires clear | paint | game-area W H | facestats on|off | expect-passes yes|no | expect-sprites yes|no | expect-fallbacks
+		// yes|no
+		//       | expect-scale N | expect-rect W H | expect-gamelayer-empty
+		std::string what;
+		args >> what;
+		const auto& r = Hires_overlay::report();
+		if (what == "clear") {
+			Hires_overlay::clear_report();
+		} else if (what == "paint") {
+			window()->set_all_dirty();
+			window()->paint();
+		} else if (what == "game-area") {
+			// game-area W H, with or without the custom bar (as shortbar game-area)
+			int w = 320;
+			int h = 200;
+			args >> w >> h;
+			Image_window* iw = window()->get_win();
+			window()->resized(
+					unsigned(iw->get_display_width()), unsigned(iw->get_display_height()), false, unsigned(w), unsigned(h),
+					unsigned(iw->get_scale_factor()), unsigned(iw->get_scaler()), iw->get_fill_mode(),
+					unsigned(iw->get_fill_scaler()));
+			window()->set_all_dirty();
+		} else if (what == "facestats") {
+			std::string onoff;
+			args >> onoff;
+			if (onoff == "on") {
+				Face_stats::CreateGump();
+			} else {
+				Face_stats::RemoveGump();
+			}
+		} else if (what == "facestats-mode") {
+			// facestats-mode N: advance the party display to this mode (0-4)
+			int n = 0;
+			args >> n;
+			for (int i = 0; i < 6 && Face_stats::get_state() != n; ++i) {
+				Face_stats::AdvanceState();
+			}
+			report(Face_stats::get_state() == n, rest, std::to_string(Face_stats::get_state()));
+		} else if (what == "party-leave") {
+			// party-leave NPC...: take these NPCs out of the party
+			long npc = 0;
+			while (args >> npc) {
+				if (Actor* a = Game_window::get_instance()->get_npc(npc)) {
+					Game_window::get_instance()->get_party_man()->remove_from_party(a);
+				}
+			}
+		} else if (what == "expect-native-visible") {
+			// expect-native-visible PART yes|no
+			int         part = 0;
+			std::string want;
+			args >> part >> want;
+			const int n = Hires_overlay::visible_layers(part);
+			report((n > 0) == (want == "yes"), rest, std::to_string(n));
+		} else if (what == "expect-passes" || what == "expect-sprites" || what == "expect-fallbacks") {
+			std::string want;
+			args >> want;
+			const int n = what == "expect-passes" ? r.passes : what == "expect-sprites" ? r.sprites : r.fallbacks;
+			report((n > 0) == (want == "yes"), rest, std::to_string(n));
+		} else if (what == "report") {
+			// Print the passes and their time (for the doc's timings).
+			std::cout << "MUI-TEST info shortbar hires " << r.passes << " passes, " << (r.passes ? r.total_us / r.passes : 0)
+					  << " us mean, " << r.max_us << " us max, " << r.sprites << " sprites, " << r.fallbacks
+					  << " scaled from game art, layer " << r.dw << "x" << r.dh << std::endl;
+		} else if (what == "expect-scale") {
+			int n = 0;
+			args >> n;
+			report(r.scale == n, rest, std::to_string(r.scale));
+		} else if (what == "expect-rect") {
+			int w = 0;
+			int h = 0;
+			args >> w >> h;
+			report(r.dw > 0 && r.dh > 0 && (w <= 0 || r.dw == w) && (h <= 0 || r.dh == h), rest,
+				   std::to_string(r.dw) + "x" + std::to_string(r.dh));
+		} else {
+			report(false, rest, "unknown hires command");
+		}
+		return true;
+	}
 	Custom_bar* bar = get();
 	if (sub == "expect-present") {
 		std::string want;

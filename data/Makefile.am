@@ -142,7 +142,8 @@ EXULT_BG_FLX_OBJECTS = \
 	bg/item_categories.txt \
 	bg/shortcut_items.txt \
 	bg/moons.txt \
-	bg/relit_look.txt
+	bg/relit_look.txt \
+	bg/hires_overlays.flx
 
 EXULT_BG_INTROSFX_MT32_OBJECTS = \
 	bg/introsfx_mt.in \
@@ -205,7 +206,8 @@ EXULT_SI_FLX_OBJECTS = \
 	si/worldmap_si.txt \
 	si/worldmap_poi_si.txt \
 	si/seasons.txt \
-	si/relit_look.txt
+	si/relit_look.txt \
+	si/hires_overlays.flx
 
 EXULT_BG_PAPERDOL_VGA_OBJECTS = \
 	bg/amulets.shp \

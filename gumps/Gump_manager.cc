@@ -34,6 +34,7 @@
 #include "Face_stats.h"
 #include "Gump.h"
 #include "Gump_skin.h"
+#include "Hires_overlay.h"
 #include "Inventory_gump.h"
 #include "Jawbone_gump.h"
 #include "Mui_paperdoll.h"
@@ -173,6 +174,9 @@ void Gump_manager::render_gump_to_layer(Gump* g, int z) {
 	if (parts < 2 && g->render_layer2 >= 0) {
 		gwin->layer_set_visible(g->render_layer2, false);
 	}
+	if (is_hud && parts < 2) {
+		Hires_overlay::hide(g, 1);
+	}
 }
 
 void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_hud) {
@@ -189,6 +193,9 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 		if (layer >= 0) {
 			gwin->layer_set_visible(layer, false);
 		}
+		if (is_hud) {
+			Hires_overlay::hide(g, part);
+		}
 		if (part == 0 && g->skin) {
 			g->skin->hide();
 		}
@@ -199,6 +206,9 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 	if (b.w <= 0 || b.h <= 0) {
 		if (layer >= 0) {
 			gwin->layer_set_visible(layer, false);
+		}
+		if (is_hud) {
+			Hires_overlay::hide(g, part);
 		}
 		if (part == 0 && g->skin) {
 			g->skin->hide();
@@ -247,11 +257,17 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 			theme = Gump_theme::modern();
 		}
 	}
-	g->skin_pass        = theme != nullptr;
-	Image_buffer8* prev = gwin->push_render_target(lbuf);
-	g->paint_shifted(-b.x, -b.y);
-	gwin->pop_render_target(prev);
-	g->skin_pass = false;
+	// With the hi-res overlays option on (Enhanced and Modern), the HUD gumps are painted at
+	// the display's resolution into their own layer, below; this layer stays empty.
+	const bool native = is_hud && Hires_overlay::wanted(dynamic_cast<ShortcutBar_gump*>(g) ? "shortcutbar" : "facestats");
+	if (!native) {
+		Hires_overlay::hide(g, part);
+		g->skin_pass        = theme != nullptr;
+		Image_buffer8* prev = gwin->push_render_target(lbuf);
+		g->paint_shifted(-b.x, -b.y);
+		gwin->pop_render_target(prev);
+		g->skin_pass = false;
+	}
 
 	Image_window* iwin = gwin->get_win();
 	const float   f    = iwin->get_ui_scale_factor(ui_kind_for(g, is_hud));
@@ -350,6 +366,13 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 		}
 	} else if (part == 0 && g->skin) {
 		g->skin.reset();
+	}
+	if (native) {
+		Hires_overlay::Pass pass(
+				g, part, z, b, static_cast<int>(dx), static_cast<int>(dy), static_cast<int>(dw), static_cast<int>(dh));
+		Image_buffer8* prev = gwin->push_render_target(lbuf);
+		g->paint_shifted(-b.x, -b.y);    // Into the native layer, or here when there is none
+		gwin->pop_render_target(prev);
 	}
 	gwin->layer_set_dirty(layer);
 }

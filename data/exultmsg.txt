@@ -2267,3 +2267,5 @@
 0x1373:How many seconds a night of 8 hours takes to go by when Sleep passes time is on.
 0x1220:Relit light (GPU)
 0x1221:Lights the world on the graphics card with Britannia Relit's look: sun and moon shadows, lamp shadows and glow, and a colour grade. Needs shaded light on with its colour option, and the GPU renderer; with neither, the shaded light is drawn as before. Off: the shaded light as before.
+0x1380:Hi-res overlays
+0x1381:Draw the party health display and the shortcut bar sharp at the screen's resolution: smoothed art, and bars drawn at full detail. Enhanced and Modern only; Classic is not changed.

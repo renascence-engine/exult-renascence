@@ -19,6 +19,9 @@
 		8A123C412F41EA3600155333 /* Dynamic_slider.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8A123C402F41EA3600155333 /* Dynamic_slider.cc */; };
 		925364514E52038C66C735FE /* Dynamic_list_widget.cc in Sources */ = {isa = PBXBuildFile; fileRef = B1643572DB6A6AF41F1854DD /* Dynamic_list_widget.cc */; };
 		D07C643B0CE7464EB6D598AB /* Gump_skin.cc in Sources */ = {isa = PBXBuildFile; fileRef = E0E20FA8DE6C755F5E6B39F3 /* Gump_skin.cc */; };
+		69EBE6A1A3AAC466BCBD22BE /* Hires_assets.cc in Sources */ = {isa = PBXBuildFile; fileRef = 2A9C4F776D5A5BC81360B6C9 /* Hires_assets.cc */; };
+		2F63FFBBC931DE8EE471B028 /* Hires_bars.cc in Sources */ = {isa = PBXBuildFile; fileRef = 71B4E5D5C25E2F7856947378 /* Hires_bars.cc */; };
+		54987BE4AFEE3514FD7705E8 /* Hires_overlay.cc in Sources */ = {isa = PBXBuildFile; fileRef = 0293BCCC1C1350462A09FB61 /* Hires_overlay.cc */; };
 		8A1C58211FE7D91B00738E40 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A1C581B1FE7D91B00738E40 /* libz.tbd */; };
 		8A1FC4272571C747007B86DD /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A8340BF1F8977FB000696C7 /* CoreMotion.framework */; };
 		8A2C52511DE6E1810016E16A /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A7F1F8E1DE5BDD40066F6FC /* CoreFoundation.framework */; };
@@ -471,6 +474,13 @@
 		B1643572DB6A6AF41F1854DD /* Dynamic_list_widget.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Dynamic_list_widget.cc; path = ../gumps/Dynamic_list_widget.cc; sourceTree = SOURCE_ROOT; };
 		281D2BFD44132984F591ED07 /* Gump_skin.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Gump_skin.h; path = ../gumps/Gump_skin.h; sourceTree = SOURCE_ROOT; };
 		E0E20FA8DE6C755F5E6B39F3 /* Gump_skin.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Gump_skin.cc; path = ../gumps/Gump_skin.cc; sourceTree = SOURCE_ROOT; };
+		6ADE529BE9191EEFD4DE6908 /* Hires_assets.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_assets.h; path = ../gumps/Hires_assets.h; sourceTree = SOURCE_ROOT; };
+		2A9C4F776D5A5BC81360B6C9 /* Hires_assets.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_assets.cc; path = ../gumps/Hires_assets.cc; sourceTree = SOURCE_ROOT; };
+		7938C3BB45138C56B51CC7C2 /* Hires_bars.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_bars.h; path = ../gumps/Hires_bars.h; sourceTree = SOURCE_ROOT; };
+		71B4E5D5C25E2F7856947378 /* Hires_bars.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_bars.cc; path = ../gumps/Hires_bars.cc; sourceTree = SOURCE_ROOT; };
+		6139FF61DB361616C98967D3 /* Hires_overlay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_overlay.h; path = ../gumps/Hires_overlay.h; sourceTree = SOURCE_ROOT; };
+		0293BCCC1C1350462A09FB61 /* Hires_overlay.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_overlay.cc; path = ../gumps/Hires_overlay.cc; sourceTree = SOURCE_ROOT; };
+		F08DF739A01318A3BE62C543 /* Hires_sink.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_sink.h; path = ../shapes/Hires_sink.h; sourceTree = SOURCE_ROOT; };
 		C948FE84FE968864E8CEB5ED /* Dynamic_list_layout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Dynamic_list_layout.h; path = ../gumps/Dynamic_list_layout.h; sourceTree = SOURCE_ROOT; };
 		8A1C581B1FE7D91B00738E40 /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
 		8A2515082E3DA1D500CCE820 /* SDL.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = SDL.xcodeproj; path = SDL/Xcode/SDL/SDL.xcodeproj; sourceTree = "<group>"; };
@@ -1676,6 +1686,7 @@
 				E700DD321A6E3121006C8BE4 /* shapewrite.cc */,
 				E700DD331A6E3121006C8BE4 /* u7drag.cc */,
 				E700DD341A6E3121006C8BE4 /* u7drag.h */,
+				F08DF739A01318A3BE62C543 /* Hires_sink.h */,
 				E700DD351A6E3121006C8BE4 /* vgafile.cc */,
 				E700DD361A6E3121006C8BE4 /* vgafile.h */,
 			);
@@ -1891,6 +1902,12 @@
 				B1643572DB6A6AF41F1854DD /* Dynamic_list_widget.cc */,
 				281D2BFD44132984F591ED07 /* Gump_skin.h */,
 				E0E20FA8DE6C755F5E6B39F3 /* Gump_skin.cc */,
+				6ADE529BE9191EEFD4DE6908 /* Hires_assets.h */,
+				2A9C4F776D5A5BC81360B6C9 /* Hires_assets.cc */,
+				7938C3BB45138C56B51CC7C2 /* Hires_bars.h */,
+				71B4E5D5C25E2F7856947378 /* Hires_bars.cc */,
+				6139FF61DB361616C98967D3 /* Hires_overlay.h */,
+				0293BCCC1C1350462A09FB61 /* Hires_overlay.cc */,
 				C948FE84FE968864E8CEB5ED /* Dynamic_list_layout.h */,
 				8A33B5E52C2051B800075AF4 /* Scrollable_widget.cc */,
 				8A33B5E72C2051B800075AF4 /* Scrollable_widget.h */,
@@ -2576,6 +2593,9 @@
 				8A123C412F41EA3600155333 /* Dynamic_slider.cc in Sources */,
 				925364514E52038C66C735FE /* Dynamic_list_widget.cc in Sources */,
 				D07C643B0CE7464EB6D598AB /* Gump_skin.cc in Sources */,
+				69EBE6A1A3AAC466BCBD22BE /* Hires_assets.cc in Sources */,
+				2F63FFBBC931DE8EE471B028 /* Hires_bars.cc in Sources */,
+				54987BE4AFEE3514FD7705E8 /* Hires_overlay.cc in Sources */,
 				E700DE241A6E344D006C8BE4 /* ibuf8.cc in Sources */,
 				8A9A03B029F42948000AF341 /* FluidSynthMidiDriver.cpp in Sources */,
 				E700DD511A6E3121006C8BE4 /* bodyinf.cc in Sources */,

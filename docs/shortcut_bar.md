@@ -76,3 +76,4 @@ The bar draws on change only: a pack change, a party or camera change, a slot as
 - The backing takes three entries of the translucency table in the bar's own layer, so a translucent pixel of an icon that uses one of those entries shows the backing colour.
 - Timings against the UI budget are measured at integration (tier c).
 - Classic text (counts, slot numbers) sits on a faint plate and is small at 320 x 200.
+- With Options > Display > Hi-res overlays on (Enhanced and Modern), the bar is painted at the screen's resolution instead; see docs/hires_overlays.md.

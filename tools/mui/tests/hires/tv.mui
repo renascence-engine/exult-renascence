@@ -1,0 +1,50 @@
+# Hi-res overlays at James's TV settings (feature/hires-overlays): UI layers on Auto (config/video/ui width and
+# height 0, so the HUD follows the game area), 3840x2160 with a 960x540 game area (4x), then 1080p (2x) and
+# 1440p (3x). Each picks the art set nearest its scale. Run with tools/mui/tests/hires-overlays-tv.sh, not run.sh (it needs the UI layers on Auto).
+display 1280 800
+wait 2500
+inv-gump free-avatar
+pause-world on
+inv-party 1
+shortbar game si
+shortbar stock on
+key r
+wait 300
+set-config config/video/hires_overlays/enabled yes
+style modern
+display 3840 2160
+shortbar hires game-area 960 540
+wait 300
+shortbar hires clear
+shortbar hires paint
+wait 300
+shortbar hires expect-passes yes
+shortbar hires expect-scale 4
+# timing of the native passes at 4K, cold (first pass decodes and scales) and warm
+shortbar hires report
+shortbar hires clear
+shortbar hires paint
+shortbar hires paint
+shortbar hires paint
+shortbar hires report
+shot ${SHOTS}/after/hires-4k.png
+# 1920x1080 with the same game area: the 2x art
+display 1920 1080
+shortbar hires game-area 960 540
+wait 300
+shortbar hires clear
+shortbar hires paint
+wait 300
+shortbar hires expect-scale 2
+shot ${SHOTS}/after/hires-1080p.png
+# 1440p: the 3x set
+display 2880 1620
+shortbar hires game-area 960 540
+wait 300
+shortbar hires clear
+shortbar hires paint
+wait 300
+shortbar hires expect-scale 3
+set-config config/video/hires_overlays/enabled no
+display 1280 800
+shortbar hires game-area 320 200

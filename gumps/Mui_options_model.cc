@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "GameEngineOptions_gump.h"
 #include "Gump_ToggleButton.h"
 #include "Gump_button.h"
+#include "Hires_overlay.h"
 #include "InputOptions_gump.h"
 #include "Mui_font.h"
 #include "Mui_item_tip.h"
@@ -427,6 +428,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			rows.push_back(on_off("moons", 0x1320, 0x1321, "config/video/moons/enabled", Apply::now, "no"));
 			rows.push_back(on_off("moon_shadows", 0x1322, 0x1323, "config/video/moons/shadows", Apply::now, "yes"));
 		}
+		// Hi-res overlays (Hires_overlay.h): the party display and the shortcut bar at the screen's resolution,
+		// in Enhanced and Modern; Classic ignores the key.
+		rows.push_back(on_off("hires_overlays", 0x1380, 0x1381, "config/video/hires_overlays/enabled", Apply::now, "no"));
 		// The seasons (seasons_core.h) have their data in Serpent Isle only.
 		if (Game::get_game_type() == SERPENT_ISLE) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));
@@ -1272,6 +1276,7 @@ bool Mui_options_model::apply_config_rows() {
 	bool lut      = false;
 	bool roof_map = false;
 	bool seasons  = false;
+	bool hires    = false;
 	for (const auto& r : table) {
 		const auto it = config_pending.find(r.id);
 		if (!is_config_row(r) || it == config_pending.end() || !row_changed(r)) {
@@ -1307,6 +1312,7 @@ bool Mui_options_model::apply_config_rows() {
 		lut |= r.keys.rfind("config/video/lut/", 0) == 0;
 		roof_map |= r.keys.rfind("config/video/roof_map/", 0) == 0;
 		seasons |= r.keys.rfind("config/video/seasons/", 0) == 0;
+		hires |= r.keys.rfind("config/video/hires_overlays/", 0) == 0;
 		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
 			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.
 			Actor::set_ring_slots(std::atoi(r.config_values[size_t(it->second)].c_str()));
@@ -1325,6 +1331,9 @@ bool Mui_options_model::apply_config_rows() {
 	}
 	if (seasons) {
 		Season_system::refresh_config();    // The season looks come or go at once.
+	}
+	if (hires) {
+		Hires_overlay::refresh_config();    // The HUD repaints at once.
 	}
 	return shaded;
 }

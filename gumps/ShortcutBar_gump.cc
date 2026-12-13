@@ -343,6 +343,10 @@ void ShortcutBar_gump::paint() {
 		int                          x    = locx + item.mx;
 		int                          y    = locy + item.my;
 		local_to_screen(x, y);
+		// A native overlay pass draws the icon from the hi-res set (or scaled from this art).
+		if (Hires_sink* sink = Hires_sink::current(); sink && sink->shape(*item.shapeId, x, y, false)) {
+			continue;
+		}
 		Shape_frame* frame = item.shapeId->get_shape();
 		sman->paint_shape(x, y, frame, item.translucent && !layered);
 		// when the bar is on the game screen it may need an outline
