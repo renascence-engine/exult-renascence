@@ -188,7 +188,7 @@ jobs:
 
   ci-msvc-exult_studio:
     runs-on: windows-2022
-    if: ${{ github.repository_owner == 'exult' || github.repository_owner == 'wench' || github.repository_owner == 'dominusexult' || github.repository_owner == 'si-restoration'}}
+    if: ${{ github.repository_owner == 'exult' || github.repository_owner == 'wench' || github.repository_owner == 'dominusexult' || github.repository_owner == 'si-restoration' || github.repository_owner == 'renascence-engine'}}
 
     steps:
     - uses: actions/checkout@v6
