@@ -131,6 +131,16 @@ Metal 3-18 ms. The CPU path draws meanwhile. AMD and Intel are unmeasured.
   `feature/relit-crt` after this branch.
 - Bloom, sea and weather passes: absent (`post.frag` binds no bloom textures).
 - Fight and day-street benches on the PC; idle CPU on a still lit scene; AMD and Intel compile times.
+
+## Budget waiver (rule 9b)
+
+Rule 9b budget waived by James Kelly, 13 Dec 2026. The Relit tier ships over its 9b budget (5080, 1080p p50 16.5-19.1 ms, p95 27.1-28.5 ms; 1440p p50 29.1-32.0 ms) under these conditions:
+- Relit is opt-in and never the default.
+- The CPU Shaded path stays as the fallback, and Classic is untouched.
+- The CPU-side work (partial plane upload, cheaper recorder) is scheduled in relit-cpu-side.md, aiming for the 9b budget.
+- Not yet measured: the fight scene, day-street on the 5080, and idle CPU.
+The waiver is reviewed when relit-cpu-side lands.
+
 ## Credits and licence
 The shaders and the pass sequence follow Britannia Relit (https://github.com/britannia-relit/britannia-relit,
 commit f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later). Their copyright and licence headers are kept in the
