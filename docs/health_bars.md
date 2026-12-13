@@ -3,12 +3,17 @@
 An option that draws a small health bar over hurt creatures and people. It is off by default. With it off,
 the game draws exactly what stock Exult draws.
 
-## Credit
+## Credits
 
 The feature is XCAST3D's. It comes from his branch `standalone/health-bars` (commit `a778ecc7f`) of
 https://github.com/xcast3d/exult-co-op-mode, taken from Quest of the Companions (`QotC-Source: def0ae835`).
 His commit is kept with his authorship. The code is GPL-2.0 or later, like Exult. The Edition added a pure
 geometry function, a unit test, the exultmsg label and the themed Options row. AUTHORS names him.
+
+Source: https://github.com/xcast3d/exult-co-op-mode, branch `standalone/health-bars`, commit `a778ecc7f`.
+Author: XCAST3D (GitHub `xcast3d`, <5777946+xcast3d@users.noreply.github.com>; his commit also carries <xavier@xcast3d.com>).
+Licence: GPL-2.0 or later. His commit adds no files of his own, so there is no separate copyright header to keep. `health_bars_core.*` and its test carry a "Portions adapted from XCAST3D" line.
+Authorship: the Code Defender hook only accepts commits by lucky-git-repo, so his commit was re-committed as `f1ad1f285` (same tree). His credit is the `Co-authored-by` trailer, the commit-body source line, AUTHORS and this section. His `STANDALONE.md` is not carried.
 
 ## How it works
 
