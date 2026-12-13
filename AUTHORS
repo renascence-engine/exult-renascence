@@ -26,4 +26,5 @@ Britannia Relit (https://github.com/britannia-relit/britannia-relit)
 The lighting shaders in imagewin/gpuworld/shaders (occlusion, blur, lighting,
 post, frame.glsl, trace.glsl) and the pass sequence of the Relit light tier
 (imagewin/gpuworld, docs/relit_tier.md), copied from their commit
-f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later.
+f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later, by Britannia Relit
+<britannia.relit@gmail.com>.
