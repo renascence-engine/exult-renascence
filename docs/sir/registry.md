@@ -251,6 +251,7 @@ audio-mix | feature/audio-mix | 0x12F0-0x12FF | sound-map,sound-categories,optio
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 relit-tier | feature/relit-tier | 0x1340-0x134F | shaded-light,environment-foundation,options-reorg,sun-tint,seasons
+relit-look | feature/relit-look | | relit-tier
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -461,3 +462,12 @@ Branch `feature/relit-tier`, cut from the spike tip `a1ab8a8bc` on `sir-integrat
 | `flx.in` entries | `data/bg/flx.in` and `data/si/flx.in`: `relit_look.txt`, appended after the last row | |
 | Environment | `EXULT_RELIT_*` | Debug only, for example `EXULT_RELIT_FAIL=pipeline` forces the CPU fallback. |
 | Key actions, usecode intrinsics, save files | none | |
+## 29. relit-look block (Graphics stream)
+Branch `feature/relit-look`, cut from `feature/relit-tier` 64d7d96ad (declared dependency: the Relit tier). Card: `.agents/tasks/pm/cards/relit-look.md`. Edition T. Doc: `docs/relit_tier.md`. Ports Britannia Relit's glow, bloom and ambient occlusion passes, all 14 materials and the roof map into the Relit tier, and sets its defaults to their look.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids, key actions, usecode intrinsics, save files | none | |
+| Config keys | none | The new settings are keys of `relit_look.txt` (`bloom`, `ao`, `lamp_falloff`, `sun_model`; `tilt_shift` now defaults to 0), which is not a config key. |
+| Patch-folder data files | `hd_lights.txt` | Britannia Relit's row syntax: materials, glow and flag rows per shape. Replaces the bundled file whole. Read only while the Relit option is on. |
+| `flx.in` entries | `data/bg/flx.in` and `data/si/flx.in`: `hd_lights.txt`, appended after `relit_look.txt` | Resource `files/hd_lights` (`EXULT_BG_FLX_HD_LIGHTS_TXT`, `EXULT_SI_FLX_HD_LIGHTS_TXT`). |
+| Environment | none new | |
