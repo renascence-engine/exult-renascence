@@ -7462,29 +7462,34 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 			info.material = Gpu_world_core::Relit_material(Environment_core::Material_for(*materials, rec.shape, rec.frame));
 		}
 	}
-	relit_row_info.resize(static_cast<size_t>(count));
-	std::vector<uint8_t> nxy(static_cast<size_t>(count) * 2);
-	for (int y = y0; y < y1; y++) {
-		const int idx = buffers.index(x0, y);
-		for (int i = 0; i < count; i++) {
-			const uint8_t face = buffers.facing_map[idx + i] & shaded_face_mask;
-			if (face == shaded_face_none) {
-				nxy[i * 2] = nxy[i * 2 + 1] = 128;
-			} else {
-				// (The east and south faces of a box lean the way the oblique view leans.)
-				const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx + i, face);
-				nxy[i * 2]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
-				nxy[i * 2 + 1]           = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
+	// Rows in bands on the light pass's workers (each row reads the recorder and writes its own rows of the planes).
+	const int rows  = y1 - y0;
+	const int bands = params.threads > 1 && count * rows >= 4096 ? std::min(params.threads * shaded_bands_per_thread, rows) : 1;
+	run_bands(bands, [&](int b) {
+		std::vector<Gpu_world_core::Pixel_info> row_info(static_cast<size_t>(count));
+		std::vector<uint8_t>                    nxy(static_cast<size_t>(count) * 2);
+		for (int y = y0 + rows * b / bands; y < y0 + rows * (b + 1) / bands; y++) {
+			const int idx = buffers.index(x0, y);
+			for (int i = 0; i < count; i++) {
+				const uint8_t face = buffers.facing_map[idx + i] & shaded_face_mask;
+				if (face == shaded_face_none) {
+					nxy[i * 2] = nxy[i * 2 + 1] = 128;
+				} else {
+					// (The east and south faces of a box lean the way the oblique view leans.)
+					const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx + i, face);
+					nxy[i * 2]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
+					nxy[i * 2 + 1]           = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
+				}
+				const uint16_t id = buffers.object_ids[idx + i];
+				row_info[static_cast<size_t>(i)]
+						= id != shaded_id_none && id < relit_objects.size() ? relit_objects[id] : Gpu_world_core::Pixel_info{};
 			}
-			const uint16_t id = buffers.object_ids[idx + i];
-			relit_row_info[static_cast<size_t>(i)]
-					= id != shaded_id_none && id < relit_objects.size() ? relit_objects[id] : Gpu_world_core::Pixel_info{};
+			const size_t at = (static_cast<size_t>(y) * ov_w + x0) * 4;
+			Gpu_world_core::Make_row(
+					count, buffers.facing_map.data() + idx, buffers.height_map.data() + idx, nxy.data(), relit_surface.data() + at,
+					relit_normals.data() + at, row_info.data());
 		}
-		const size_t at = (static_cast<size_t>(y) * ov_w + x0) * 4;
-		Gpu_world_core::Make_row(
-				count, buffers.facing_map.data() + idx, buffers.height_map.data() + idx, nxy.data(), relit_surface.data() + at,
-				relit_normals.data() + at, relit_row_info.data());
-	}
+	});
 }
 
 /*

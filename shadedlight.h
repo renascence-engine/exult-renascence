@@ -1585,7 +1585,7 @@ private:
 	bool                                    relit_env_loaded = false;
 	Gpu_world_core::Look                    relit_look;
 	std::string                             relit_look_game;    // The game the look was read for (empty: not yet).
-	std::vector<Gpu_world_core::Pixel_info> relit_objects, relit_row_info;
+	std::vector<Gpu_world_core::Pixel_info> relit_objects;
 
 public:
 	// True while the GPU lights the world.
