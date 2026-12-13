@@ -2345,7 +2345,7 @@ void Image_window::render_light_overlay() {
 		const float oy = view_crop_on ? view_crop_y : float(get_start_y());
 		const float kx = float(display_width) / (view_crop_on ? view_crop_w : float(get_full_width()));
 		const float ky = float(display_height) / (view_crop_on ? view_crop_h : float(get_full_height()));
-		SDL_FRect   dst
+		const SDL_FRect dst
 				= {(float(gpu_world_gx) - ox) * kx, (float(gpu_world_gy) - oy) * ky, float(patch_w) * kx, float(patch_h) * ky};
 		SDL_RenderTexture(screen_renderer, gpu_world->output(), nullptr, &dst);
 		if (patch_on && patch_texture != nullptr) {

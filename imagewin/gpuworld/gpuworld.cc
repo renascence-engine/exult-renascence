@@ -132,6 +132,7 @@ bool Gpu_world::create() {
 		fail(SDL_GetError());
 		return false;
 	}
+	// NOLINTNEXTLINE(clang-diagnostic-old-style-cast): the cast is inside SDL's macro.
 	worker_ = SDL_CreateThread(&Gpu_world::worker_main, "relit-pipelines", this);
 	if (!worker_) {
 		fail(std::string("worker thread: ") + SDL_GetError());
@@ -191,7 +192,9 @@ void Gpu_world::build_pipelines() {
 	compile_ms_ = static_cast<int>(SDL_GetTicks() - t0);
 	state_.store(State::ready, std::memory_order_release);
 	// Logged here, not at the next paint: a modal scene can hold paints back for a long time.
-	std::cout << "RELIT: ready in " << compile_ms_ << " ms (" << SDL_GetGPUDeviceDriver(device_) << ")" << std::endl;
+	// Flushed: the tests read the log of runs that can end in std::_Exit.
+	std::cout << "RELIT: ready in " << compile_ms_ << " ms (" << SDL_GetGPUDeviceDriver(device_) << ")"
+			  << std::endl;    // NOLINT(performance-avoid-endl)
 }
 
 void Gpu_world::release_resources() {
@@ -306,7 +309,7 @@ bool Gpu_world::resize(int w, int h) {
 	const size_t plane_bytes = (tight_rows_ ? size_t(w) : Align(size_t(w))) * size_t(h);
 	// Per frame: index (1 byte a pixel), surface and normals (4), the palette (2 rows of 256 RGBA).
 	const size_t                    row4  = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
-	const size_t                    total = Align(plane_bytes) + 2 * Align(row4 * size_t(h)) + Align(256 * 4 * 2);
+	const size_t                    total = Align(plane_bytes) + 2 * Align(row4 * size_t(h)) + Align(size_t(256) * 4 * 2);
 	SDL_GPUTransferBufferCreateInfo tbi{};
 	tbi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
 	tbi.size  = static_cast<Uint32>(total);

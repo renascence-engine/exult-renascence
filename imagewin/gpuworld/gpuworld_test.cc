@@ -21,8 +21,11 @@
 
 #include <cmath>
 #include <cstdio>
+#include <exception>
 #include <string>
 
+// The tests index the uniform blocks with small constants (BLOCK * 4 + lane); no product can overflow an int.
+// NOLINTBEGIN(bugprone-implicit-widening-of-multiplication-result)
 namespace {
 	int failures = 0;
 
@@ -86,8 +89,8 @@ namespace {
 		// A ray from the ground at the lamp's side to a light beyond: walk it under the eave and over a plain wall.
 		Make_pixel(Rec_south, 160, 128, 128, s, n, &eave);
 		bool blocked = false;
-		for (float z = 2; z < 18; z += 2) {
-			blocked = blocked || Solid_in(s, z);
+		for (int z = 2; z < 18; z += 2) {
+			blocked = blocked || Solid_in(s, float(z));
 		}
 		Check(!blocked, "a low ray crossing the eave's pixel is never blocked");
 		// Ground never has an entry height, and the entry cannot exceed the front.
@@ -154,7 +157,7 @@ namespace {
 				  (std::string("bad look rejected: ") + text).c_str());
 		}
 		// Binary rubbish and a missing final newline never crash.
-		std::string junk(300, '\xff');
+		const std::string junk(300, '\xff');
 		Check(!Parse_look(junk, look, nullptr), "junk rejected");
 		Check(Parse_look("fog 0.5 0.5 0.5", look, nullptr) && look.fog[0] == 0.5f, "no final newline");
 	}
@@ -342,14 +345,21 @@ namespace {
 	}
 }    // namespace
 
+// NOLINTEND(bugprone-implicit-widening-of-multiplication-result)
+
 int main() {
-	Planes();
-	Overhang();
-	Materials();
-	Look_file();
-	Lights();
-	Frames();
-	Day();
+	try {
+		Planes();
+		Overhang();
+		Materials();
+		Look_file();
+		Lights();
+		Frames();
+		Day();
+	} catch (const std::exception& err) {
+		std::printf("gpuworld_test: FAIL, exception: %s\n", err.what());
+		return 1;
+	}
 	if (failures == 0) {
 		std::printf("gpuworld_test: all passed\n");
 	}

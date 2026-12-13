@@ -54,7 +54,7 @@ struct Gpu_world_input {
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 class Gpu_world {
 public:
-	enum class State {
+	enum class State : uint8_t {
 		building,
 		ready,
 		failed

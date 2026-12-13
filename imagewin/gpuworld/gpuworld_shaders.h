@@ -19,7 +19,7 @@
 namespace Gpu_world_shaders {
 	using Code = ScaleFX::Shaders::Code;
 
-	enum Program {
+	enum Program : Uint8 {
 		occlusion,
 		blur,
 		lighting,

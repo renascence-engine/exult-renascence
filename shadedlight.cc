@@ -3499,7 +3499,8 @@ void Shaded_light::run_debug_hooks() {
 			Monster_actor::create(528, at, Schedule::combat, Actor::evil, true, true);
 		}
 		gwin->set_all_dirty();
-		std::cout << "SHADED: spawned " << pending_spawn << " hostiles" << std::endl;
+		std::cout << "SHADED: spawned " << pending_spawn << " hostiles"
+				  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
 		pending_spawn = 0;
 	}
 }
@@ -7405,7 +7406,8 @@ void Shaded_light::relit_log(int state, const std::string& text) {
 		return;
 	}
 	relit_logged = state;
-	std::cout << "RELIT: " << text << std::endl;
+	std::cout << "RELIT: " << text
+			  << std::endl;    // NOLINT(performance-avoid-endl): flushed, the tests read logs of runs that can end in std::_Exit
 }
 
 /*
@@ -7414,7 +7416,8 @@ void Shaded_light::relit_log(int state, const std::string& text) {
  */
 void Shaded_light::relit_set_route(bool route, Image_window8* win, const std::string& why) {
 	relit_route = route;
-	std::cout << "RELIT: " << (route ? "route gpu" : "fallback cpu (" + why + ")") << std::endl;
+	std::cout << "RELIT: " << (route ? "route gpu" : "fallback cpu (" + why + ")")
+			  << std::endl;    // NOLINT(performance-avoid-endl): flushed, the tests read logs of runs that can end in std::_Exit
 	need_full      = true;
 	colour_painted = false;
 	overlay_sent   = false;
@@ -7434,10 +7437,11 @@ void Shaded_light::palette_rgb(std::vector<uint8_t>& out) {
 	const int      maxval    = std::max(pal->get_max_val(), 1);
 	const bool     use_shown = displayed_pal.size() == 768;
 	out.resize(768);
-	for (int i = 0; i < 256; i++) {
-		out[3 * i]     = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i] : pal->get_red(i)) * 255 / maxval);
-		out[3 * i + 1] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 1] : pal->get_green(i)) * 255 / maxval);
-		out[3 * i + 2] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 2] : pal->get_blue(i)) * 255 / maxval);
+	for (size_t i = 0; i < 256; i++) {
+		const int c    = static_cast<int>(i);
+		out[3 * i]     = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i] : pal->get_red(c)) * 255 / maxval);
+		out[3 * i + 1] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 1] : pal->get_green(c)) * 255 / maxval);
+		out[3 * i + 2] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 2] : pal->get_blue(c)) * 255 / maxval);
 	}
 }
 
@@ -7472,13 +7476,14 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 			const int idx = buffers.index(x0, y);
 			for (int i = 0; i < count; i++) {
 				const uint8_t face = buffers.facing_map[idx + i] & shaded_face_mask;
+				const size_t  at2  = static_cast<size_t>(i) * 2;
 				if (face == shaded_face_none) {
-					nxy[i * 2] = nxy[i * 2 + 1] = 128;
+					nxy[at2] = nxy[at2 + 1] = 128;
 				} else {
 					// (The east and south faces of a box lean the way the oblique view leans.)
 					const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx + i, face);
-					nxy[i * 2]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
-					nxy[i * 2 + 1]           = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
+					nxy[at2]                 = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
+					nxy[at2 + 1]             = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
 				}
 				const uint16_t id = buffers.object_ids[idx + i];
 				row_info[static_cast<size_t>(i)]
@@ -7511,11 +7516,13 @@ const Environment_core::Data* Shaded_light::relit_materials() {
 					in.read(text, in.getAvail());
 					std::string error;
 					if (!Environment_core::Parse(text, relit_env, &error)) {
-						std::cout << "RELIT: <PATCH>/environment.txt ignored, " << error << std::endl;
+						std::cout << "RELIT: <PATCH>/environment.txt ignored, " << error
+								  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
 					}
 				}
 			} catch (const std::exception& err) {
-				std::cout << "RELIT: could not read <PATCH>/environment.txt: " << err.what() << std::endl;
+				std::cout << "RELIT: could not read <PATCH>/environment.txt: " << err.what()
+						  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
 			}
 		}
 	}
@@ -7540,8 +7547,9 @@ void Shaded_light::relit_load_look() {
             relit_look = look;
             return true;
         }
-        std::cout << "RELIT: " << from << " ignored, " << error << std::endl;
-        return false;
+		std::cout << "RELIT: " << from << " ignored, " << error
+				  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
+		return false;
 	};
 	if (game) {
 		const str_int_pair& resource = game->get_resource("files/relit_look");
@@ -7563,7 +7571,8 @@ void Shaded_light::relit_load_look() {
 				read(text, "<PATCH>/relit_look.txt");
 			}
 		} catch (const std::exception& err) {
-			std::cout << "RELIT: could not read <PATCH>/relit_look.txt: " << err.what() << std::endl;
+			std::cout << "RELIT: could not read <PATCH>/relit_look.txt: " << err.what()
+					  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
 		}
 	}
 }
@@ -7656,7 +7665,7 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	std::vector<uint8_t> pal;
 	palette_rgb(pal);
 	uint32_t pal32[256];
-	for (int i = 0; i < 256; i++) {
+	for (size_t i = 0; i < 256; i++) {
 		pal32[i] = 0xff000000u | (uint32_t(pal[3 * i]) << 16) | (uint32_t(pal[3 * i + 1]) << 8) | uint32_t(pal[3 * i + 2]);
 	}
 	// The patch: where the frame is not the world that was recorded.

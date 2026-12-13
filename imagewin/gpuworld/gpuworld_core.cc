@@ -112,8 +112,8 @@ namespace Gpu_world_core {
 			const Pixel_info* info) {
 		for (int i = 0; i < count; i++) {
 			Make_pixel(
-					facing[i], height[i], normal_xy[i * 2], normal_xy[i * 2 + 1], surface + i * 4, normals + i * 4,
-					info ? info + i : nullptr);
+					facing[i], height[i], normal_xy[size_t(i) * 2], normal_xy[size_t(i) * 2 + 1], surface + size_t(i) * 4,
+					normals + size_t(i) * 4, info ? info + i : nullptr);
 		}
 	}
 
@@ -154,8 +154,8 @@ namespace Gpu_world_core {
 	}
 
 	Frame_blocks::Frame_blocks()
-			: frame(Layout_Frame::vec4_count * 4, 0.0f), lights(Layout_Lights::vec4_count * 4, 0.0f),
-			  scene(Layout_Scene::vec4_count * 4, 0.0f), prints(Layout_Prints::vec4_count * 4, 0.0f) {}
+			: frame(size_t(Layout_Frame::vec4_count) * 4, 0.0f), lights(size_t(Layout_Lights::vec4_count) * 4, 0.0f),
+			  scene(size_t(Layout_Scene::vec4_count) * 4, 0.0f), prints(size_t(Layout_Prints::vec4_count) * 4, 0.0f) {}
 
 	namespace {
 		float Clamp01(float v) {
@@ -168,7 +168,7 @@ namespace Gpu_world_core {
 
 		// Unit vector and shadow ray length of a direction (a flat or zero one gets a default).
 		void Direction(float x, float y, float z, float out[3], float& shadow_len) {
-			float len = std::sqrt(x * x + y * y + z * z);
+			const float len = std::sqrt(x * x + y * y + z * z);
 			if (len < 1e-4f) {
 				out[0] = 0.3f, out[1] = 0.4f, out[2] = 0.86f;
 			} else {
