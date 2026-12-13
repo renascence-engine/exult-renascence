@@ -63,6 +63,27 @@ def words_from_source(name, tmp):
     return list(struct.unpack("<" + "I" * (len(data) // 4), data))
 
 
+VERTEX_OUTPUTS = ("float4 v_color : TEXCOORD0;", "float2 v_uv : TEXCOORD1;")
+
+
+def link_inputs(hlsl, name):
+    """Give the pixel shader's input every output of the full-screen vertex shader, in its order.
+
+    The vertex shader (scalefx.vert) writes v_color at location 0 and v_uv at 1.  D3D12 links the
+    two stages' signatures by register, so a pixel shader that reads only v_uv (TEXCOORD1) puts it
+    in register 0 and CreateGraphicsPipelineState fails with E_INVALIDARG.  Vulkan and Metal link
+    by location, so only the HLSL is changed."""
+    match = re.search(r"struct SPIRV_Cross_Input\s*\{([^}]*)\};", hlsl)
+    if not match:
+        sys.exit(f"{name}: no SPIRV_Cross_Input in the HLSL")
+    members = [line.strip() for line in match.group(1).splitlines() if line.strip()]
+    extra = [m for m in members if m not in VERTEX_OUTPUTS]
+    if extra:
+        sys.exit(f"{name}: pixel shader input the vertex shader does not write: {extra}")
+    body = "".join(f"    {m}\n" for m in VERTEX_OUTPUTS)
+    return hlsl[:match.start(1)] + "\n" + body + hlsl[match.end(1):]
+
+
 def array(kind, name, data):
     """A C++ array of the bytes or words, a few to a line."""
     if kind == "spirv":
@@ -108,6 +129,7 @@ def main():
             if "dxil" in output:
                 native = Path(tmp) / (name + ".hlsl")
                 subprocess.run([cross, str(spv), "--hlsl", "--shader-model", "60", "--output", str(native)], check=True)
+                native.write_text(link_inputs(native.read_text(encoding="utf-8"), name), encoding="utf-8")
                 dxil = Path(tmp) / (name + ".dxil")
                 subprocess.run([dxc, "-T", "ps_6_0", "-E", "main", "-Gis", "-Fo", str(dxil), str(native)], check=True)
                 output["dxil"].append(array("dxil", name, dxil.read_bytes()))
