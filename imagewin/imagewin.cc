@@ -2341,10 +2341,10 @@ bool Image_window::set_light_overlay(const uint32* mul, const uint32* add, int g
 void Image_window::render_light_overlay() {
 	if (gpu_world_on && gpu_world && gpu_world->output() && !scene_mode) {
 		// The same place as the textures below: the game area, through the zoom's crop.
-		const float ox = view_crop_on ? view_crop_x : float(get_start_x());
-		const float oy = view_crop_on ? view_crop_y : float(get_start_y());
-		const float kx = float(display_width) / (view_crop_on ? view_crop_w : float(get_full_width()));
-		const float ky = float(display_height) / (view_crop_on ? view_crop_h : float(get_full_height()));
+		const float     ox = view_crop_on ? view_crop_x : float(get_start_x());
+		const float     oy = view_crop_on ? view_crop_y : float(get_start_y());
+		const float     kx = float(display_width) / (view_crop_on ? view_crop_w : float(get_full_width()));
+		const float     ky = float(display_height) / (view_crop_on ? view_crop_h : float(get_full_height()));
 		const SDL_FRect dst
 				= {(float(gpu_world_gx) - ox) * kx, (float(gpu_world_gy) - oy) * ky, float(patch_w) * kx, float(patch_h) * ky};
 		SDL_RenderTexture(screen_renderer, gpu_world->output(), nullptr, &dst);

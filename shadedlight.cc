@@ -7547,9 +7547,9 @@ void Shaded_light::relit_load_look() {
             relit_look = look;
             return true;
         }
-		std::cout << "RELIT: " << from << " ignored, " << error
-				  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
-		return false;
+        std::cout << "RELIT: " << from << " ignored, " << error
+                  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
+        return false;
 	};
 	if (game) {
 		const str_int_pair& resource = game->get_resource("files/relit_look");
