@@ -283,6 +283,12 @@ namespace Gpu_world_core {
 	// (the default): a soft light gets the wider radius and lower gain that fit the Shaded path's curve; true: the radius
 	// and intensity are packed as they are, so the shader's own (Britannia Relit's) falloff shows.
 	void Fill_lights(const std::vector<Light>& lights, Frame_blocks& b, bool relit_falloff = false);
+	// Britannia Relit's light for a brightness on the game's scale (candle 1, torch 5, lamp 7), as Light_for() in their
+	// gamerend.cc: radius 24 + 18 b + 1.5 b^2 pixels, the colour (given 0-1 sRGB, made linear) times 1 + 0.4 b.  Sets
+	// radius, r, g, b and intensity; position, height and flags are kept.
+	void Relit_lamp(float brightness, float srgb_r, float srgb_g, float srgb_b, Light& l);
+	// The game-scale brightness of a light from our shaded_light.txt brightness (percent; the formula's 50 + 10 b).
+	float Relit_brightness_of(float percent);
 
 	// ---- The roof map (Britannia Relit's Light_frame::roof_map, imagewin/lightrender.h).
 	constexpr int roof_map_w     = 192;    // Tiles across and down.  The texture is twice as tall: the lie of the land under.

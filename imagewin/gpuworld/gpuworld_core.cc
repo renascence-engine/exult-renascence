@@ -461,6 +461,19 @@ namespace Gpu_world_core {
 		}
 	}
 
+	void Relit_lamp(float brightness, float srgb_r, float srgb_g, float srgb_b, Light& l) {
+		const float b = std::max(brightness, 0.0f);
+		l.radius      = 24.0f + 18.0f * b + 1.5f * b * b;
+		l.intensity   = 1.0f + 0.4f * b;
+		l.r           = std::pow(Clamp01(srgb_r), 2.2f);
+		l.g           = std::pow(Clamp01(srgb_g), 2.2f);
+		l.b           = std::pow(Clamp01(srgb_b), 2.2f);
+	}
+
+	float Relit_brightness_of(float percent) {
+		return std::max((percent - 50.0f) / 10.0f, 0.5f);
+	}
+
 	// ---- hd_lights.txt rows.
 	Shape_row Shape_look::Find(int shape, int frame) const {
 		auto at = [&](int64_t key) -> const Shape_row* {

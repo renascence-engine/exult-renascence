@@ -340,6 +340,15 @@ namespace {
 		Fill_lights({l}, relit, true);
 		Check(ours.lights[3] == 40 * soft_radius && ours.lights[4] == 2 * soft_gain, "ours: the CPU curve fit");
 		Check(relit.lights[3] == 40 && relit.lights[4] == 2, "relit: radius and intensity as they are");
+		// Britannia Relit's lamps (their Light_for): a lamp (7) reaches 223.5 pixels at 3.8 times its linear colour.
+		Light lamp;
+		lamp.z = 16, lamp.flags = light_soft;
+		Relit_lamp(7, 1.0f, 0.5f, 0.0f, lamp);
+		Check(lamp.radius == 223.5f && std::abs(lamp.intensity - 3.8f) < 1e-5f && lamp.r == 1.0f
+					  && std::abs(lamp.g - std::pow(0.5f, 2.2f)) < 1e-5f && lamp.b == 0.0f && lamp.z == 16,
+			  "relit lamp: their radius, gain and linear colour");
+		Check(Relit_brightness_of(120) == 7.0f && Relit_brightness_of(100) == 5.0f && Relit_brightness_of(0) == 0.5f,
+			  "relit lamp: brightness from our percent");
 		// The look's words.
 		Look look;
 		std::string error;

@@ -48,8 +48,12 @@ Phases 1 and 2 of the port of Britannia Relit's look, so the tier matches their 
   192 x 160 tile map the shaders read for rain and snow kept off sheltered ground and for dimming rooms (`u_roof`). It is
   rebuilt only when the view nears its edge or the shelter grid is rebuilt. With the option off the shaders see an open
   sky as before. `u_ceil` (the hidden-roof plane) is still empty.
-- **Defaults.** `tilt_shift` is 0 (the blurred band at the top and bottom was not wanted). The lamp falloff is Britannia
-  Relit's (`lamp_falloff relit`: a soft light keeps the radius and intensity the file gives, no CPU-curve fit) and so is the
+- **Defaults.** `tilt_shift` is 0 (the blurred band at the top and bottom was not wanted). The lamps are Britannia
+  Relit's (`lamp_falloff relit`: their `Light_for`, from the light's brightness on the game's scale b, from an
+  `hd_lights.txt` row, else the game's `light_data`, else our `shaded_light.txt` brightness as `(percent - 50) / 10`:
+  radius `24 + 18 b + 1.5 b^2` pixels and `1 + 0.4 b` times the linear colour, with no CPU-curve fit; our radius and
+  brightness rows and the Radius, Brightness and Softness sliders do not apply on the Relit path; area lights keep ours).
+  A lamp (b 7) now reaches 223 pixels at 3.8 times its colour, where it was 128 pixels at 1.2 (gate 1: dim, hard pools). So is the
   sun (`sun_model relit`: the sun's path by the hour, its colour from `sun`, `sun_low` and `sun_gain`, and the warm grade at
   dawn and dusk). `ours` for either gives the Shaded path's values. The Shaded CPU path is untouched. The sun shines
   outdoors by the clock: between 5:00 and 21:00, so it is up before the Shaded path's 6:00.
@@ -149,6 +153,16 @@ Metal 3-18 ms. The CPU path draws meanwhile. AMD and Intel are unmeasured.
 - Not run: the GPU passes (a GPU device needs a window; no visible windows on the Mac) and the PC build, sanitiser and
   `ci-relit-shaders` runs (the push for CI was refused). The new shaders are Britannia Relit's own SPIR-V; the DXIL for the
   three is made by CI, and until then a D3D12 device draws without halo or occlusion.
+## Gate 1 fixes (14 Dec)
+- Lightning stayed lit on the Relit path: the flash ends only once a paint has shown it, and that was marked by the CPU
+  weather pass, which the Relit path skips. The Relit pass now marks it too (James's log: 18 flashes on `route gpu`).
+- Lamps: Britannia Relit's reach and strength (see Defaults). Ground light from a lamp 4 lifts up, by tiles away: before
+  1.17, 0.67, 0.12, 0.004 at 0, 3, 8 and 14 tiles (gone at 12.8); after 4.67, 3.63, 1.40, 0.40 (to 28 tiles).
+- The night sky and bounce are already theirs (`compute_sky`'s 0.070 0.085 0.16 and 0.015 0.015 0.03); the dark nights came
+  from the lamps. Light heights were not zero (top of the box, the same units as the planes).
+- Run: `make check` and `gpuworld_test` (Relit_lamp, Relit_brightness_of) on the Mac. The GPU frame cannot be drawn
+  headless on the Mac (SDL offscreen and dummy have no GPU device); James judges it in play.
+
 ## Vulkan and D3D12
 - D3D12 links the vertex and pixel shader signatures by register. The full-screen vertex shader writes `v_color` and `v_uv`;
   three of Relit's pixel shaders read only `v_uv`, so their DXIL put it in register 0 and pipeline creation failed

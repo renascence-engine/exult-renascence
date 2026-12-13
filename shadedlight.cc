@@ -7117,7 +7117,8 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			}
 		}
 		// The flash has been painted: it may end now.
-		flash_shown = flash_shown || (flash_on && weather_set_on && params.flash > 0.0f);
+		// (The Relit tier skips the CPU weather pass but shows the flash all the same.)
+		flash_shown = flash_shown || (flash_on && (weather_set_on || relit_pass) && params.flash > 0.0f);
 	}
 	if (!pass) {
 		levels_valid = false;
@@ -7818,6 +7819,7 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	in.frame.fog             = params.fog ? std::clamp(params.fog_density * 0.5f, 0.0f, 0.9f) : 0.0f;
 	in.frame.flash           = params.flash;
 	relit_load_look();
+	relit_load_shapes();
 	in.frame.look = relit_look;
 	relit_fill_moons(in.frame);
 	// Britannia Relit's sun follows the hour; it shines wherever the Shaded path's sun is wanted (outdoors).
@@ -7853,6 +7855,10 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	in.frame.lift_ratio = params.pixels_per_tile > 0
 								  ? static_cast<float>(params.pixels_per_lift) / static_cast<float>(params.pixels_per_tile)
 								  : 0.5f;
+	// Britannia Relit's lamps (lamp_falloff relit): their reach and strength from the light's brightness on the game's scale
+	// (an hd_lights.txt row, else the game's light_data, else our row's brightness), not our radius and brightness sliders.
+	Shapes_vga_file* relit_shape_file = Shape_manager::get_instance() ? &Shape_manager::get_instance()->get_shapes() : nullptr;
+	const int        relit_shape_num  = relit_shape_file ? relit_shape_file->get_num_shapes() : 0;
 	for (const Shaded_light_record& rec : lights) {
 		// The light's point on the screen, its height in pixel units (1 unit = 1 pixel = 1/4 lift), its radius in pixels.
 		Gpu_world_core::Light l;
@@ -7869,6 +7875,17 @@ bool Shaded_light::relit_show(Image_window8& win) {
 		l.b         = rec.blue;
 		l.intensity = rec.intensity;
 		l.flags     = rec.flags;
+		if (relit_look.lamp_relit && (rec.flags & shaded_light_area) == 0) {
+			float     b   = Gpu_world_core::Relit_brightness_of(rec.intensity * 100.0f);
+			const int row = relit_shapes.Find(rec.shape, rec.frame).light;
+			if (row > 0) {
+				b = static_cast<float>(row);
+			} else if (rec.shape >= 0 && rec.shape < relit_shape_num) {
+				const int game = relit_shape_file->get_info(rec.shape).get_object_light(rec.frame);
+				b              = game > 0 ? static_cast<float>(game) : b;
+			}
+			Gpu_world_core::Relit_lamp(b, rec.red, rec.green, rec.blue, l);
+		}
 		if ((rec.flags & (shaded_light_off | shaded_light_directional)) == 0) {
 			in.lights.push_back(l);
 		}
