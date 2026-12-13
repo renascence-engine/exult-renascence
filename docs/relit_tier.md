@@ -87,7 +87,26 @@ lit frame). AMD and Intel are unmeasured.
   not run (no binary on the Mac), left for the integration batch (rule 11).
 - Vulkan and D3D12: the SPIR-V and DXIL build in CI; D3D12 pipeline creation is unproven until the PC run.
 ## Credits and licence
-The shaders and the pass sequence follow Britannia Relit (https://github.com/britannia-relit/britannia-relit,
-commit f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later). Their copyright and licence headers are kept in the
-copied files, our changes are noted in each file ("Changed from there"), and the source is public in
-si-restoration/exult-sir. Their sounds (CC BY-NC 4.0) are not used. Credit is in `AUTHORS`.
+Source: https://github.com/britannia-relit/britannia-relit, branch `master`, commit `f2fdb21680d1b3383d1d5e1d78c749745df64479`
+(parent `59d77e2`; their public history is those two commits).
+Author: Britannia Relit <britannia.relit@gmail.com> (the repo owner is the GitHub organisation `britannia-relit`; the project site
+names "Max, 3D VFX artist"). Licence: GPL-2.0-or-later (`COPYING`, "version 2 or later" in the file headers).
+
+What is theirs: the six shader sources `occlusion.frag`, `blur.frag`, `lighting.frag`, `post.frag`, `frame.glsl` and `trace.glsl`
+and their SPIR-V headers, copied unchanged apart from a `// clang-format off` first line on the `*.spv.h` files; the pass
+sequence and bindings (`lightrender.cc`), the plane layout (`gbuffer.h`), the sky, sun and grade constants (`compute_sky()`,
+used in `relit_look.txt`) and the SPIR-V to Metal step (`spv_to_msl.py`). Their copyright and licence headers are kept in the
+copied files, and each file of ours that follows their code says so in its header.
+
+What is ours: the data model (recorder planes, `relit_look.txt`, `environment.txt` materials, registry ids), the CPU fallback,
+the async pipeline creation, the option, the tests and the DXIL and Metal headers made by `compile_gpuworld.py`.
+
+What is not taken: their `gamerend.cc` and the rest of their game code, and their sounds (`data/relit_sounds/`, CC BY-NC 4.0).
+The seasons, roof map, colour looks and moons use ideas from their public description only; no code or data.
+
+Credit is in `AUTHORS`, in the `Co-authored-by` trailer and source line of the credit commit on `fix/relit-credits`, and in this
+section. The source is public in renascence-engine/exult-renascence. If Britannia Relit would like the credit worded differently,
+change it here and in `AUTHORS`.
+
+Our commits it covers: a1ab8a8bc 06f1d7cfe 23b6c9cc5 939fa8807 a6d3f25c1 3b8389f8d d5128673e fb6cb843f 388635abc 29a525d5e
+bb2373947 1ab35ad92 821573382 860ab8162 37546597d 111f930cc 26c6112e2 4824bcb25.
