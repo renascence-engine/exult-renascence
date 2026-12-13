@@ -1,7 +1,8 @@
 # The Relit render tier
 Edition: T (shared technology). Branch `feature/relit-tier`. Card: `.agents/tasks/pm/cards/relit-gpu-world-pass.md`.
 An opt-in tier for strong graphics cards. The world is lit on the GPU with the look of Britannia Relit: sun and moon
-shadows, lamp shadows, glow, a colour grade, a tilt-shift and a vignette. The CPU Shaded light stays the fallback and is
+shadows, lamp shadows, glow and bloom, ambient occlusion, a colour grade and a vignette (a tilt-shift blur is there but off
+by default). The CPU Shaded light stays the fallback and is
 what you get with the option off, with no GPU renderer, or if anything in the GPU path fails.
 ## How it works
 - The shaded-light recorder (`shadedlight.cc`) still records the frame: the unlit picture (palette indexes), height,
@@ -29,6 +30,43 @@ what you get with the option off, with no GPU renderer, or if anything in the GP
   falloff curve closest to the CPU path's soft curve (least squares, RMS 0.03 of the peak; `Gpu_world_core::soft_radius`,
   `soft_gain`). The shaders are unchanged. Rows with the hidden flag (8; SI's lamp disc 440) are not drawn while shaded
   light is lit, which covers the Relit route as well (`Shaded_light::hides`).
+## The look (feature/relit-look)
+Phases 1 and 2 of the port of Britannia Relit's look, so the tier matches their demo frames. Each is in `gpuworld_core.*`
+(plain C++, tested) and `gpuworld.cc` (the passes).
+- **Glow and bloom** (`glow.frag`, `bloom.frag`, copied unchanged). A pixel's glow byte (normal plane, blue) and glow kind
+  (alpha) say how strongly the bright parts of a light source shine by themselves (`imagewin/gbuffer.h`). `glow.frag` makes
+  half-size light from them, `bloom.frag` blurs it across and down at half size and again at quarter size, and `post.frag`
+  adds it (`bloom` x 0.6 and x 0.9). The passes run only when an object with glow is in the frame (a frame without one costs
+  nothing extra) and when `bloom` in `relit_look.txt` is above 0.
+- **Ambient occlusion** (`ao.frag` and `blur.frag`). How enclosed each pixel is over six tiles, kept out of the sky light
+  (`lighting.frag`), with Felucca's shadow by night in the green channel. `ao` in `relit_look.txt` is its strength; 0 skips the
+  pass (it still runs by night while the second moon is up).
+- **All 14 materials and the flag bits.** `Gpu_world_core::Material` has every `MAT_*` of `frame.glsl`; the byte also holds
+  Raised (from the recorder), and Coastal, Laden and Dusted (from data). A shape's material comes from `hd_lights.txt`, then
+  `environment.txt`, then the recorder's face, so with no rows the output is what it was.
+- **The roof map** (`Make_roof_map`). With `config/video/roof_map/weather` on, `Environment`'s sheltered columns become the
+  192 x 160 tile map the shaders read for rain and snow kept off sheltered ground and for dimming rooms (`u_roof`). It is
+  rebuilt only when the view nears its edge or the shelter grid is rebuilt. With the option off the shaders see an open
+  sky as before. `u_ceil` (the hidden-roof plane) is still empty.
+- **Defaults.** `tilt_shift` is 0 (the blurred band at the top and bottom was not wanted). The lamp falloff is Britannia
+  Relit's (`lamp_falloff relit`: a soft light keeps the radius and intensity the file gives, no CPU-curve fit) and so is the
+  sun (`sun_model relit`: the sun's path by the hour, its colour from `sun`, `sun_low` and `sun_gain`, and the warm grade at
+  dawn and dusk). `ours` for either gives the Shaded path's values. The Shaded CPU path is untouched. The sun shines
+  outdoors by the clock: between 5:00 and 21:00, so it is up before the Shaded path's 6:00.
+- A format's missing shader (DXIL until the `ci-relit-shaders` job makes the three new ones) skips its pass: no halo, no
+  occlusion.
+## hd_lights.txt
+Bundled per game (`data/{bg,si}/hd_lights.txt`), or replaced whole by `<PATCH>/hd_lights.txt`. The row syntax is Britannia
+Relit's `data/hd_lights.txt`; the Black Gate file holds their `[bg]` rows (their header kept). Rows read:
+`material <shape>[:<frame>] <name>` (solid, rounded, stone, roof, water, swamp, forest, grass, sand, track, void,
+polished, cave), `light <shape> <frame>|* <brightness>|- ...` (only the brightness: the glow it gives; 0 turns it off; `-`
+the game's `light_data`), `magic`, `gold`, `solid_shade`, `dragon`, `drake` (glow kinds), `dusted`, `laden`, `surf` (flag
+bits), `rounded`, `stony` and `roof` (name words, kept), and `glow <shape>[:<frame>] <strength> <kind>` (ours). Every other
+row of theirs is read past without a check. A bad row of those kinds ignores the file (`RELIT: ... hd_lights.txt: line N:
+why`). The glow of a light is Britannia Relit's `min(24 + 3 b, 40)` for brightness `b` (candle 1, torch 5, lamp 7).
+Rule 13: Exult's `shape_info.txt` has no glow, material or bevel columns for the GPU tier and `environment.txt` has nine
+classes, not their 14; the format is adopted so the Black Gate rows stay checkable against theirs. The glow of an unlisted
+light still comes from the game's own `light_data`.
 ## Why this design
 Rule 13: it builds on #1066's GPU device and shader chain, the recorder, `environment.txt` materials, `Lut_look` tables and
 the `<PATCH>` override convention. The only new data file is `relit_look.txt`, because the sky, sun and grade constants
@@ -43,8 +81,9 @@ Debug environment: `EXULT_RELIT_FAIL=pipeline` forces the fallback. The keys `qu
 ## relit_look.txt
 Bundled per game (`data/{bg,si}/relit_look.txt`), or replaced whole by `<PATCH>/relit_look.txt`. One key per line, numbers
 in linear light: `sky sky_night bounce bounce_night sun sun_low fog` (R G B), `grade_dark grade_light grade_dark_night
-grade_light_night` (R G B and a fourth number), `sun_gain moon_gain tilt_shift vignette` (one number; 0 turns tilt-shift and
-vignette off). A bad line ignores the whole file: `RELIT: ... relit_look.txt: line N: why`, then the bundled copy is used
+grade_light_night` (R G B and a fourth number), `sun_gain moon_gain tilt_shift vignette bloom ao` (one number; 0 turns the
+effect off; `tilt_shift` is 0 by default, `bloom` 1.6 and `ao` 1.2 are Britannia Relit's middle levels), and `lamp_falloff`
+and `sun_model` (the word `relit` or `ours`). A bad line ignores the whole file: `RELIT: ... relit_look.txt: line N: why`, then the bundled copy is used
 for a bad patch file, or the built-in values (the same as the bundled ones) for a bad bundled file. No file means the
 built-in values. The file is read only while the option is on.
 ## Edition and wiring
@@ -54,6 +93,8 @@ autotools lists were added with the module. `data/{bg,si}/flx.in` and the resour
 ## Tests
 - `make check`: `gpuworld_test` (planes, overhang, material table, lights, `Fill_frame`, the `relit_look.txt` parser with
   ten malformed cases, sky and moon values, the look-table mix).
+- `gpuworld_test` also covers the `hd_lights.txt` parser (a good file, a bad row, other row kinds read past, later rows win,
+  the bundled Black Gate file), the 14 materials and flag bits, the glow bytes, the roof map bytes, the falloff and sun models.
 - `tools/sir/relit-scenarios.sh [-b BASE_EXULT]`: option off (no `RELIT:` line, and the base binary's picture), no GPU
   device, `scaler_gpu=no`, `EXULT_RELIT_FAIL=pipeline`, one light-pass thread, and a corrupt `relit_look.txt`. Windowed
   (the tier needs a GPU device); a scratch config and folder per run.
@@ -129,7 +170,7 @@ Metal 3-18 ms. The CPU path draws meanwhile. AMD and Intel are unmeasured.
   `occlusion.frag`/`trace.glsl` and so new SPIR-V (CI's glslang). Not built, no config key.
 - The CRT filter (their `post.frag`/`crt.frag`) as a separate off-by-default pass: not started; planned as
   `feature/relit-crt` after this branch.
-- Bloom, sea and weather passes: absent (`post.frag` binds no bloom textures).
+- Sea, snow, puddles, footprints and air (fog, god rays, motes): not ported (phases 3-5 of feature/relit-look).
 - Fight and day-street benches on the PC; idle CPU on a still lit scene; AMD and Intel compile times.
 
 ## Budget waiver (rule 9b)

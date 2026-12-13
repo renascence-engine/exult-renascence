@@ -1,5 +1,5 @@
 # Shaders from Britannia Relit
-`occlusion.frag`, `blur.frag`, `lighting.frag`, `post.frag`, `frame.glsl` and
+`occlusion.frag`, `blur.frag`, `lighting.frag`, `post.frag`, `ao.frag`, `glow.frag`, `bloom.frag`, `frame.glsl` and
 `trace.glsl`, and the SPIR-V headers `*.frag.spv.h`, are copied unchanged from
 Britannia Relit (https://github.com/britannia-relit/britannia-relit), commit
 `f2fdb21680d1b3383d1d5e1d78c749745df64479`, `imagewin/shaders/`.

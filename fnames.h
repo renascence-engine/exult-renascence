@@ -84,6 +84,7 @@
 #define PATCH_LUTS_DIR       "<PATCH>/luts/"
 #define PATCH_MOONS          "<PATCH>/moons.txt"
 #define PATCH_RELIT_LOOK     "<PATCH>/relit_look.txt"
+#define PATCH_HD_LIGHTS      "<PATCH>/hd_lights.txt"
 #define INTRO_DAT            "<STATIC>/intro.dat"
 #define PATCH_INTRO          "<PATCH>/intro.dat"
 #define INTROPAL_DAT         "<STATIC>/intropal.dat"

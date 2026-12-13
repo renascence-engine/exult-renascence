@@ -7456,7 +7456,11 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 	// Per object (indexed by its id): where it starts above the ground, its material class and whether it is a slab
 	// held up on walls.  Worked out from the object's record, so the recorder itself is the same with or without the tier.
 	const Environment_core::Data* materials = relit_materials();
+	relit_load_shapes();
+	Shapes_vga_file* shapes = Shape_manager::get_instance() ? &Shape_manager::get_instance()->get_shapes() : nullptr;
+	const int        num    = shapes ? shapes->get_num_shapes() : 0;
 	relit_objects.assign(buffers.objects.size() + 1, Gpu_world_core::Pixel_info{});
+	relit_any_glow = false;
 	for (size_t i = 0; i < buffers.objects.size(); i++) {
 		const Shaded_object_record& rec  = buffers.objects[i];
 		Gpu_world_core::Pixel_info& info = relit_objects[i + 1];
@@ -7465,6 +7469,11 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 		if (materials && !materials->materials.empty()) {
 			info.material = Gpu_world_core::Relit_material(Environment_core::Material_for(*materials, rec.shape, rec.frame));
 		}
+		// hd_lights.txt: its material first, the glow of a light from its row or the game's light_data brightness.
+		const Gpu_world_core::Shape_row row = relit_shapes.Find(rec.shape, rec.frame);
+		const int light = rec.shape >= 0 && rec.shape < num ? shapes->get_info(rec.shape).get_object_light(rec.frame) : 0;
+		Gpu_world_core::Apply_shape_row(row, light, info);
+		relit_any_glow = relit_any_glow || info.glow > 0;
 	}
 	// Rows in bands on the light pass's workers (each row reads the recorder and writes its own rows of the planes).
 	const int rows  = y1 - y0;
@@ -7575,6 +7584,98 @@ void Shaded_light::relit_load_look() {
 					  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
 		}
 	}
+}
+
+/*
+ *  hd_lights.txt: the bundled copy of the game, then <PATCH>/hd_lights.txt in its place (the whole file).  A bad file is
+ *  named in the log and left out; with neither no shape has a row (the environment's class and the recorder's face decide
+ *  the material, the game's light_data brightness the glow of a light).
+ */
+void Shaded_light::relit_load_shapes() {
+	const std::string key = Game_key();
+	if (relit_shapes_game == key) {
+		return;
+	}
+	relit_shapes_game = key;
+	relit_shapes      = Gpu_world_core::Shape_look();
+	const std::string tag = Game::get_game_type() == SERPENT_ISLE ? "si" : "bg";
+	auto              read = [&](const std::string& text, const char* from) {
+        Gpu_world_core::Shape_look look;
+        std::string                error;
+        if (Gpu_world_core::Parse_shape_look(text, tag, look, &error)) {
+            relit_shapes = std::move(look);
+            return true;
+        }
+        std::cout << "RELIT: " << from << " ignored, " << error
+                  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
+        return false;
+	};
+	bool patched = false;
+	if (is_system_path_defined("<PATCH>") && U7exists(PATCH_HD_LIGHTS)) {
+		try {
+			IFileDataSource in(PATCH_HD_LIGHTS, true);
+			if (in.good()) {
+				std::string text;
+				in.read(text, in.getAvail());
+				patched = read(text, "<PATCH>/hd_lights.txt");
+			}
+		} catch (const std::exception& err) {
+			std::cout << "RELIT: could not read <PATCH>/hd_lights.txt: " << err.what()
+					  << std::endl;    // NOLINT(performance-avoid-endl): a flushed log line
+		}
+	}
+	if (!patched && game) {
+		const str_int_pair& resource = game->get_resource("files/hd_lights");
+		if (resource.str && *resource.str) {
+			IExultDataSource in(resource.str, resource.num);
+			if (in.good()) {
+				std::string text;
+				in.read(text, in.getAvail());
+				read(text, "bundled hd_lights.txt");
+			}
+		}
+	}
+}
+
+/*
+ *  The roof map for the GPU from the environment's shelter, for rain and snow kept off sheltered ground and for the
+ *  dimming of rooms.  Only with config/video/roof_map/weather on.  The map lies roof_map_w x roof_map_h tiles round the
+ *  view; it is made again only when the view nears its edge or the shelter grid was rebuilt, and each time gets a new
+ *  serial for the upload.  False: none (an open sky).
+ */
+bool Shaded_light::relit_build_roof_map(int tiles_x, int tiles_y) {
+	using namespace Gpu_world_core;
+	Environment& env = Environment::get();
+	if (!Environment::weather_wanted() || !env.active()) {
+		relit_roof.clear();
+		return false;
+	}
+	env.columns(params.scroll_tx, params.scroll_ty);    // Brings the shelter up to date (once per grid generation).
+	const long long builds = env.get_roof_builds();
+	const int       margin = 6;
+	const bool near_edge
+			= relit_roof.empty() || params.scroll_tx - relit_roof_tx < margin || params.scroll_ty - relit_roof_ty < margin
+			  || params.scroll_tx + tiles_x > relit_roof_tx + roof_map_w - margin
+			  || params.scroll_ty + tiles_y > relit_roof_ty + roof_map_h - margin;
+	if (!near_edge && builds == relit_roof_builds) {
+		return true;
+	}
+	relit_roof_builds = builds;
+	if (near_edge) {
+		relit_roof_tx = params.scroll_tx - (roof_map_w - tiles_x) / 2;
+		relit_roof_ty = params.scroll_ty - (roof_map_h - tiles_y) / 2;
+	}
+	relit_shelter.resize(size_t(roof_map_w) * roof_map_h);
+	for (int j = 0; j < roof_map_h; j++) {
+		for (int i = 0; i < roof_map_w; i++) {
+			relit_shelter[size_t(j) * roof_map_w + size_t(i)] = env.sheltered(relit_roof_tx + i, relit_roof_ty + j) ? 255 : 0;
+		}
+	}
+	relit_roof.resize(2 * roof_map_size);
+	// A sheltered tile (a roof or ceiling over its column, not the fade round it) has a roof 12 lifts up.
+	Make_roof_map(relit_shelter.data(), roof_map_w, roof_map_h, 255, 12, relit_roof.data());
+	relit_roof_serial++;
+	return true;
 }
 
 /*
@@ -7719,6 +7820,36 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	relit_load_look();
 	in.frame.look = relit_look;
 	relit_fill_moons(in.frame);
+	// Britannia Relit's sun follows the hour; it shines wherever the Shaded path's sun is wanted (outdoors).
+	{
+		Game_window*      gwin  = Game_window::get_instance();
+		const Game_clock* clock = gwin->get_clock();
+		if (clock) {
+			in.frame.hour = static_cast<float>(clock->get_hour()) + static_cast<float>(clock->get_minute()) / 60.0f;
+		}
+		in.frame.sun_outdoors = sun_wanted() && gwin->get_main_actor() && !gwin->is_in_exult_menu() && !gwin->is_in_dungeon();
+	}
+	in.frame.has_glow = relit_any_glow;
+	// Where the screen's top-left corner is in the world, in the shaders' units (8 to a tile), for patterns fixed to it.
+	{
+		const float k      = params.pixels_per_tile > 0 ? 8.0f / static_cast<float>(params.pixels_per_tile) : 1.0f;
+		in.frame.world_x   = (static_cast<float>(params.scroll_tx) * static_cast<float>(params.pixels_per_tile)
+							  + static_cast<float>(params.scroll_px)) * k;
+		in.frame.world_y   = (static_cast<float>(params.scroll_ty) * static_cast<float>(params.pixels_per_tile)
+							  + static_cast<float>(params.scroll_py)) * k;
+	}
+	{
+		const int ppt     = std::max<int>(static_cast<int>(params.pixels_per_tile), 1);
+		const int tiles_x = ov_w / ppt + 2, tiles_y = ov_h / ppt + 2;
+		if (relit_build_roof_map(tiles_x, tiles_y)) {
+			in.roof_map              = relit_roof.data();
+			in.roof_serial           = relit_roof_serial;
+			in.frame.has_roof_map    = true;
+			in.frame.roof_tx         = relit_roof_tx;
+			in.frame.roof_ty         = relit_roof_ty;
+			in.frame.inside          = Game_window::get_instance()->is_main_actor_inside();
+		}
+	}
 	in.frame.lift_ratio = params.pixels_per_tile > 0
 								  ? static_cast<float>(params.pixels_per_lift) / static_cast<float>(params.pixels_per_tile)
 								  : 0.5f;

@@ -52,21 +52,33 @@ namespace Gpu_world_core {
 		Rec_mask    = 7
 	};
 
-	// Material codes of the surface plane's A channel (the low 4 bits; frame.glsl MAT_*).
+	// Material codes of the surface plane's A channel (the low 4 bits; frame.glsl MAT_*, imagewin/gbuffer.h Gbuf::Material).
 	enum Material : uint8_t {
 		Solid            = 0,
 		Organic          = 1,
 		Roof             = 2,
 		Person           = 3,
 		Water            = 4,
+		Swamp            = 5,
 		Forest           = 6,
 		Grass            = 7,
 		Sand             = 8,
+		Void             = 9,
+		Polished         = 10,
+		Cave             = 11,
+		Track            = 12,
+		Stone            = 13,
 		Material_default = 0xff    // Not classified: the recorder's face decides.
 	};
-
-	// Bit 16 of the material byte: a thin thing held up off the ground (frame.glsl raised_of).
-	constexpr uint8_t material_raised = 16;
+	// The flag bits above the 4 bits of material in the same byte (gbuffer.h Gbuf::Raised, Coastal, Laden, Dusted).
+	// Raised: a thin thing held up off the ground (frame.glsl raised_of).  Coastal: an authored coast.  Laden: snow lies
+	// thick on it (pines).  Dusted: snow only dusts it (small things, stony ground).
+	constexpr uint8_t material_mask    = 15;
+	constexpr uint8_t material_raised  = 0x10;
+	constexpr uint8_t material_coastal = 0x20;
+	constexpr uint8_t material_laden   = 0x40;
+	constexpr uint8_t material_dusted  = 0x80;
+	constexpr uint8_t material_flags   = material_coastal | material_laden | material_dusted;    // Those from data.
 	// The Relit code of an environment.txt material class (Material_default for unknown), the one table that says so.
 	uint8_t       Relit_material(Environment_core::Material cls);
 	constexpr int max_lights      = 64;
@@ -76,14 +88,20 @@ namespace Gpu_world_core {
 	// What the recorder's face does not say about a pixel: where its object starts above the ground (the shadow ray
 	// enters a south or east face only above it; same unit as the recorder's height, 1/16 lift), its material code
 	// (Material_default: from the face) and whether a top is held up off the ground (a roof slab raised on walls).
+	// flags: material_coastal, material_laden, material_dusted from the data (others are ignored).  glow and glow_kind are
+	// the normal plane's last two bytes (imagewin/gbuffer.h: glow 32 = 1; kind 0 the pixel's own bright colours, 1-12 the
+	// kinds there, 16-255 a magic aura of hue (kind - 16) / 239).
 	struct Pixel_info {
-		uint16_t entry    = 0;
-		uint8_t  material = Material_default;
-		bool     raised   = false;
+		uint16_t entry     = 0;
+		uint8_t  material  = Material_default;
+		bool     raised    = false;
+		uint8_t  flags     = 0;
+		uint8_t  glow      = 0;
+		uint8_t  glow_kind = 0;
 	};
 
 	// One pixel's recorder values as the surface plane (Z front, Z entry, flags, material, each a byte) and the
-	// normal plane (x, y, 0, 0).  Our height map is 1/16 lift and a lift is 4 pixels, so z in world units = height / 4.
+	// normal plane (x, y, glow, glow kind).  Our height map is 1/16 lift and a lift is 4 pixels, so z in world units = height / 4.
 	// info may be null (entry 0, material from the face).  Ground pixels always enter at 0.
 	void Make_pixel(
 			uint8_t facing, uint16_t height, uint8_t nx, uint8_t ny, uint8_t* surface, uint8_t* normals,
@@ -92,6 +110,58 @@ namespace Gpu_world_core {
 	void Make_row(
 			int count, const uint8_t* facing, const uint16_t* height, const uint8_t* normal_xy, uint8_t* surface, uint8_t* normals,
 			const Pixel_info* info = nullptr);
+	// ---- hd_lights.txt: what the surface of a shape is and whether it glows (Britannia Relit's data/hd_lights.txt rows).
+	// One row a line, '#' comments, "[bg]" and "[si]" start the rows for that game (rows before any are for both).  Rows
+	// read (their syntax):
+	//   material <shape>[:<frame>] solid|rounded|stone|roof|water|swamp|forest|grass|sand|track|void|polished|cave
+	//   light <shape> <frame>|* <brightness>|- <#rrggbb> <flicker> <height>   (only the brightness: the glow it gives)
+	//   magic <shape> <#rrggbb>|own <strength 1-3> [aura|portal|energy|poison|sleep|rift]
+	//   gold <shape>...  solid_shade <shape> <frames>|*  dragon <shape>...  drake <shape>...
+	//   dusted <shape>...  laden <shape>...  surf <shape>...
+	//   rounded <word>...  stony <word>...  roof <word>...   (name words, kept for the shape-volume code)
+	//   glow <shape>[:<frame>] <strength> <kind>   (this tier's own: a glow byte and kind for any shape)
+	// Every other row kind of that file (sprite, window, hide, joined, river, ...) is read past without a check.  A row of
+	// a kind above with bad numbers ignores the whole file (Parse returns false, the table stays empty).
+	struct Shape_row {
+		int     material  = -1;       // A Material code, or -1: not given.
+		uint8_t flags     = 0;        // material_coastal, material_laden, material_dusted.
+		int     light     = -1;       // The brightness a light row gives (0 turns the glow off), or -1: the game's own.
+		int     glow      = -1;       // The least glow byte (a magic row, a glow row, a dragon), or -1.
+		int     kind      = -1;       // The glow kind, or -1.
+		int     weak_kind = -1;       // A kind used only where nothing else glows (gold 11, solid_shade 12).
+	};
+	class Shape_look {
+	public:
+		bool empty() const {
+			return rows_.empty();
+		}
+		// The row for a shape and frame: the shape's "any frame" row, then the frame's own on top of it.
+		Shape_row Find(int shape, int frame) const;
+		// Merges a row into the entry for (shape, frame); frame -1 is any frame.
+		void Add(int shape, int frame, const Shape_row& row);
+		std::vector<std::string> rounded, stony, roof;
+		size_t size() const {
+			return rows_.size();
+		}
+	private:
+		struct Keyed {
+			int64_t   key;
+			Shape_row row;
+		};
+		std::vector<Keyed> rows_;    // Sorted by key.
+		static int64_t     Key(int shape, int frame) {
+			return int64_t(shape) * 4096 + (frame < 0 ? 4095 : frame % 4095);
+		}
+	};
+	// Reads the text for game ("bg", "si" or "" for only the rows before a section) into look (cleared first).  False,
+	// look empty and "hd_lights.txt: line N: why" in *error (may be null) on a bad row.
+	bool Parse_shape_look(const std::string& text, const std::string& game, Shape_look& look, std::string* error);
+	// The glow byte of a light of the game's brightness b (candle 1, torch 5, lamp 7): Britannia Relit's min(24 + 3b, 40).
+	uint8_t Light_glow(int brightness);
+	// A shape's Pixel_info from its row and the brightness of its game light (0 for none): material (Material_default when
+	// no row gives one, so the caller falls back), flags, glow and glow kind as the rows say.  Existing fields are kept.
+	void Apply_shape_row(const Shape_row& row, int object_light, Pixel_info& info);
+
 	// The test of frame.glsl's solid_in: is the world point at height z inside the solid the surface texel
 	// (4 bytes, Make_pixel's) describes?  The CPU twin of the shader's rule, so the overhang can be tested.
 	bool          Solid_in(const uint8_t* surface, float z);
@@ -120,7 +190,8 @@ namespace Gpu_world_core {
 	// Rows "KEY V V V [V]", '#' comments, later rows win; a bad line ignores the whole file (Parse returns false, the
 	// defaults stay).  Keys: sky, sky_night, bounce, bounce_night (rgb), sun (rgb), sun_low (rgb: the sun's colour at
 	// dawn and dusk), sun_gain (one value), grade_dark (rgb, saturation), grade_light (rgb, contrast), fog (rgb),
-	// moon_gain (one value: how bright a moon's light is against its light in the CPU path).
+	// moon_gain (one value: how bright a moon's light is against its light in the CPU path), tilt_shift, vignette, bloom
+	// and ao (one value each, 0 off), lamp_falloff and sun_model (the word relit or ours).
 	struct Look {
 		float sky[3]          = {0.20f, 0.235f, 0.31f};
 		float sky_night[3]    = {0.16f, 0.175f, 0.26f};
@@ -136,8 +207,15 @@ namespace Gpu_world_core {
 		float grade_light_night[4] = {1.00f, 0.98f, 0.96f, 1.04f};
 		float fog[3]               = {0.62f, 0.66f, 0.72f};
 		float moon_gain            = 1.0f;
-		float tilt_shift           = 2.5f;    // Blur towards the top and bottom (pixels at 768 high); 0 off.
+		float tilt_shift           = 0.0f;    // Blur towards the top and bottom (pixels at 768 high); 0 off (the default).
 		float vignette             = 0.3f;    // Darkening towards the corners; 0 off.
+		float bloom                = 1.6f;    // The halo round glowing things (Britannia Relit's level 2); 0 off.
+		float ao                   = 1.2f;    // Ambient occlusion strength (level 2); 0 off.
+		// Britannia Relit's lamp falloff (the soft lights at the radius the file gives) and sun (its path across the sky by
+		// the hour, its colour and the warm grade at dawn and dusk): on by default.  "ours" gives the Shaded path's
+		// curve fit and the sun vector of the Shaded path.
+		bool lamp_relit = true;
+		bool sun_relit  = true;
 	};
 
 	// Reads the file's text into look (starting from the defaults).  False, look back at the defaults and
@@ -170,6 +248,24 @@ namespace Gpu_world_core {
 		int     lut_size        = 1;
 		Moon_in moon[2];    // Brighter (traced), dimmer; only at night.
 		Look    look;
+		// The game's hour (0 up to 24, with the minutes): Britannia Relit's sun path follows it (Look::sun_relit).  Below 0:
+		// not known, the Shaded path's sun vector is used.  The day's length, sunrise and the sun's highest elevation
+		// (degrees) are Britannia Relit's U7 values until the seasons feed theirs.
+		float hour         = -1.0f;
+		bool  sun_outdoors = true;    // The sun may shine (outdoors, not in a dungeon): with the hour it replaces sun_active.
+		// World pixel (8 to a tile) of the screen's top-left corner: patterns fixed to the world (ao.frag's 4x4 turn).
+		float world_x = 0.0f, world_y = 0.0f;
+		float sunrise    = 5.0f;
+		float day_length = 16.0f;
+		float sun_peak   = 62.0f;
+		// Glow in the frame (a pixel's glow byte above 0): without it the halo passes are skipped and bloom is 0.
+		bool has_glow = false;
+		// The roof map (Make_roof_map): world tile of its [0, 0] corner, whether the Avatar is inside (roofs hidden) and the
+		// Avatar's lift over the land; has_roof_map false: none (the shaders see an open sky).
+		bool has_roof_map = false;
+		int  roof_tx = 0, roof_ty = 0;
+		bool inside       = false;
+		int  avatar_floor = 0;
 	};
 
 	// The uniform blocks of frame.glsl (vec4 counts from gpuworld_layout.h).
@@ -183,9 +279,23 @@ namespace Gpu_world_core {
 	};
 
 	void Fill_frame(const Frame_params& p, Frame_blocks& b);
-	// Packs the lights (position + height shift, radius, colour x intensity) into the lights block.
-	void Fill_lights(const std::vector<Light>& lights, Frame_blocks& b);
-	// Sets the first light the occlusion pass traces.
-	void Set_pass(Frame_blocks& b, float first_light);
+	// Packs the lights (position + height shift, radius, colour x intensity) into the lights block.  relit_falloff false
+	// (the default): a soft light gets the wider radius and lower gain that fit the Shaded path's curve; true: the radius
+	// and intensity are packed as they are, so the shader's own (Britannia Relit's) falloff shows.
+	void Fill_lights(const std::vector<Light>& lights, Frame_blocks& b, bool relit_falloff = false);
+
+	// ---- The roof map (Britannia Relit's Light_frame::roof_map, imagewin/lightrender.h).
+	constexpr int roof_map_w     = 192;    // Tiles across and down.  The texture is twice as tall: the lie of the land under.
+	constexpr int roof_map_h     = 160;
+	constexpr int roof_map_bytes = 4;    // Per tile: lowest roof over the ground, over the Avatar's floor (lifts, 255 none), then
+										 // the lowest bottom and highest top of solid things (blue, alpha; 0 none).
+	constexpr size_t roof_map_size = size_t(roof_map_bytes) * roof_map_w * roof_map_h;    // One half (the roof half).
+	// The roof map as the texture's bytes (2 * roof_map_size: the roofs, then the land, all level): shelter holds
+	// shelter_w x shelter_h bytes, one a tile, row by row, for the world tiles from (0, 0) of the map; a tile at or above
+	// min_shelter has a roof roof_lift lifts up, over the ground and the floor.  A null shelter is an open sky.
+	void Make_roof_map(const uint8_t* shelter, int shelter_w, int shelter_h, int min_shelter, int roof_lift, uint8_t* out);
+	// Sets the first light the occlusion pass traces, and the step of a blur pass (one source texel along its direction, in
+	// texture coordinates; bloom.frag).
+	void Set_pass(Frame_blocks& b, float first_light, float step_x = 0.0f, float step_y = 0.0f);
 }    // namespace Gpu_world_core
 #endif

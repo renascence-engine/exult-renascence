@@ -50,6 +50,10 @@ struct Gpu_world_input {
 	// texture when its serial or size changes, so a changed look costs one upload and no recorder work.
 	const Lut_core::Table* lut          = nullptr;
 	int                    lut_strength = 0;
+	// The roof map (Gpu_world_core::Make_roof_map: 2 * roof_map_size bytes), or null for an open sky.  Uploaded when
+	// its serial changes; the frame's has_roof_map and roof_tx, roof_ty say where it lies.
+	const uint8_t* roof_map    = nullptr;
+	uint64_t       roof_serial = 0;
 };
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 class Gpu_world {
@@ -109,6 +113,7 @@ private:
 	struct Resources;
 	bool                         resize(int w, int h);
 	bool                         upload_lut(SDL_GPUCopyPass* cp, const Lut_core::Table& lut);
+	bool                         upload_roof(SDL_GPUCopyPass* cp, const uint8_t* roof_map);
 	void                         release_resources();
 	void                         build_pipelines();    // The worker thread.
 	void                         fail(const std::string& why);

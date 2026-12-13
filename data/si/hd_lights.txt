@@ -1,0 +1,7 @@
+# Hd lights for Serpent Isle (docs/relit_tier.md).  Read only by the Relit render tier (config/video/relit/enabled);
+# a mod replaces the whole file with <PATCH>/hd_lights.txt.  The row syntax is Britannia Relit's data/hd_lights.txt
+# (Copyright (C) 2026 Britannia Relit, GPL-2.0-or-later, https://github.com/britannia-relit/britannia-relit, commit
+# f2fdb21680d1b3383d1d5e1d78c749745df64479); see data/bg/hd_lights.txt for the row kinds the tier reads.  Serpent Isle has
+# no rows of theirs: this file is this project's own data and starts empty (the material of a shape then comes from
+# environment.txt, then the recorder's face; the glow of a light from its light_data brightness in shape_info.txt).
+[si]

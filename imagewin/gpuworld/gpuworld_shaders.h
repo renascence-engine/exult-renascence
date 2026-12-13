@@ -24,11 +24,14 @@ namespace Gpu_world_shaders {
 		blur,
 		lighting,
 		post,
+		ao,
+		glow,
+		bloom,
 		program_count
 	};
 
 	// Sampler counts of each fragment shader (the bindings the GLSL declares).
-	constexpr Uint32 sampler_counts[program_count] = {5, 4, 16, 6};
+	constexpr Uint32 sampler_counts[program_count] = {5, 4, 16, 6, 5, 7, 2};
 	constexpr Uint32 uniform_buffers               = 4;
 
 	struct Set {
@@ -55,18 +58,33 @@ namespace Gpu_world_shaders {
 			s.fragment[blur]      = view(SPIRV::blur, s.format, "main");
 			s.fragment[lighting]  = view(SPIRV::lighting, s.format, "main");
 			s.fragment[post]      = view(SPIRV::post, s.format, "main");
+			s.fragment[ao]       = view(SPIRV::ao, s.format, "main");
+			s.fragment[glow]       = view(SPIRV::glow, s.format, "main");
+			s.fragment[bloom]       = view(SPIRV::bloom, s.format, "main");
 		} else if ((supported & SDL_GPU_SHADERFORMAT_DXIL) && DXIL::present) {
 			s.format              = SDL_GPU_SHADERFORMAT_DXIL;
 			s.fragment[occlusion] = view(DXIL::occlusion, s.format, "main");
 			s.fragment[blur]      = view(DXIL::blur, s.format, "main");
 			s.fragment[lighting]  = view(DXIL::lighting, s.format, "main");
 			s.fragment[post]      = view(DXIL::post, s.format, "main");
+			if (DXIL::look_shaders) {
+				s.fragment[ao] = view(DXIL::ao, s.format, "main");
+			}
+			if (DXIL::look_shaders) {
+				s.fragment[glow] = view(DXIL::glow, s.format, "main");
+			}
+			if (DXIL::look_shaders) {
+				s.fragment[bloom] = view(DXIL::bloom, s.format, "main");
+			}
 		} else if (supported & SDL_GPU_SHADERFORMAT_MSL) {
 			s.format              = SDL_GPU_SHADERFORMAT_MSL;
 			s.fragment[occlusion] = view(METAL::occlusion, s.format, "main0");
 			s.fragment[blur]      = view(METAL::blur, s.format, "main0");
 			s.fragment[lighting]  = view(METAL::lighting, s.format, "main0");
 			s.fragment[post]      = view(METAL::post, s.format, "main0");
+			s.fragment[ao]       = view(METAL::ao, s.format, "main0");
+			s.fragment[glow]       = view(METAL::glow, s.format, "main0");
+			s.fragment[bloom]       = view(METAL::bloom, s.format, "main0");
 		}
 		if (s) {
 			s.vertex = ScaleFX::Shaders::code_for_formats(s.format, ScaleFX::Shaders::passvertex);

@@ -21,6 +21,8 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <algorithm>
 #include <exception>
 #include <string>
 
@@ -196,6 +198,198 @@ namespace {
 		Check(b.at(Layout_Frame::pass)[0] == 6, "pass first light");
 	}
 
+	void Look_planes() {
+		uint8_t s[4], n[4];
+		// All 14 materials and the flag bits are written as given.
+		for (int m = 0; m < 14; m++) {
+			Pixel_info info;
+			info.material = static_cast<uint8_t>(m);
+			Make_pixel(Rec_south, 8, 128, 128, s, n, &info);
+			Check(s[3] == m, "material code written");
+		}
+		Pixel_info flagged;
+		flagged.material = Stone;
+		flagged.flags    = material_dusted | material_laden | material_coastal | material_raised;    // Raised is not data's.
+		Make_pixel(Rec_top, 8, 128, 128, s, n, &flagged);
+		Check(s[3] == (Stone | material_dusted | material_laden | material_coastal), "dusted, laden and coastal bits");
+		flagged.raised = true;
+		Make_pixel(Rec_top, 8, 128, 128, s, n, &flagged);
+		Check((s[3] & material_raised) != 0 && (s[3] & material_mask) == Stone, "raised bit from the recorder");
+		// The glow in the normal plane, and zero without a row.
+		Pixel_info lamp;
+		lamp.glow = 32, lamp.glow_kind = 16 + 120;
+		Make_pixel(Rec_south, 8, 5, 6, s, n, &lamp);
+		Check(n[0] == 5 && n[1] == 6 && n[2] == 32 && n[3] == 136, "glow and kind in the normal plane");
+		Make_pixel(Rec_south, 8, 5, 6, s, n);
+		Check(n[2] == 0 && n[3] == 0, "no row: no glow");
+		// An object with no row is byte for byte what it was (the recorder's face decides the material).
+		Pixel_info plain;
+		uint8_t    s2[4], n2[4];
+		Make_pixel(Rec_rounded, 8, 5, 6, s, n, &plain);
+		Make_pixel(Rec_rounded, 8, 5, 6, s2, n2);
+		Check(std::equal(s, s + 4, s2) && std::equal(n, n + 4, n2), "no row: the same bytes as no info");
+	}
+	void Hd_lights() {
+		Shape_look  look;
+		std::string error;
+		const char* good = "# header\n[bg]\nmaterial 181 forest\nmaterial 7:3 water  # one frame\nlight 338 * 4 #ffb868 0.5 0.9\n"
+						   "light 526 * - #ffc474 0.0 0.85\nlight 825 0 0 #ff8030 0.0 1.0\nmagic 547 #6fb4ff 2\nmagic 707 own 3 portal\n"
+						   "gold 100 101\nsolid_shade 200 1,2\ndragon 300\ndusted 314 323\nladen 306\nsurf 400\nrounded tree bush\n"
+						   "stony rock\nroof roof\nsprite 2 0\nwindow 5 *\nriver 1 2 3 4 5\nsway 526\n[si]\nmaterial 181 sand\n";
+		Check(Parse_shape_look(good, "bg", look, &error), ("a good hd_lights.txt parses: " + error).c_str());
+		Check(look.Find(181, 0).material == Forest, "bg section: material forest");
+		Check(look.Find(7, 3).material == Water && look.Find(7, 2).material == -1, "material for one frame only");
+		Check(look.Find(338, 4).light == 4, "light brightness");
+		Check(look.Find(526, 0).light == -1, "light brightness - : the game's own");
+		Check(look.Find(825, 0).light == 0 && look.Find(825, 1).light == -1, "light 0 turns a frame's glow off");
+		Check(look.Find(547, 0).kind == 16 + 163 || look.Find(547, 0).kind > 16, "magic aura by hue");
+		Check(look.Find(547, 0).glow == 30, "magic strength 2: glow 30");
+		Check(look.Find(707, 0).kind == 3 && look.Find(707, 0).glow == 40, "magic portal strength 3");
+		Check(look.Find(100, 0).weak_kind == 11 && look.Find(101, 7).weak_kind == 11, "gold");
+		Check(look.Find(200, 1).weak_kind == 12 && look.Find(200, 2).weak_kind == 12 && look.Find(200, 0).weak_kind == -1, "solid_shade frames");
+		Check(look.Find(300, 0).kind == 9 && look.Find(300, 0).glow == 32, "dragon");
+		Check((look.Find(314, 0).flags & material_dusted) != 0 && (look.Find(323, 5).flags & material_dusted) != 0, "dusted");
+		Check((look.Find(306, 0).flags & material_laden) != 0 && (look.Find(400, 0).flags & material_coastal) != 0, "laden, surf");
+		Check(look.rounded.size() == 2 && look.stony.size() == 1 && look.roof.size() == 1, "name words kept");
+		Check(look.Find(2, 0).material == -1 && look.Find(5, 0).material == -1, "other row kinds read past");
+		// The other game's section is not read; the first game's rows stay.
+		Shape_look si;
+		Check(Parse_shape_look(good, "si", si, &error) && si.Find(181, 0).material == Sand && si.Find(338, 4).light == -1,
+			  "si section only");
+		// Rows before any section are for every game, and later rows win.
+		Shape_look both;
+		Check(Parse_shape_look("material 5 sand\nmaterial 5 grass\nglow 9:2 20 1\n", "", both, &error)
+					  && both.Find(5, 0).material == Grass && both.Find(9, 2).glow == 20 && both.Find(9, 2).kind == 1
+					  && both.Find(9, 3).glow == -1,
+			  "unsectioned rows, later rows win");
+		// A frame row keeps what the shape's any-frame row says and adds its own.
+		Shape_look merged;
+		Check(Parse_shape_look("dusted 7\nmaterial 7:1 stone\n", "", merged, &error), "merge file");
+		Check((merged.Find(7, 1).flags & material_dusted) != 0 && merged.Find(7, 1).material == Stone, "frame row on top of the shape's");
+		// A bad row ignores the file and says which line.
+		Shape_look bad;
+		Check(!Parse_shape_look("material 1 solid\nmaterial x solid\n", "", bad, &error) && bad.empty()
+					  && error.find("line 2") != std::string::npos,
+			  "a bad row: file ignored, line named");
+		for (const char* junk : {"material 1\n", "material 1 lava\n", "light 1 * 5\n", "magic 1 #12 2\n", "magic 1 own 9\n",
+								 "magic 1 own 2 spooky\n", "glow 1 300 0\n", "gold x\n", "solid_shade 1 a,b\n"}) {
+			Shape_look j;
+			Check(!Parse_shape_look(junk, "", j, nullptr), "junk row rejected");
+		}
+		Check(Parse_shape_look("", "bg", look, nullptr) && look.empty(), "empty text: empty table");
+		// Britannia Relit's glow of a light: min(24 + 3 b, 40).
+		Check(Light_glow(0) == 0 && Light_glow(1) == 27 && Light_glow(5) == 39 && Light_glow(7) == 40, "light glow");
+		// Resolving a row into a pixel's info.
+		Pixel_info info;
+		Shape_row  row;
+		Apply_shape_row(row, 0, info);
+		Check(info.material == Material_default && info.glow == 0 && info.glow_kind == 0, "no row, no light: nothing");
+		Apply_shape_row(row, 5, info);
+		Check(info.glow == 39 && info.glow_kind == 0, "a game light glows from its brightness");
+		row.light = 0;
+		Apply_shape_row(row, 5, info);
+		Check(info.glow == 0, "a row's brightness 0 turns the glow off");
+		Pixel_info gold;
+		Shape_row  g;
+		g.weak_kind = 11;
+		Apply_shape_row(g, 0, gold);
+		Check(gold.glow == 0 && gold.glow_kind == 11, "gold with no light: kind 11 only");
+		Pixel_info gold_lamp;
+		Apply_shape_row(g, 5, gold_lamp);
+		Check(gold_lamp.glow == 39 && gold_lamp.glow_kind == 0, "gold that is a light: its light's glow, kind 0");
+		// The bundled Black Gate rows (Britannia Relit's data) read without error, when the test runs next to them.
+		for (const char* path : {"data/bg/hd_lights.txt", "../../data/bg/hd_lights.txt"}) {
+			if (FILE* f = std::fopen(path, "rb")) {
+				std::string text;
+				char        buf[4096];
+				size_t      got;
+				while ((got = std::fread(buf, 1, sizeof buf, f)) > 0) {
+					text.append(buf, got);
+				}
+				std::fclose(f);
+				Shape_look bg;
+				Check(Parse_shape_look(text, "bg", bg, &error), "the bundled bg hd_lights.txt parses");
+				Check(bg.size() > 150 && bg.Find(181, 0).material == Forest, "the bundled bg file has its material and glow rows");
+				break;
+			}
+		}
+	}
+	void Roof_map() {
+		std::vector<uint8_t> out(2 * roof_map_size, 7);
+		Make_roof_map(nullptr, 0, 0, 128, 10, out.data());
+		Check(out[0] == 255 && out[1] == 255 && out[2] == 0 && out[3] == 0, "open sky: no roof, nothing solid");
+		Check(out[roof_map_size] == 0 && out[2 * roof_map_size - 1] == 0, "the land under it is level");
+		const uint8_t shelter[6] = {0, 255, 130, 127, 255, 0};    // 3 x 2 tiles.
+		Make_roof_map(shelter, 3, 2, 128, 10, out.data());
+		auto tile = [&](int x, int y) {
+			return &out[(size_t(y) * roof_map_w + size_t(x)) * roof_map_bytes];
+		};
+		Check(tile(0, 0)[0] == 255 && tile(1, 0)[0] == 10 && tile(1, 0)[1] == 10, "a sheltered tile has a roof 10 lifts up");
+		Check(tile(2, 0)[0] == 10 && tile(0, 1)[0] == 255 && tile(1, 1)[0] == 10 && tile(2, 1)[0] == 255, "threshold 128");
+		Check(tile(1, 0)[2] == 0 && tile(1, 0)[3] == 0, "no solid things");
+		Check(tile(3, 0)[0] == 255 && tile(0, 2)[0] == 255, "outside the shelter rectangle: open");
+		// Hidden roofs (the Avatar inside) do not change the bytes: the shader reads the room kind bits of the second byte.
+		Check((tile(1, 0)[1] >> 6) == 0, "room kind bits clear");
+	}
+	void Relit_defaults() {
+		// Falloff: the soft light as the Shaded path's fit, or untouched with Britannia Relit's.
+		Light l;
+		l.x = 1, l.y = 2, l.z = 3, l.radius = 40, l.intensity = 2, l.flags = light_soft;
+		Frame_blocks ours, relit;
+		Fill_lights({l}, ours);
+		Fill_lights({l}, relit, true);
+		Check(ours.lights[3] == 40 * soft_radius && ours.lights[4] == 2 * soft_gain, "ours: the CPU curve fit");
+		Check(relit.lights[3] == 40 && relit.lights[4] == 2, "relit: radius and intensity as they are");
+		// The look's words.
+		Look look;
+		std::string error;
+		Check(look.lamp_relit && look.sun_relit && look.tilt_shift == 0.0f && look.bloom > 0 && look.ao > 0, "defaults");
+		Check(Parse_look("lamp_falloff ours\nsun_model ours\nbloom 0.5\nao 0\n", look, &error) && !look.lamp_relit && !look.sun_relit
+					  && look.bloom == 0.5f && look.ao == 0.0f,
+			  "lamp_falloff, sun_model, bloom, ao");
+		Check(!Parse_look("sun_model bright\n", look, &error) && error.find("relit or ours") != std::string::npos, "bad model word");
+		// Bloom is in the frame only with glow in it; ao is the setting.
+		Frame_params p;
+		p.width = 960, p.height = 600, p.sun_active = true;
+		Frame_blocks b;
+		Fill_frame(p, b);
+		using namespace Layout_Frame;
+		Check(b.at(effects)[0] == 0.0f && b.at(fx2)[3] == p.look.ao, "no glow in the frame: bloom 0; ao as the look says");
+		p.has_glow = true;
+		Fill_frame(p, b);
+		Check(b.at(effects)[0] == p.look.bloom, "glow in the frame: bloom");
+		// The roof map's place.
+		p.roof_tx = 40, p.roof_ty = 50, p.inside = true, p.avatar_floor = 3;
+		Fill_frame(p, b);
+		Check(b.at(roofs)[0] == 40 && b.at(roofs)[1] == 50 && b.at(roofs)[2] == 1 && b.at(roofs)[3] == 3, "roofs block");
+		// Britannia Relit's sun by the hour: low and warm early, white and high at noon, gone at night.
+		Frame_params d;
+		d.width = 960, d.height = 600, d.sun_active = true;
+		Frame_blocks dawn, noon, night;
+		d.hour = 6.0f;
+		Fill_frame(d, dawn);
+		d.hour = 13.0f;
+		Fill_frame(d, noon);
+		d.hour = 1.0f;
+		Fill_frame(d, night);
+		Check(noon.frame[sun_dir * 4 + 2] > 0.85f && dawn.frame[sun_dir * 4 + 2] < noon.frame[sun_dir * 4 + 2], "sun path: higher at noon");
+		Check(noon.frame[sun_color * 4 + 2] / noon.frame[sun_color * 4] > dawn.frame[sun_color * 4 + 2] / dawn.frame[sun_color * 4],
+			  "sun path: warmer at dawn");
+		Check(night.frame[sun_color * 4] == 0 && night.frame[sun_color * 4 + 3] == 0, "sun path: no sun at night");
+		Check(noon.frame[sun_color * 4 + 3] > 0.9f, "sun path: shadows at noon");
+		// "ours" (or no hour) keeps the Shaded path's sun vector.
+		Frame_params o = d;
+		o.look.sun_relit = false;
+		o.sun[0] = 0.6f, o.sun[1] = 0.4f, o.sun[2] = 1.2f, o.lift_ratio = 0.5f, o.sun_k = 1, o.sun_fade = 1;
+		Frame_blocks ob;
+		Fill_frame(o, ob);
+		Frame_params n = o;
+		n.hour         = -1.0f;
+		n.look.sun_relit = true;
+		Frame_blocks nb;
+		Fill_frame(n, nb);
+		Check(ob.frame == nb.frame, "sun_model ours and no hour: the same blocks");
+	}
 	float Len(const float* v) {
 		return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 	}
@@ -211,7 +405,7 @@ namespace {
 		Check(std::fabs(Len(b.at(sun_dir)) - 1.0f) < 1e-4f, "sun direction is a unit vector");
 		const float shadow = b.at(sun_dir)[3];
 		Check(shadow >= 24 && shadow <= 600, "shadow length bounded");
-		Check(b.at(sun_color)[0] > 2.0f && b.at(day_info)[0] == 1, "day: sun colour on");
+		Check(b.at(sun_color)[0] > 2.0f && b.at(day_info)[1] > 2.0f, "day: sun colour on");
 		Check(b.at(bounce)[3] == 64, "light count clamped to 64");
 		// The glow flag casts no shadow.
 		{
@@ -232,7 +426,7 @@ namespace {
 		// Night: no sun colour, a darker sky.
 		p.sun_active = false;
 		Fill_frame(p, b);
-		Check(b.at(sun_color)[0] == 0 && b.at(sun_color)[3] == 0 && b.at(day_info)[0] == 0, "night: sun colour zero");
+		Check(b.at(sun_color)[0] == 0 && b.at(sun_color)[3] == 0 && b.at(day_info)[1] == 0, "night: sun colour zero");
 		Check(b.at(sky)[0] < Look().sky[0], "night sky darker than the day's");
 		// Sun below the horizon at dusk (k 0) is also off.
 		p.sun_active = true, p.sun_k = 0;
@@ -279,7 +473,7 @@ namespace {
 		Check(night.frame[sun_color * 4] == 0 && night.frame[sun_color * 4 + 1] == 0 && night.frame[sun_color * 4 + 2] == 0
 					  && night.frame[sun_color * 4 + 3] == 0,
 			  "night: sun colour zero");
-		Check(night.frame[day_info * 4] == 0 && night.frame[moon2_color * 4 + 3] == 0, "night: no day, no second moon");
+		Check(night.frame[day_info * 4 + 1] == 0 && night.frame[moon2_color * 4 + 3] == 0, "night: no sun light, no second moon");
 		// A moon up at night is the traced light; a dim moon too is the second.
 		p.moon[0].up = true, p.moon[0].k = 1.0f, p.moon[0].dir[0] = 0.0f, p.moon[0].dir[1] = 0.6f, p.moon[0].dir[2] = 0.8f;
 		p.moon[0].rgb[0] = 0.8f, p.moon[0].rgb[1] = 0.9f, p.moon[0].rgb[2] = 1.0f;
@@ -341,7 +535,7 @@ namespace {
 		p.sun_active = false, p.sun_k = 0, p.sun_fade = 0;
 		Fill_frame(p, lit);
 		Check(lit.frame[grade_light * 4 + 3] == 2.0f, "by night: the night grade");
-		Check(Look().tilt_shift == 2.5f && Look().vignette == 0.3f, "effects defaults as Relit's (level 2)");
+		Check(Look().tilt_shift == 0.0f && Look().vignette == 0.3f, "tilt-shift is off by default, the vignette Relit's (level 2)");
 	}
 }    // namespace
 
@@ -353,6 +547,10 @@ int main() {
 		Overhang();
 		Materials();
 		Look_file();
+		Look_planes();
+		Hd_lights();
+		Roof_map();
+		Relit_defaults();
 		Lights();
 		Frames();
 		Day();

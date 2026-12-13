@@ -24,6 +24,7 @@ Christian Ohm
 Britannia Relit (https://github.com/britannia-relit/britannia-relit)
 --------------------------------------------------------------------
 The lighting shaders in imagewin/gpuworld/shaders (occlusion, blur, lighting,
-post, frame.glsl, trace.glsl) and the pass sequence of the Relit light tier
-(imagewin/gpuworld, docs/relit_tier.md), copied from their commit
-f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later.
+post, ao, glow, bloom, frame.glsl, trace.glsl) and the pass sequence of the Relit
+light tier (imagewin/gpuworld, docs/relit_tier.md), and the Black Gate rows and
+row syntax of data/bg/hd_lights.txt (their data/hd_lights.txt), copied from their
+commit f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later.

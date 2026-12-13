@@ -4,6 +4,11 @@
 #include <cstdint>
 namespace Gpu_world_shaders { namespace DXIL {
 inline constexpr bool present = true;
+// False until CI (ci-relit-shaders) makes the ao, glow and bloom shaders: the placeholders below are never given to D3D12.
+inline constexpr bool look_shaders = false;
+inline constexpr unsigned char ao[1]={0};
+inline constexpr unsigned char glow[1]={0};
+inline constexpr unsigned char bloom[1]={0};
 inline constexpr unsigned char occlusion[]={
     68,88,66,67,119,232,148,167,13,74,75,114,86,207,191,201,78,67,26,40,1,0,0,0,
     164,7,1,0,7,0,0,0,60,0,0,0,76,0,0,0,168,0,0,0,228,0,0,0,

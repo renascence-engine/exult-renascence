@@ -36,11 +36,14 @@ struct Gpu_world::Resources {
 	using Tex                                       = SDL_GPUTexture*;
 	SDL_GPUSampler *                        sampler = nullptr, *lut_sampler = nullptr;    // Nearest; linear for the look.
 	SDL_GPUShader*                          vertex = nullptr;
-	std::array<SDL_GPUGraphicsPipeline*, 4> pipelines{};    // Gpu_world_shaders::Program order.
+	std::array<SDL_GPUGraphicsPipeline*, Gpu_world_shaders::program_count> pipelines{};    // Gpu_world_shaders::Program order.
 	Tex                                     index = nullptr, surface = nullptr, normal = nullptr, palette = nullptr;
 	Tex                                     fx = nullptr, glass = nullptr, zero = nullptr, zero_r8 = nullptr, lut = nullptr;
 	std::array<Tex, max_occ_passes>         occ{}, blur{};
 	Tex                                     lit = nullptr, final_tex = nullptr;
+	Tex                                     ao = nullptr, ao_blur = nullptr, glow = nullptr, roof = nullptr;
+	std::array<Tex, 4>                      bloom{};    // Half, half, quarter, quarter size.
+	uint64_t                                roof_serial = 0;    // The map in roof (0: none yet).
 	SDL_GPUTransferBuffer*                  upload       = nullptr;
 	Uint32                                  upload_size  = 0;
 	bool                                    planes_valid = false;    // Every row of the planes has been sent once.
@@ -160,11 +163,14 @@ void Gpu_world::build_pipelines() {
 		fail(std::string("vertex shader: ") + SDL_GetError());
 		return;
 	}
-	const SDL_GPUTextureFormat targets[program_count] = {rgba8, rgba8, rgba16f, rgba8};
+	const SDL_GPUTextureFormat targets[program_count] = {rgba8, rgba8, rgba16f, rgba8, rgba8, rgba16f, rgba16f};
 	for (int i = 0; i < program_count; i++) {
 		if (cancel_.load()) {
 			fail("cancelled");
 			return;
+		}
+		if (!r.shaders.fragment[i].bytes) {
+			continue;    // The look's shaders (ao, glow, bloom) are not in this format yet: the passes are skipped.
 		}
 		SDL_GPUShader* fs = ScaleFX::Shaders::create(
 				device_, r.shaders.fragment[i], SDL_GPU_SHADERSTAGE_FRAGMENT, sampler_counts[i], uniform_buffers);
@@ -216,9 +222,14 @@ void Gpu_world::release_resources() {
         t = nullptr;
 	};
 	for (SDL_GPUTexture** t :
-		 {&r.index, &r.surface, &r.normal, &r.palette, &r.fx, &r.glass, &r.zero, &r.zero_r8, &r.lut, &r.lit, &r.final_tex}) {
+		 {&r.index, &r.surface, &r.normal, &r.palette, &r.fx, &r.glass, &r.zero, &r.zero_r8, &r.lut, &r.lit, &r.final_tex, &r.ao,
+		  &r.ao_blur, &r.glow, &r.roof}) {
 		drop(*t);
 	}
+	for (auto& t : r.bloom) {
+		drop(t);
+	}
+	r.roof_serial = 0;
 	for (auto& t : r.occ) {
 		drop(t);
 	}
@@ -298,8 +309,18 @@ bool Gpu_world::resize(int w, int h) {
 	}
 	r.lit       = Make_texture(device_, rgba16f, w, h, true);
 	r.final_tex = Make_texture(device_, rgba8, w, h, true);
+	// Ambient occlusion, then the glow and its halo in floating point so bright light stays bright (half and quarter size).
+	r.ao                = Make_texture(device_, rgba8, w, h, true);
+	r.ao_blur           = Make_texture(device_, rgba8, w, h, true);
+	const int half_w    = (w + 1) / 2, half_h = (h + 1) / 2, quarter_w = (w + 3) / 4, quarter_h = (h + 3) / 4;
+	r.glow              = Make_texture(device_, rgba16f, half_w, half_h, true);
+	r.bloom[0]          = Make_texture(device_, rgba16f, half_w, half_h, true);
+	r.bloom[1]          = Make_texture(device_, rgba16f, half_w, half_h, true);
+	r.bloom[2]          = Make_texture(device_, rgba16f, quarter_w, quarter_h, true);
+	r.bloom[3]          = Make_texture(device_, rgba16f, quarter_w, quarter_h, true);
+	r.roof              = Make_texture(device_, rgba8, roof_map_w, 2 * roof_map_h, false);
 	bool ok     = r.index && r.surface && r.normal && r.palette && r.fx && r.glass && r.zero && r.zero_r8 && r.lut && r.lit
-			  && r.final_tex;
+			  && r.final_tex && r.ao && r.ao_blur && r.glow && r.bloom[0] && r.bloom[1] && r.bloom[2] && r.bloom[3] && r.roof;
 	for (int i = 0; i < max_occ_passes; i++) {
 		ok = ok && r.occ[size_t(i)] && r.blur[size_t(i)];
 	}
@@ -436,6 +457,39 @@ bool Gpu_world::upload_lut(SDL_GPUCopyPass* cp, const Lut_core::Table& lut) {
 	return true;
 }
 
+// Makes the roof map's texels (RGBA8, 192 wide, the roofs over the land) and records their upload in cp.
+bool Gpu_world::upload_roof(SDL_GPUCopyPass* cp, const uint8_t* roof_map) {
+	Resources&                      r         = *res_;
+	const size_t                    row_bytes = tight_rows_ ? size_t(roof_map_w) * 4 : Align(size_t(roof_map_w) * 4);
+	SDL_GPUTransferBufferCreateInfo ti{};
+	ti.usage                  = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+	ti.size                   = static_cast<Uint32>(row_bytes * size_t(2 * roof_map_h));
+	SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(device_, &ti);
+	auto*                  p  = tb ? static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device_, tb, false)) : nullptr;
+	if (!p) {
+		if (tb) {
+			SDL_ReleaseGPUTransferBuffer(device_, tb);
+		}
+		return false;
+	}
+	for (int y = 0; y < 2 * roof_map_h; y++) {
+		std::memcpy(p + size_t(y) * row_bytes, roof_map + size_t(y) * size_t(roof_map_w) * 4, size_t(roof_map_w) * 4);
+	}
+	SDL_UnmapGPUTransferBuffer(device_, tb);
+	SDL_GPUTextureTransferInfo src{};
+	src.transfer_buffer = tb;
+	src.pixels_per_row  = static_cast<Uint32>(row_bytes / 4);
+	src.rows_per_layer  = static_cast<Uint32>(2 * roof_map_h);
+	SDL_GPUTextureRegion dst{};
+	dst.texture = r.roof;
+	dst.w       = static_cast<Uint32>(roof_map_w);
+	dst.h       = static_cast<Uint32>(2 * roof_map_h);
+	dst.d       = 1;
+	SDL_UploadToGPUTexture(cp, &src, &dst, false);
+	SDL_ReleaseGPUTransferBuffer(device_, tb);    // Freed once the upload has run.
+	return true;
+}
+
 bool Gpu_world::render(const Input& in) {
 	if (!ready() || !in.index || !in.surface || !in.normals || in.width <= 0 || in.height <= 0) {
 		return false;
@@ -466,13 +520,24 @@ bool Gpu_world::render(const Input& in) {
 	fp.height                 = h;
 	fp.lut_mix                = lut_usable ? static_cast<float>(std::clamp(in.lut_strength, 0, 100)) / 100.0f : 0.0f;
 	fp.lut_size               = lut_usable ? lut->size : 1;
+	// A pass whose shader this device's format does not hold yet (DXIL until CI makes it) is skipped, and what reads its
+	// result is told: no halo, no occlusion.
+	const bool can_glow = r.pipelines[Gpu_world_shaders::glow] && r.pipelines[Gpu_world_shaders::bloom];
+	const bool can_ao   = r.pipelines[Gpu_world_shaders::ao] != nullptr;
+	fp.has_glow         = fp.has_glow && can_glow;
+	if (!can_ao) {
+		fp.look.ao = 0.0f;
+	}
+	const bool roof_upload = in.roof_map && in.roof_serial != r.roof_serial;
+	const bool roof_in     = in.roof_map != nullptr && fp.has_roof_map;
+	fp.has_roof_map        = roof_in;
 	std::vector<Light> lights = in.lights;
 	Select_lights(lights);
 	fp.light_count = static_cast<int>(lights.size());
 	Fill_frame(fp, blocks_);
-	Fill_lights(lights, blocks_);
+	Fill_lights(lights, blocks_, fp.look.lamp_relit);
 	const bool lut_upload = lut_usable && (lut->serial == 0 || lut->serial != r.lut_serial || lut->size != r.lut_size);
-	if (!first && r.drawn && rows == 0 && !in.palette && !lut_upload && blocks_.frame == r.last_frame
+	if (!first && r.drawn && rows == 0 && !in.palette && !lut_upload && !roof_upload && blocks_.frame == r.last_frame
 		&& blocks_.lights == r.last_lights && blocks_.scene == r.last_scene && blocks_.prints == r.last_prints) {
 		cached_++;
 		return true;
@@ -547,11 +612,20 @@ bool Gpu_world::render(const Input& in) {
 			return false;
 		}
 	}
+	if (roof_upload) {
+		if (!upload_roof(cp, in.roof_map)) {
+			SDL_EndGPUCopyPass(cp);
+			SDL_CancelGPUCommandBuffer(cb);
+			fail(std::string("roof map: ") + SDL_GetError());
+			return false;
+		}
+		r.roof_serial = in.roof_serial;
+	}
 	SDL_EndGPUCopyPass(cp);
 	r.planes_valid       = true;
 	const int occ_passes = Occlusion_passes(fp.light_count);
 	auto      draw = [&](Gpu_world_shaders::Program program, SDL_GPUTexture* target, std::initializer_list<SDL_GPUTexture*> inputs,
-                    float first_light, int linear_slot = -1) {
+                    float first_light, unsigned linear_slots = 0, float step_x = 0.0f, float step_y = 0.0f) {
         SDL_GPUColorTargetInfo ct{};
         ct.texture            = target;
         ct.load_op            = SDL_GPU_LOADOP_DONT_CARE;
@@ -564,11 +638,11 @@ bool Gpu_world::render(const Input& in) {
         SDL_GPUTextureSamplerBinding bind[16]{};
         size_t                       k = 0;
         for (SDL_GPUTexture* t : inputs) {
-            bind[k] = {t, static_cast<int>(k) == linear_slot ? r.lut_sampler : r.sampler};
+            bind[k] = {t, (linear_slots >> k & 1u) != 0 ? r.lut_sampler : r.sampler};
             k++;
         }
         SDL_BindGPUFragmentSamplers(rp, 0, bind, static_cast<Uint32>(k));
-        Set_pass(blocks_, first_light);
+        Set_pass(blocks_, first_light, step_x, step_y);
         SDL_PushGPUFragmentUniformData(cb, 0, blocks_.frame.data(), static_cast<Uint32>(blocks_.frame.size() * 4));
         SDL_PushGPUFragmentUniformData(cb, 1, blocks_.lights.data(), static_cast<Uint32>(blocks_.lights.size() * 4));
         SDL_PushGPUFragmentUniformData(cb, 2, blocks_.scene.data(), static_cast<Uint32>(blocks_.scene.size() * 4));
@@ -578,25 +652,49 @@ bool Gpu_world::render(const Input& in) {
         return true;
 	};
 	using namespace Gpu_world_shaders;
-	bool ok = true;
+	bool           ok   = true;
+	SDL_GPUTexture* roof = roof_in ? r.roof : r.zero;
 	// Occlusion and blur per light group; occlusion inputs: 0 placeholder, 1 surface, 2 normals, 3 ceiling, 4 roof.
 	for (int i = 0; i < occ_passes && ok; i++) {
-		ok = draw(occlusion, r.occ[size_t(i)], {r.zero, r.surface, r.normal, r.zero, r.zero}, static_cast<float>(First_light(i)))
+		ok = draw(occlusion, r.occ[size_t(i)], {r.zero, r.surface, r.normal, r.zero, roof}, static_cast<float>(First_light(i)))
 			 && draw(blur, r.blur[size_t(i)], {r.zero, r.occ[size_t(i)], r.surface, r.normal}, 0.0f);
 	}
 	SDL_GPUTexture* b[max_occ_passes];
 	for (int i = 0; i < max_occ_passes; i++) {
 		b[i] = i < occ_passes ? r.blur[size_t(i)] : r.zero;    // A pass not run is never read: the shader checks the light count.
 	}
+	// Ambient occlusion over a few tiles (and Felucca's shadow by night), blurred as the shadows are.  ao.frag: 0
+	// placeholder, 1 surface, 2 normals, 3 ceiling, 4 roof.
+	SDL_GPUTexture* ao_out = r.zero;
+	if (can_ao && ok && (fp.look.ao > 0.0f || blocks_.at(Layout_Frame::moon2_color)[3] > 0.0f)) {
+		ok     = draw(ao, r.ao, {r.zero, r.surface, r.normal, r.zero, roof}, 0.0f)
+			 && draw(blur, r.ao_blur, {r.zero, r.ao, r.surface, r.normal}, 0.0f);
+		ao_out = r.ao_blur;
+	}
+	// The glow (glow.frag: 0 placeholder, 1 index, 2 surface, 3 normals, 4 palette, 5 fx, 6 water mask) at half size, then
+	// its halo: blurred across and down at half size, then again at quarter size for a wider spread.
+	SDL_GPUTexture* halo_near = r.zero;
+	SDL_GPUTexture* halo_far  = r.zero;
+	if (ok && fp.has_glow && fp.look.bloom > 0.0f) {
+		const float hw = 1.0f / static_cast<float>((w + 1) / 2), hh = 1.0f / static_cast<float>((h + 1) / 2);
+		const float qh = 1.0f / static_cast<float>((h + 3) / 4);
+		ok             = draw(glow, r.glow, {r.zero, r.index, r.surface, r.normal, r.palette, r.fx, r.zero}, 0.0f)
+			 && draw(bloom, r.bloom[0], {r.zero, r.glow}, 0.0f, 2u, hw, 0.0f)
+			 && draw(bloom, r.bloom[1], {r.zero, r.bloom[0]}, 0.0f, 2u, 0.0f, hh)
+			 && draw(bloom, r.bloom[2], {r.zero, r.bloom[1]}, 0.0f, 2u, 2 * hw, 0.0f)
+			 && draw(bloom, r.bloom[3], {r.zero, r.bloom[2]}, 0.0f, 2u, 0.0f, qh);
+		halo_near = r.bloom[1];
+		halo_far  = r.bloom[3];
+	}
 	// Lighting: 0 placeholder, 1 index, 2 surface, 3 normals, 4 palette, 5-8 occlusion 0-3, 9 fx, 10 mask,
 	// 11 glass, 12 ceiling, 13 roof, 14 prints, 15 ao.
 	ok = ok
 		 && draw(lighting, r.lit,
-				 {r.zero, r.index, r.surface, r.normal, r.palette, b[0], b[1], b[2], b[3], r.fx, r.zero, r.glass, r.zero, r.zero,
-				  r.zero_r8, r.zero},
+				 {r.zero, r.index, r.surface, r.normal, r.palette, b[0], b[1], b[2], b[3], r.fx, r.zero, r.glass, r.zero, roof,
+				  r.zero_r8, ao_out},
 				 0.0f)
-		 // Post: 0 lit, 1-2 bloom, 3 surface, 4 lut, 5 roof.
-		 && draw(post, r.final_tex, {r.lit, r.zero, r.zero, r.surface, r.lut, r.zero}, 0.0f, 4);
+		 // Post: 0 lit, 1-2 bloom (half and quarter size, filtered), 3 surface, 4 lut, 5 roof.
+		 && draw(post, r.final_tex, {r.lit, halo_near, halo_far, r.surface, r.lut, roof}, 0.0f, 2u | 4u | 16u);
 	if (!ok) {
 		r.drawn = false;
 		SDL_CancelGPUCommandBuffer(cb);

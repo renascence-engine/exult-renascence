@@ -1586,6 +1586,17 @@ private:
 	Gpu_world_core::Look                    relit_look;
 	std::string                             relit_look_game;    // The game the look was read for (empty: not yet).
 	std::vector<Gpu_world_core::Pixel_info> relit_objects;
+	// hd_lights.txt (materials, glow): the bundled file of the game, or <PATCH>/hd_lights.txt in its place.
+	Gpu_world_core::Shape_look relit_shapes;
+	std::string                relit_shapes_game;           // The game it was read for (empty: not yet).
+	bool                       relit_any_glow = false;      // An object of the last conversion glows (the halo passes run).
+	// The roof map from the environment's shelter (only with config/video/roof_map/weather): rebuilt when the view nears
+	// its edge or the shelter grid is.
+	std::vector<uint8_t> relit_roof;
+	std::vector<uint8_t> relit_shelter;
+	uint64_t             relit_roof_serial = 0;
+	int                  relit_roof_tx = 0, relit_roof_ty = 0;
+	long long            relit_roof_builds = -1;
 
 public:
 	// True while the GPU lights the world.
@@ -1598,6 +1609,8 @@ private:
 	void                                  relit_set_route(bool route, Image_window8* win, const std::string& why);
 	void                                  relit_convert_rows(int y0, int y1, int x0, int x1);
 	void                                  relit_load_look();
+	void                                  relit_load_shapes();
+	bool                                  relit_build_roof_map(int tiles_x, int tiles_y);
 	const Environment_core::Data*         relit_materials();
 	void                                  relit_fill_moons(Gpu_world_core::Frame_params& fp);
 	void                                  relit_record(int y0, int y1, int x0, int x1);
