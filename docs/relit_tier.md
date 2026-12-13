@@ -11,6 +11,9 @@ what you get with the option off, with no GPU renderer, or if anything in the GP
 - `Gpu_world` runs Britannia Relit's four passes on the SDL GPU device of the window's renderer (SDL 3.4, the device from
   upstream PR #1066): occlusion and blur per group of lights, lighting, then post (grade, tilt-shift, vignette, colour
   look table). The result is an SDL texture drawn over the game and under the gumps.
+- The recorder's rows become the GPU's two RGBA8 planes (`Shaded_light::relit_convert_rows`, `Gpu_world_core::Make_row`) in
+  bands on the light pass's worker threads (`run_bands`, one band at one thread), so the conversion scales like the CPU
+  light pass it replaces.
 - Pipelines are made on a worker thread. Until `RELIT: ready` is logged the CPU path draws. A pipeline, texture or submit
   failure logs `RELIT: fallback cpu (reason)` and the CPU path takes over for good (until the option is toggled).
 - The packing of planes and uniforms is plain C++ with no SDL (`gpuworld_core.*`, tested by `gpuworld_test`). Each pass is
@@ -58,36 +61,78 @@ autotools lists were added with the module. `data/{bg,si}/flx.in` and the resour
   only its `--self-test`.
 - `tools/sir/relit-parity.py`: the look targets on the four approved scenes (`.agents/tasks/relit/tier/calibration/approved/`).
 - `tools/mui/tests/options-coverage.mui` and `options-manifest.mui` count the new row (172).
-## Timings against the budget (policy rule 9b)
+## Timings against the budget (policy rules 9 and 9b)
 Budget: p50 <= 8 ms and p95 <= 16 ms at 1080p, p50 <= 16 ms at 1440p on James's PC (RTX 5080, Ryzen 9800X3D); the Shaded
-tier keeps the rule 9 budgets on the MacBook.
-**Not measured.** The Mac was under a load average of 40 to 70 for the whole of this step (the rule is a load below 4 and the
-bench lock), so no benchmark was taken and the R0 figures (16.9 ms of 24 ms for occlusion at 960x600, 40.8 of 54 ms at
-1720x720, on a loaded machine) are upper bounds only. **Not measured on the 5080** either: the PC address was not confirmed, and the four
-budget scenes need the private mod cloned on the PC. `.agents/tasks/relit/tier/pc-bench-commands.md` has the commands.
-Cold pipeline compile: 4 ms for Metal pipeline creation (the driver's real shader compile may be lazy; check the first
-lit frame). AMD and Intel are unmeasured.
+tier keeps the rule 9 budgets on the MacBook. Measured 13 Dec under the bench lock; full tables and commands in
+`.agents/tasks/relit/tier/budget-results.md`. A frame is a main-loop pass that presented a frame (`SHOWN-TIMING`),
+animation fps 20, vsync off, windowed. Scenes: Fawn at night still and walking (`tools/test/tests/perf_bench.uc`), and on the
+Mac the Fawn street at noon.
+
+| Where | Mode | 1080p p50 / p95 | 1440p p50 / p95 | Budget |
+|---|---|---|---|---|
+| 5080, D3D12, release build | Relit | 17.2-17.7 / 27.1-28.1 | 29.7-32.0 / 41.8-44.7 | fails |
+| 5080, Vulkan | Relit | 16.5-19.1 / 27.3-28.5 | 29.1-31.0 / 44.2-45.3 | fails |
+| 5080, D3D12, 1 light thread | Relit | 37.1-37.9 / 48.6-52.2 | 61.7-66.4 / 78.0-79.9 | (report) |
+| 5080 | Shaded CPU (option off) | 27.0-28.1 / 37.8-38.9 | 48.3-48.8 / 60.5-65.1 | (reference) |
+
+**The Relit budget is not met** (about 2x over at both sizes). On the 5080 the tier is 10 ms faster than the CPU path at
+1080p, but the CPU work it keeps costs more than the whole budget: the map paint is 7.5 ms a full paint, 5.4 ms of it the
+recorder; the plane conversion 3.3 ms; the show (about 18 MB of planes uploaded per full paint, four passes, present)
+about 6 ms. The GPU passes are not the limit. Day-street and fight were not run on the PC (no bench usecode for them in
+the mod there).
+
+MacBook (M3 Pro, Metal), Shaded CPU path (option off): 960x600 and 1146x480 pass (p50 4.0-6.3 ms, p95 17.0-19.8 ms;
+1 thread p95 29-47 ms against 50). 1720x720: night scenes pass (p50 8.2-8.7, p95 27-28); day-street p50 18.35 ms is over
+the 16 ms (the CPU path, unchanged by this branch). The Relit tier on the Mac: p50 4.9-10.2 ms, p95 15.5-22.1 ms at
+every size, never slower than the CPU path's p95.
+
+Cold pipeline compile: D3D12 2.2 s and Vulkan 2.3 s on the first run after a build (the driver cache is then warm: 4 ms);
+Metal 3-18 ms. The CPU path draws meanwhile. AMD and Intel are unmeasured.
 ## Proofs
-- Option off: no `RELIT:` line and the recorder is untouched (no new planes are recorded; FEAT-002 deviation 1). The scene
-  logs of `run-headless.sh 0x1E01` match the base binary apart from paths, pids and revision (FEAT-001, FEAT-002).
-- Fallbacks (`relit-scenarios.sh`, Black Gate, noon street, 960x600, Metal, 12 Dec): no GPU device (SDL dummy video), `scaler_gpu=no`
-  and `EXULT_RELIT_FAIL=pipeline` each log `RELIT: fallback cpu` and the last two give the CPU picture (mean abs difference
-  0.07 and 0.26 per channel against the option-off screen, limit 2.0). One light-pass thread (`EXULT_SHADED_THREADS=1`): the tier
-  still draws (`route gpu`). A corrupt `relit_look.txt`: logged, ignored, the tier still draws.
-- Option off against the base binary: not re-run in the scenario script (the base build dumps no screen with the same
-  data); the 0x1E01 log comparison of FEAT-001 and FEAT-002 stands.
+- Option off: no `RELIT:` line and the recorder is untouched (no new planes are recorded). Against a base build
+  (56970e0ff, the branch's base, built in its own worktree on 13 Dec): `run-headless.sh 0x1E01` PASS on both, 191
+  self-test lines each, the SIR-SELFTEST, SHADED, TEST and AUTOTEST lines identical; `relit-scenarios.sh -b` gives the
+  same picture as the base binary (mean abs difference 0.04 per channel; townsfolk move between runs).
+- Fallbacks (`relit-scenarios.sh`, Black Gate, noon street, 960x600, Metal, 13 Dec): no GPU device (SDL dummy video),
+  `scaler_gpu=no` and `EXULT_RELIT_FAIL=pipeline` each log `RELIT: fallback cpu` and the last two give the CPU picture
+  (mean abs difference 0.04 and 0.05, limit 2.0). One light-pass thread: the tier still draws (`route gpu`). A corrupt
+  `relit_look.txt`: logged, ignored, the tier still draws. Toggled 15 times while the pipelines build: no crash.
+- A real fallback on Windows: before the D3D12 fix below, the 5080 logged `RELIT: fallback cpu (pipeline 0: ... 0x80070057)`
+  and drew the CPU picture, so the fallback works on a driver failure as well as on the forced one.
+## Vulkan and D3D12
+- D3D12 links the vertex and pixel shader signatures by register. The full-screen vertex shader writes `v_color` and `v_uv`;
+  three of Relit's pixel shaders read only `v_uv`, so their DXIL put it in register 0 and pipeline creation failed
+  (E_INVALIDARG). `compile_gpuworld.py` now gives every pixel shader's HLSL input both members (`link_inputs`); the SPIR-V
+  and Metal are unchanged (they link by location). The DXIL header is made by the `ci-relit-shaders` job (dxc), which now
+  uploads it even when it finds the committed header stale.
+- On the 5080 both drivers build all four pipelines and draw (`RELIT: ready in 2203 ms (direct3d12)`,
+  `ready in 2340 ms (vulkan)` with `SDL_GPU_DRIVER=vulkan`, then `route gpu`). CI builds Linux, macOS, MinGW and MSVC with the
+  headers and runs spirv-val on the SPIR-V.
+- Over SSH alone the process runs in session 0 and gets no D3D12 swap chain; the PC bench runs from a scheduled task in
+  the desktop session.
+## Sanitisers, leaks, static analysis (rules 10 and 11)
+- ASan+UBSan (`-g -O1 -fsanitize=address,undefined`, worktree `relit-tier-asan` at 59e653a4c) on `relit-scenarios.sh`:
+  PASS, zero reports. TSan (worktree `relit-tier-tsan` at 59e653a4c): PASS, zero reports (the plane conversion now runs on
+  the light-pass workers, so it was re-run).
+- `MallocStackLogging=1 leaks --atExit` on the Serpent Isle day street, option on and off, same binary: 1035 leaks both
+  times, none in the tier (game objects and AppKit, present with the option off).
+- clang-tidy 19 with the repo `.clang-tidy`, `clang-tidy-diff` on every line changed since the base: every bugprone,
+  performance and clang-analyzer finding fixed or, for flushed log lines and SDL's own macro, NOLINT'd with a reason.
+  Left (style only): misc-include-cleaner 165, readability-implicit-bool-conversion 83, readability-math-missing-parentheses
+  74, readability-isolate-declaration 12, readability-avoid-nested-conditional-operator 11, modernize-use-auto 3,
+  readability-redundant-casting 2. Compiler warnings at the repo's -Wall -Wextra set: zero.
 ## Not done, and what next
+- **The 5080 budget.** The next costs to cut are on the CPU: record only the rows that changed and upload only those rows
+  (today a full paint uploads every plane), make the recorder itself cheaper, and keep the map paint off the path while
+  nothing moves. The GPU passes have room.
 - `occlusion_scale` (occlusion at half resolution) and `sun_steps` (a cap on the sun trace) need a change in
-  `occlusion.frag`/`trace.glsl` and so new SPIR-V, which only CI (glslang) can build. Not built, no config key. The frame cache
-  above is the cost work that landed.
-- Bloom, CRT, sea and weather passes: absent (`post.frag` binds no bloom textures).
-- LUT looks while the GPU route draws: applied through the post pass as a 3D texture; `lut_wanted()` is unchanged.
-- ASan+UBSan, TSan and `leaks --atExit` on `relit-scenarios.sh` (with the toggle case): clean (commands and results
-  in the feature card). TSan found the pipeline worker never joined on quit, fixed by `Gpu_world::reap`. clang-tidy:
-  not run (no binary on the Mac), left for the integration batch (rule 11).
-- Vulkan and D3D12: the SPIR-V and DXIL build in CI; D3D12 pipeline creation is unproven until the PC run.
+  `occlusion.frag`/`trace.glsl` and so new SPIR-V (CI's glslang). Not built, no config key.
+- The CRT filter (their `post.frag`/`crt.frag`) as a separate off-by-default pass: not started; planned as
+  `feature/relit-crt` after this branch.
+- Bloom, sea and weather passes: absent (`post.frag` binds no bloom textures).
+- Fight and day-street benches on the PC; idle CPU on a still lit scene; AMD and Intel compile times.
 ## Credits and licence
 The shaders and the pass sequence follow Britannia Relit (https://github.com/britannia-relit/britannia-relit,
 commit f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later). Their copyright and licence headers are kept in the
-copied files, our changes are noted in each file ("Changed from there"), and the source is public in
+copied files, our changes are noted where they are made ("Changed from there" in `shaders/README.md`, `gpuworld.h`, `gpuworld_core.h`; the shader sources are unchanged), and the source is public in
 si-restoration/exult-sir. Their sounds (CC BY-NC 4.0) are not used. Credit is in `AUTHORS`.
