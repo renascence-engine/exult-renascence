@@ -34,6 +34,10 @@ namespace {
 	}
 
 	using namespace Gpu_world_core;
+	// The first float of a vec4 slot in a frame block.
+	size_t At4(int slot) {
+		return static_cast<size_t>(slot) * 4;
+	}
 
 	void Planes() {
 		uint8_t s[4], n[4];
@@ -86,7 +90,8 @@ namespace {
 		// A ray from the ground at the lamp's side to a light beyond: walk it under the eave and over a plain wall.
 		Make_pixel(Rec_south, 160, 128, 128, s, n, &eave);
 		bool blocked = false;
-		for (float z = 2; z < 18; z += 2) {
+		for (int zi = 1; zi < 9; zi++) {
+			const float z = static_cast<float>(zi) * 2.0f;
 			blocked = blocked || Solid_in(s, z);
 		}
 		Check(!blocked, "a low ray crossing the eave's pixel is never blocked");
@@ -261,22 +266,22 @@ namespace {
 			return b;
 		};
 		const Frame_blocks noon = at(1.0f, 1.6f), dawn = at(0.25f, 0.5f), dusk = at(0.1f, 0.3f);
-		Check(noon.frame[sun_color * 4] > dawn.frame[sun_color * 4] && dawn.frame[sun_color * 4] > dusk.frame[sun_color * 4],
+		Check(noon.frame[At4(sun_color)] > dawn.frame[At4(sun_color)] && dawn.frame[At4(sun_color)] > dusk.frame[At4(sun_color)],
 			  "sun weakens towards the horizon");
-		const float noon_warmth = noon.frame[sun_color * 4 + 2] / noon.frame[sun_color * 4];
-		const float dusk_warmth = dusk.frame[sun_color * 4 + 2] / dusk.frame[sun_color * 4];
+		const float noon_warmth = noon.frame[At4(sun_color) + 2] / noon.frame[At4(sun_color)];
+		const float dusk_warmth = dusk.frame[At4(sun_color) + 2] / dusk.frame[At4(sun_color)];
 		Check(dusk_warmth < noon_warmth, "a low sun is warmer (less blue)");
-		Check(noon.frame[sky * 4] > dusk.frame[sky * 4] && dusk.frame[sky * 4] > 0.07f - 1e-4f, "sky dims towards night");
+		Check(noon.frame[At4(sky)] > dusk.frame[At4(sky)] && dusk.frame[At4(sky)] > 0.07f - 1e-4f, "sky dims towards night");
 		Check(dawn.frame[sun_dir * 4 + 3] > noon.frame[sun_dir * 4 + 3], "shadows are longer when the sun is low");
 		Check(dusk.frame[sun_dir * 4 + 3] <= 600 && noon.frame[sun_dir * 4 + 3] >= 24, "shadow length stays bounded");
 		// Night: no sun, the night sky, no moon unless one is up.
 		p.sun_active = false;
 		Frame_blocks night;
 		Fill_frame(p, night);
-		Check(night.frame[sun_color * 4] == 0 && night.frame[sun_color * 4 + 1] == 0 && night.frame[sun_color * 4 + 2] == 0
-					  && night.frame[sun_color * 4 + 3] == 0,
+		Check(night.frame[At4(sun_color)] == 0 && night.frame[At4(sun_color) + 1] == 0 && night.frame[At4(sun_color) + 2] == 0
+					  && night.frame[At4(sun_color) + 3] == 0,
 			  "night: sun colour zero");
-		Check(night.frame[day_info * 4] == 0 && night.frame[moon2_color * 4 + 3] == 0, "night: no day, no second moon");
+		Check(night.frame[At4(day_info)] == 0 && night.frame[At4(moon2_color) + 3] == 0, "night: no day, no second moon");
 		// A moon up at night is the traced light; a dim moon too is the second.
 		p.moon[0].up = true, p.moon[0].k = 1.0f, p.moon[0].dir[0] = 0.0f, p.moon[0].dir[1] = 0.6f, p.moon[0].dir[2] = 0.8f;
 		p.moon[0].rgb[0] = 0.8f, p.moon[0].rgb[1] = 0.9f, p.moon[0].rgb[2] = 1.0f;
@@ -293,7 +298,7 @@ namespace {
 		p.sun_active = true, p.sun_k = 1, p.sun_fade = 1, p.sun[2] = 1.6f;
 		Frame_blocks daymoon;
 		Fill_frame(p, daymoon);
-		Check(daymoon.frame[sun_color * 4] > 2.0f && daymoon.frame[moon2_color * 4 + 3] == 0, "day: sun only");
+		Check(daymoon.frame[At4(sun_color)] > 2.0f && daymoon.frame[At4(moon2_color) + 3] == 0, "day: sun only");
 		// Overcast: weaker, softer shadows, more cloud, a greyer sky.
 		p.moon[0].up = p.moon[1].up = false;
 		Frame_blocks clear;
@@ -301,18 +306,18 @@ namespace {
 		p.overcast = 1.0f, p.sun_k = 0.5f;
 		Frame_blocks grey;
 		Fill_frame(p, grey);
-		Check(grey.frame[sun_color * 4] < clear.frame[sun_color * 4], "overcast: weaker sun");
+		Check(grey.frame[At4(sun_color)] < clear.frame[At4(sun_color)], "overcast: weaker sun");
 		Check(grey.frame[sun_color * 4 + 3] < clear.frame[sun_color * 4 + 3], "overcast: softer shadows");
 		Check(grey.frame[winter * 4 + 3] == 1.0f && clear.frame[winter * 4 + 3] == 0.0f, "overcast: cloud cover");
-		const float spread_clear = clear.frame[sky * 4 + 2] - clear.frame[sky * 4];
-		const float spread_grey  = grey.frame[sky * 4 + 2] - grey.frame[sky * 4];
+		const float spread_clear = clear.frame[At4(sky) + 2] - clear.frame[At4(sky)];
+		const float spread_grey  = grey.frame[At4(sky) + 2] - grey.frame[At4(sky)];
 		Check(spread_grey < spread_clear, "overcast: the sky is greyer");
 		// Fog and lightning.
 		p.overcast = 0, p.sun_k = 1, p.fog = 0.6f, p.flash = 1.0f;
 		Frame_blocks fogged;
 		Fill_frame(p, fogged);
 		Check(fogged.frame[haze * 4 + 3] == 0.6f && clear.frame[haze * 4 + 3] == 0.0f, "fog amount");
-		Check(fogged.frame[sky * 4] > clear.frame[sky * 4] + 0.4f, "lightning lights the sky");
+		Check(fogged.frame[At4(sky)] > clear.frame[At4(sky)] + 0.4f, "lightning lights the sky");
 		Check(fogged.frame[env * 4 + 1] > 0, "lamps glow in fog");
 		// The look file's values reach the frame.
 		Look look;
@@ -320,10 +325,10 @@ namespace {
 		p.look = look, p.fog = 0, p.flash = 0;
 		Frame_blocks lit;
 		Fill_frame(p, lit);
-		Check(lit.frame[sun_color * 4] == 1.0f && lit.frame[sun_color * 4 + 1] == 0.0f, "look: sun colour and gain");
+		Check(lit.frame[At4(sun_color)] == 1.0f && lit.frame[At4(sun_color) + 1] == 0.0f, "look: sun colour and gain");
 		p.lut_mix = 0.5f, p.lut_size = 33;
 		Fill_frame(p, lit);
-		Check(lit.frame[Layout_Frame::look * 4] == 0.5f && lit.frame[Layout_Frame::look * 4 + 1] == 33.0f,
+		Check(lit.frame[At4(Layout_Frame::look)] == 0.5f && lit.frame[At4(Layout_Frame::look) + 1] == 33.0f,
 			  "the look table's mix and size");
 		p.lut_mix = 0;
 		Fill_frame(p, lit);

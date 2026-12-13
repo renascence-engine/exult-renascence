@@ -7435,9 +7435,10 @@ void Shaded_light::palette_rgb(std::vector<uint8_t>& out) {
 	const bool     use_shown = displayed_pal.size() == 768;
 	out.resize(768);
 	for (int i = 0; i < 256; i++) {
-		out[3 * i]     = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i] : pal->get_red(i)) * 255 / maxval);
-		out[3 * i + 1] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 1] : pal->get_green(i)) * 255 / maxval);
-		out[3 * i + 2] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 2] : pal->get_blue(i)) * 255 / maxval);
+		const size_t o = 3 * static_cast<size_t>(i);
+		out[o]         = static_cast<uint8_t>((use_shown ? displayed_pal[o] : pal->get_red(i)) * 255 / maxval);
+		out[o + 1]     = static_cast<uint8_t>((use_shown ? displayed_pal[o + 1] : pal->get_green(i)) * 255 / maxval);
+		out[o + 2]     = static_cast<uint8_t>((use_shown ? displayed_pal[o + 2] : pal->get_blue(i)) * 255 / maxval);
 	}
 }
 
@@ -7468,13 +7469,14 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 		const int idx = buffers.index(x0, y);
 		for (int i = 0; i < count; i++) {
 			const uint8_t face = buffers.facing_map[idx + i] & shaded_face_mask;
+			const size_t  o    = static_cast<size_t>(i) * 2;
 			if (face == shaded_face_none) {
-				nxy[i * 2] = nxy[i * 2 + 1] = 128;
+				nxy[o] = nxy[o + 1] = 128;
 			} else {
 				// (The east and south faces of a box lean the way the oblique view leans.)
 				const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx + i, face);
-				nxy[i * 2]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
-				nxy[i * 2 + 1]           = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
+				nxy[o]                   = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
+				nxy[o + 1]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
 			}
 			const uint16_t id = buffers.object_ids[idx + i];
 			relit_row_info[static_cast<size_t>(i)]
@@ -7651,7 +7653,7 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	std::vector<uint8_t> pal;
 	palette_rgb(pal);
 	uint32_t pal32[256];
-	for (int i = 0; i < 256; i++) {
+	for (size_t i = 0; i < 256; i++) {
 		pal32[i] = 0xff000000u | (uint32_t(pal[3 * i]) << 16) | (uint32_t(pal[3 * i + 1]) << 8) | uint32_t(pal[3 * i + 2]);
 	}
 	// The patch: where the frame is not the world that was recorded.
