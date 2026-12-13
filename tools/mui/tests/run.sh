@@ -10,6 +10,7 @@
 # Environment:
 #   RUN    scratch folder (default $TMPDIR/ui-consistency-run)
 #   SHOTS  folder for screenshots (default $RUN/shots), exported to scripts
+#   EXULT_DATA  folder holding exult.flx (default $ENGINE/data; set for an out-of-tree build)
 #   EXULT_BIN  engine binary (default ./exult of this worktree)
 #   EXULT_USER_CFG  config to read the game path from
 #   EXULT_TEST_VIDEO  file holding a <video> block to put into the throwaway config (to test a user's scaler and UI layers)
@@ -20,7 +21,14 @@ ENGINE=$(cd "$HERE/../../.." && pwd)
 BIN=${EXULT_BIN:-$ENGINE/exult}
 RUN=${RUN:-${TMPDIR:-/tmp}/ui-consistency-run}
 SHOTS=${SHOTS:-$RUN/shots}
-CFG=${EXULT_USER_CFG:-$HOME/Library/Preferences/exult.cfg}
+# Default config location: macOS keeps it under Library/Preferences, Linux in ~/.exult.cfg.
+# On Linux point EXULT_USER_CFG at a scratch config (only its Serpent Isle path is read).
+case $(uname -s) in
+Darwin) CFG=${EXULT_USER_CFG:-$HOME/Library/Preferences/exult.cfg} ;;
+*) CFG=${EXULT_USER_CFG:-$HOME/.exult.cfg} ;;
+esac
+# EXULT_DATA: the folder holding exult.flx (default: this checkout's data; set it for an out-of-tree build)
+DATA=${EXULT_DATA:-$ENGINE/data}
 GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p' "$CFG" | head -1)
 mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after" "$SHOTS/classic"
 cp "$ENGINE/quests/mui/quests.txt" "$ENGINE/quests/mui/quest_hints.txt" "$RUN/mods/uicq/data/"
@@ -55,7 +63,7 @@ done
 cat > "$RUN/exult.cfg" <<CONF
 <config>
   <disk>
-    <data_path>$ENGINE/data</data_path>
+    <data_path>$DATA</data_path>
     <game>
       <silverseed>
         <path>$GAMEPATH</path>
