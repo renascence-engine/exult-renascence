@@ -80,3 +80,6 @@ The first figure in each cell is from the first (quieter) run, with the float co
 - The tint changes the palette, so in Classic it also tints the scenery that is not lit by the sun (interiors, which use the same palette). Shaded light (Part B) tints only by the sun's share.
 - The overcast and fog test is on or off, as the clock knows it (`overcast > 0`, `fog > 0`), not a density.
 - No upstream PR for now (held until upstream asks, see the card).
+
+## Credits
+The shipped ramp uses the colour values of XCAST3D's sun tint in Quest of the Companions (https://github.com/xcast3d/exult-co-op-mode, standalone/lighting; GPL-2.0 or later). The data file, the reader and the tests are ours. AUTHORS lists him.
