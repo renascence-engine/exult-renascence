@@ -47,7 +47,9 @@ jobs:
           if grep -q "present = true" gpuworld_dxil.h; then
             diff -q gpuworld_dxil.h "$RUNNER_TEMP/dxil/gpuworld_dxil.h"
           fi
+      # Uploaded when the check fails too: a stale header is replaced by this artifact.
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: gpuworld_dxil.h
           path: ${{ runner.temp }}/dxil/gpuworld_dxil.h
