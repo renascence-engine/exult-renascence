@@ -34,6 +34,7 @@ namespace {
 	}
 
 	using namespace Gpu_world_core;
+
 	// The first float of a vec4 slot in a frame block.
 	size_t At4(int slot) {
 		return static_cast<size_t>(slot) * 4;
@@ -92,7 +93,7 @@ namespace {
 		bool blocked = false;
 		for (int zi = 1; zi < 9; zi++) {
 			const float z = static_cast<float>(zi) * 2.0f;
-			blocked = blocked || Solid_in(s, z);
+			blocked       = blocked || Solid_in(s, z);
 		}
 		Check(!blocked, "a low ray crossing the eave's pixel is never blocked");
 		// Ground never has an entry height, and the entry cannot exceed the front.
