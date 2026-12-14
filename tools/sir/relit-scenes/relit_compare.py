@@ -1,0 +1,559 @@
+#!/usr/bin/env python3
+"""relit_compare.py: three-layer comparator for Britannia Relit capture dumps.
+
+Part of the Relit verification harness (.agents/tasks/relit/full-analysis.md section 6.3).
+Standard library only (the PC's MSYS2 Python has no numpy).
+
+A run folder holds one `dump <dir>` output: manifest.txt, *.bin (raw planes, targets, uniform blocks) and final.png.
+Two trees of run folders (reference R and test O) are matched by folder name and compared layer by layer:
+
+  L1 inputs       images, planes and maps byte-exact; the 4 uniform blocks as float32, 1e-6 relative,
+                  clock-set fields masked.
+  L2 pass targets RGBA8 targets: >= 99.9% of texels within 2 levels and max error <= 8.
+                  Float (half) targets: relative error <= 1e-3.
+  L3 final frame  mean absolute error <= 0.5 per channel, >= 99% of pixels within 4 levels, SSIM >= 0.99.
+
+The pass threshold for a scene is the larger of the figure above and 3 x the measured R-against-R error
+(`--write-noise` measures it, `--thresholds` reads it). A layer fails if any item in it fails; the first
+failing layer is reported, and a frame that passes L3 but fails L1 or L2 is a failure (it matches by luck).
+
+Usage:
+  relit_compare.py --ref DIR_R --test DIR_O [--thresholds thresholds.json] [--out report.md] [--phase 1]
+                   [--scene SUBSTRING ...]
+  relit_compare.py --ref DIR_R1 --test DIR_R2 --write-noise noise.json     (noise floor: R against R)
+DIR_R / DIR_O hold run folders `<scene>__<HHMM>__<W>x<H>/` each with a `dump/` folder (or the dump files directly).
+Exit code 0 if every compared run passes, 1 if any fails, 2 on bad input.
+"""
+import argparse
+import array
+import json
+import math
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+LAYERS = ("L1", "L2", "L3")
+
+# Spec figures (full-analysis.md 6.3). Every metric is "lower is better": a fraction outside, an error, a deficit.
+DEFAULT_LIMITS = {
+    "diff_bytes": 0,  # L1 images and planes: byte-exact
+    "uniform_rel": 1e-6,  # L1 uniform blocks
+    "outside2": 0.001,  # L2 RGBA8: at most 0.1% of texels more than 2 levels off
+    "max_err": 8,  # L2 RGBA8: largest single-channel error
+    "float_rel": 1e-3,  # L2 float targets
+    "mae": 0.5,  # L3 mean absolute error per channel
+    "outside4": 0.01,  # L3 at most 1% of pixels more than 4 levels off
+    "ssim_deficit": 0.01,  # L3 1 - SSIM
+}
+DEFAULT_CONFIG = {
+    "noise_multiplier": 3.0,
+    "limits": DEFAULT_LIMITS,
+    "float_floor": 1e-4,  # denominator floor for relative float error (values near zero)
+    "level_tol_l2": 2,
+    "level_tol_l3": 4,
+    # uniform block -> float indices set from the clock by the shim (tex_size[2] is float 2 of block 0)
+    "uniform_mask": {"0": [2]},
+    "noise": {},
+}
+
+# Layer membership by manifest name.
+L1_EXACT = (
+    "index", "surface_plane", "normal_plane", "ceiling_plane", "fx_layer", "glass_layer",
+    "palette_albedo", "palette_live", "roof_map", "terrain_map", "leaf_map", "print_map", "river_map",
+)
+L1_UNIFORMS = ("uniform_block0", "uniform_block1", "uniform_block2", "uniform_block3")
+# Pass targets L2 (all that `dump` can write; a target absent from both runs is skipped).
+L2_TARGETS = (
+    "occlusion0", "occlusion1", "occlusion2", "occlusion3", "blur0", "blur1", "blur2", "blur3",
+    "ao", "ao_blur", "mask", "shore", "glow", "bloom0", "bloom1", "bloom2", "bloom3", "lit", "wet", "air",
+)
+
+
+class CompareError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- manifest and files
+
+def find_dump_dir(run: Path) -> Path:
+    if (run / "manifest.txt").is_file():
+        return run
+    if (run / "dump" / "manifest.txt").is_file():
+        return run / "dump"
+    raise CompareError(f"no manifest.txt in {run}")
+
+
+def read_manifest(dump: Path) -> dict:
+    """name -> dict(file, bytes, w, h, fmt, hash). Header lines start with '#' or are clock_ms/seed."""
+    items = {}
+    meta = {}
+    for line in (dump / "manifest.txt").read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) == 2:
+            meta[parts[0]] = parts[1]
+            continue
+        if len(parts) < 7:
+            raise CompareError(f"bad manifest line in {dump}: {line!r}")
+        name, fname, nbytes, w, h, fmt, h64 = parts[:7]
+        items[name] = {"file": fname, "bytes": int(nbytes), "w": int(w), "h": int(h), "fmt": fmt, "hash": h64}
+    return {"items": items, "meta": meta}
+
+
+def channels_of(fmt: str) -> int:
+    f = fmt.upper()
+    if f.startswith("RGBA") or "ABGR8888" in f or "RGBA8888" in f:
+        return 4
+    if f.startswith("RGB"):
+        return 3
+    return 1
+
+
+def is_float_fmt(fmt: str) -> bool:
+    return "FLOAT" in fmt.upper() or fmt.upper() in ("RGBA16F", "RGBA32F")
+
+
+# ---------------------------------------------------------------- PNG (8-bit, non-interlaced; enough for dump final.png)
+
+def read_png(path: Path):
+    """Returns (width, height, channels, bytes) with rows packed tight."""
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise CompareError(f"{path} is not a PNG")
+    pos = 8
+    idat = []
+    ihdr = None
+    palette = None
+    while pos < len(data):
+        n, typ = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        pos += 12 + n
+        if typ == b"IHDR":
+            ihdr = struct.unpack(">IIBBBBB", body)
+        elif typ == b"PLTE":
+            palette = body
+        elif typ == b"IDAT":
+            idat.append(body)
+        elif typ == b"IEND":
+            break
+    if ihdr is None:
+        raise CompareError(f"{path}: no IHDR")
+    w, h, depth, ctype, _, _, interlace = ihdr
+    if depth != 8 or interlace != 0 or ctype not in (0, 2, 3, 6):
+        raise CompareError(f"{path}: unsupported PNG (depth {depth}, type {ctype}, interlace {interlace})")
+    ch = {0: 1, 2: 3, 3: 1, 6: 4}[ctype]
+    raw = zlib.decompress(b"".join(idat))
+    stride = w * ch
+    out = bytearray(stride * h)
+    prev = bytearray(stride)
+    p = 0
+    for y in range(h):
+        ft = raw[p]
+        line = bytearray(raw[p + 1:p + 1 + stride])
+        p += 1 + stride
+        if ft == 1:
+            for i in range(ch, stride):
+                line[i] = (line[i] + line[i - ch]) & 255
+        elif ft == 2:
+            line = bytearray((a + b) & 255 for a, b in zip(line, prev))
+        elif ft == 3:
+            for i in range(stride):
+                left = line[i - ch] if i >= ch else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 255
+        elif ft == 4:
+            for i in range(stride):
+                a = line[i - ch] if i >= ch else 0
+                b = prev[i]
+                c = prev[i - ch] if i >= ch else 0
+                pa = abs(b - c)
+                pb = abs(a - c)
+                pc = abs(a + b - 2 * c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 255
+        elif ft != 0:
+            raise CompareError(f"{path}: bad PNG filter {ft}")
+        out[y * stride:(y + 1) * stride] = line
+        prev = line
+    if ctype == 3:  # expand palette to RGB
+        if palette is None:
+            raise CompareError(f"{path}: palette PNG without PLTE")
+        rgb = bytearray()
+        for idx in out:
+            rgb += palette[idx * 3:idx * 3 + 3]
+        return w, h, 3, bytes(rgb)
+    return w, h, ch, bytes(out)
+
+
+def write_png(path: Path, w: int, h: int, channels: int, pixels: bytes) -> None:
+    """Minimal PNG writer (filter 0). Used by tests."""
+    ctype = {1: 0, 3: 2, 4: 6}[channels]
+
+    def chunk(t, b):
+        return struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b) & 0xFFFFFFFF)
+
+    stride = w * channels
+    raw = b"".join(b"\x00" + pixels[y * stride:(y + 1) * stride] for y in range(h))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ctype, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+
+
+# ---------------------------------------------------------------- metrics
+
+def metric_exact(a: bytes, b: bytes) -> dict:
+    if a == b:
+        return {"diff_bytes": 0}
+    n = abs(len(a) - len(b))
+    n += sum(1 for x, y in zip(a, b) if x != y)
+    return {"diff_bytes": n}
+
+
+def metric_uniform(a: bytes, b: bytes, mask: set, rel_floor: float = 1e-30) -> dict:
+    if len(a) != len(b):
+        return {"uniform_rel": math.inf}
+    n = len(a) // 4
+    fa = struct.unpack(f"<{n}f", a[:n * 4])
+    fb = struct.unpack(f"<{n}f", b[:n * 4])
+    worst = 0.0
+    for i, (x, y) in enumerate(zip(fa, fb)):
+        if i in mask or x == y:
+            continue
+        if math.isnan(x) or math.isnan(y):
+            worst = math.inf
+            break
+        d = abs(x - y) / max(abs(x), abs(y), rel_floor)
+        if d > worst:
+            worst = d
+    return {"uniform_rel": worst}
+
+
+def metric_rgba8(a: bytes, b: bytes, ch: int, tol: int) -> dict:
+    if len(a) != len(b):
+        return {"outside2": 1.0, "max_err": 255}
+    if a == b:
+        return {"outside2": 0.0, "max_err": 0}
+    d = [abs(x - y) for x, y in zip(a, b)]
+    mx = max(d)
+    if ch == 1:
+        texel = d
+    elif ch == 3:
+        texel = list(map(max, d[0::3], d[1::3], d[2::3]))
+    else:
+        texel = list(map(max, d[0::4], d[1::4], d[2::4], d[3::4]))
+    outside = sum(1 for v in texel if v > tol)
+    return {"outside2": outside / len(texel), "max_err": mx}
+
+
+def metric_float16(a: bytes, b: bytes, floor: float) -> dict:
+    if len(a) != len(b) or len(a) % 2:
+        return {"float_rel": math.inf}
+    if a == b:
+        return {"float_rel": 0.0}
+    ha = array.array("H")
+    hb = array.array("H")
+    ha.frombytes(a)
+    hb.frombytes(b)
+    if sys.byteorder == "big":
+        ha.byteswap()
+        hb.byteswap()
+    worst = 0.0
+    for i, (x, y) in enumerate(zip(ha, hb)):
+        if x == y:
+            continue
+        fx = struct.unpack("<e", struct.pack("<H", x))[0]
+        fy = struct.unpack("<e", struct.pack("<H", y))[0]
+        if math.isnan(fx) or math.isnan(fy) or math.isinf(fx) or math.isinf(fy):
+            return {"float_rel": math.inf}
+        r = abs(fx - fy) / max(abs(fx), abs(fy), floor)
+        if r > worst:
+            worst = r
+    return {"float_rel": worst}
+
+
+def luma(pix: bytes, ch: int) -> list:
+    if ch == 1:
+        return list(pix)
+    r = pix[0::ch]
+    g = pix[1::ch]
+    b = pix[2::ch]
+    return [(299 * x + 587 * y + 114 * z) / 1000.0 for x, y, z in zip(r, g, b)]
+
+
+def ssim_blocks(la: list, lb: list, w: int, h: int, bs: int = 8) -> float:
+    """Mean SSIM over non-overlapping bs x bs blocks of luma (standard constants, L = 255)."""
+    c1 = (0.01 * 255) ** 2
+    c2 = (0.03 * 255) ** 2
+    total = 0.0
+    count = 0
+    n = bs * bs
+    for by in range(0, h - bs + 1, bs):
+        for bx in range(0, w - bs + 1, bs):
+            sa = sb = saa = sbb = sab = 0.0
+            for y in range(by, by + bs):
+                o = y * w + bx
+                ra = la[o:o + bs]
+                rb = lb[o:o + bs]
+                sa += sum(ra)
+                sb += sum(rb)
+                saa += sum(x * x for x in ra)
+                sbb += sum(x * x for x in rb)
+                sab += sum(x * y for x, y in zip(ra, rb))
+            ma = sa / n
+            mb = sb / n
+            va = saa / n - ma * ma
+            vb = sbb / n - mb * mb
+            cov = sab / n - ma * mb
+            total += ((2 * ma * mb + c1) * (2 * cov + c2)) / ((ma * ma + mb * mb + c1) * (va + vb + c2))
+            count += 1
+    return total / count if count else 1.0
+
+
+def metric_final(pa: Path, pb: Path, tol: int) -> dict:
+    wa, ha, ca, a = read_png(pa)
+    wb, hb, cb, b = read_png(pb)
+    if (wa, ha, ca) != (wb, hb, cb):
+        return {"mae": math.inf, "outside4": 1.0, "ssim_deficit": 1.0}
+    if a == b:
+        return {"mae": 0.0, "outside4": 0.0, "ssim_deficit": 0.0}
+    d = [abs(x - y) for x, y in zip(a, b)]
+    mae = sum(d) / len(d)
+    if ca == 1:
+        texel = d
+    else:
+        texel = list(map(max, *[d[i::ca] for i in range(ca)]))
+    outside = sum(1 for v in texel if v > tol) / len(texel)
+    s = ssim_blocks(luma(a, ca), luma(b, ca), wa, ha)
+    return {"mae": mae, "outside4": outside, "ssim_deficit": max(0.0, 1.0 - s)}
+
+
+# ---------------------------------------------------------------- thresholds
+
+def load_config(path) -> dict:
+    cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+    if path:
+        user = json.loads(Path(path).read_text())
+        for k, v in user.items():
+            if k == "limits":
+                cfg["limits"].update(v)
+            elif k == "uniform_mask":
+                cfg["uniform_mask"].update(v)
+            else:
+                cfg[k] = v
+    return cfg
+
+
+def threshold_for(cfg: dict, run: str, item: str, metric: str) -> float:
+    """max(spec figure, multiplier x measured R-against-R error for this run, item and metric)."""
+    limit = cfg["limits"][metric]
+    noise = cfg["noise"]
+    entry = noise.get(run, noise.get("*", {})).get(item, {})
+    return max(limit, cfg["noise_multiplier"] * entry.get(metric, 0))
+
+
+# ---------------------------------------------------------------- compare one run
+
+def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
+    """Returns {layer: {item: {"status": ..., "metrics": {...}} }}; status is measured / missing-one / absent."""
+    dr, dt = find_dump_dir(ref), find_dump_dir(test)
+    mr, mt = read_manifest(dr), read_manifest(dt)
+    out = {layer: {} for layer in LAYERS}
+
+    def pair(name):
+        a, b = mr["items"].get(name), mt["items"].get(name)
+        if a is None and b is None:
+            return None, None, "absent"
+        if a is None or b is None:
+            return a, b, "missing-" + ("ref" if a is None else "test")
+        return a, b, "ok"
+
+    def raw(d, it):
+        return (d / it["file"]).read_bytes()
+
+    for name in L1_EXACT:
+        a, b, st = pair(name)
+        if st == "absent":
+            continue
+        if st != "ok":
+            out["L1"][name] = {"status": st, "metrics": {}}
+        elif a["hash"] == b["hash"] and a["bytes"] == b["bytes"]:
+            out["L1"][name] = {"status": "ok", "metrics": {"diff_bytes": 0}}
+        else:
+            out["L1"][name] = {"status": "ok", "metrics": metric_exact(raw(dr, a), raw(dt, b))}
+    for i, name in enumerate(L1_UNIFORMS):
+        a, b, st = pair(name)
+        if st == "absent":
+            continue
+        if st != "ok":
+            out["L1"][name] = {"status": st, "metrics": {}}
+        else:
+            mask = set(cfg["uniform_mask"].get(str(i), []))
+            out["L1"][name] = {"status": "ok", "metrics": metric_uniform(raw(dr, a), raw(dt, b), mask)}
+    for name in L2_TARGETS:
+        a, b, st = pair(name)
+        if st == "absent":
+            continue
+        if st != "ok":
+            out["L2"][name] = {"status": st, "metrics": {}}
+            continue
+        if a["hash"] == b["hash"] and a["bytes"] == b["bytes"]:
+            m = {"float_rel": 0.0} if is_float_fmt(a["fmt"]) else {"outside2": 0.0, "max_err": 0}
+        elif is_float_fmt(a["fmt"]):
+            m = metric_float16(raw(dr, a), raw(dt, b), cfg["float_floor"])
+        else:
+            m = metric_rgba8(raw(dr, a), raw(dt, b), channels_of(a["fmt"]), cfg["level_tol_l2"])
+        out["L2"][name] = {"status": "ok", "metrics": m}
+    a, b, st = pair("final")
+    if st != "absent":
+        if st != "ok":
+            out["L3"]["final"] = {"status": st, "metrics": {}}
+        elif a["hash"] == b["hash"]:
+            out["L3"]["final"] = {"status": "ok", "metrics": {"mae": 0.0, "outside4": 0.0, "ssim_deficit": 0.0}}
+        else:
+            out["L3"]["final"] = {"status": "ok", "metrics": metric_final(dr / a["file"], dt / b["file"], cfg["level_tol_l3"])}
+    return out
+
+
+def judge(run: str, measured: dict, cfg: dict) -> dict:
+    """Adds pass/fail per item and layer. Returns {"layers": {L: "pass"|"fail"|"none"}, "first_fail": L|None, "fails": [...]}"""
+    layers = {}
+    fails = []
+    for layer in LAYERS:
+        items = measured[layer]
+        if not items:
+            layers[layer] = "none"  # nothing to compare: an empty layer is a failure for L1 and L3, see below
+            continue
+        ok = True
+        for item, rec in items.items():
+            if rec["status"] != "ok":
+                ok = False
+                fails.append((layer, item, rec["status"], None, None))
+                continue
+            for metric, value in rec["metrics"].items():
+                thr = threshold_for(cfg, run, item, metric)
+                rec.setdefault("thr", {})[metric] = thr
+                if not (value <= thr):  # NaN fails too
+                    ok = False
+                    fails.append((layer, item, metric, value, thr))
+        layers[layer] = "pass" if ok else "fail"
+    # L1 and L3 must exist in every real run; a missing layer there is not a pass.
+    for layer in ("L1", "L3"):
+        if layers[layer] == "none":
+            layers[layer] = "fail"
+            fails.append((layer, "(layer)", "no data in either run", None, None))
+    first = next((layer for layer in LAYERS if layers[layer] == "fail"), None)
+    return {"layers": layers, "first_fail": first, "fails": fails}
+
+
+def scene_runs(root: Path) -> dict:
+    runs = {}
+    if (root / "manifest.txt").is_file() or (root / "dump" / "manifest.txt").is_file():
+        runs[root.name] = root
+        return runs
+    for p in sorted(root.iterdir()):
+        if p.is_dir() and ((p / "manifest.txt").is_file() or (p / "dump" / "manifest.txt").is_file()):
+            runs[p.name] = p
+    return runs
+
+
+def fmt_num(v) -> str:
+    if v is None:
+        return "-"
+    if isinstance(v, float):
+        return "inf" if math.isinf(v) else f"{v:.3g}"
+    return str(v)
+
+
+def build_report(title: str, results: list, cfg: dict, only_missing: list) -> str:
+    lines = [f"# {title}", ""]
+    npass = sum(1 for r in results if r["judge"]["first_fail"] is None)
+    lines.append(f"{npass} of {len(results)} runs pass. Threshold per item: the larger of the spec figure and "
+                 f"{cfg['noise_multiplier']:g} x the measured reference-against-reference error.")
+    lines += ["", "| Run | L1 inputs | L2 passes | L3 final | First failing layer | Worst item |", "|---|---|---|---|---|---|"]
+    for r in results:
+        j = r["judge"]
+        worst = "-"
+        if j["fails"]:
+            layer, item, metric, val, thr = j["fails"][0]
+            worst = f"{item} {metric}" + (f" {fmt_num(val)} > {fmt_num(thr)}" if val is not None else "")
+        lines.append(f"| {r['run']} | " + " | ".join(j["layers"][L].upper() for L in LAYERS)
+                     + f" | {j['first_fail'] or '-'} | {worst} |")
+    if only_missing:
+        lines += ["", "Runs present in only one tree (counted as failures):", ""]
+        lines += [f"- {m}" for m in only_missing]
+    fail_runs = [r for r in results if r["judge"]["fails"]]
+    if fail_runs:
+        lines += ["", "## Failing items", "", "| Run | Layer | Item | Metric | Measured | Threshold |", "|---|---|---|---|---|---|"]
+        for r in fail_runs:
+            for layer, item, metric, val, thr in r["judge"]["fails"]:
+                lines.append(f"| {r['run']} | {layer} | {item} | {metric} | {fmt_num(val)} | {fmt_num(thr)} |")
+    return "\n".join(lines) + "\n"
+
+
+def write_noise(results: list, path: Path, base: dict) -> None:
+    """Store measured R-against-R metrics per run and item as the noise floor (merged into the thresholds file)."""
+    noise = base.get("noise", {})
+    for r in results:
+        per_item = {}
+        for layer in LAYERS:
+            for item, rec in r["measured"][layer].items():
+                if rec["status"] == "ok":
+                    per_item[item] = rec["metrics"]
+        noise[r["run"]] = per_item
+    out = {k: v for k, v in base.items() if k != "noise"}
+    out["noise"] = noise
+    path.write_text(json.dumps(out, indent=1, sort_keys=True, default=str) + "\n")
+
+
+def run_compare(ref_root: Path, test_root: Path, cfg: dict, scene_filters=None):
+    rr, tr = scene_runs(ref_root), scene_runs(test_root)
+    if len(rr) == 1 and len(tr) == 1 and (ref_root / "manifest.txt").is_file() | (ref_root / "dump" / "manifest.txt").is_file() \
+            and (test_root / "manifest.txt").is_file() | (test_root / "dump" / "manifest.txt").is_file():
+        tr = {next(iter(rr)): next(iter(tr.values()))}    # two single runs given directly: compare them under one name
+    names = sorted(set(rr) | set(tr))
+    if scene_filters:
+        names = [n for n in names if any(s in n for s in scene_filters)]
+    results, only = [], []
+    for n in names:
+        if n not in rr or n not in tr:
+            only.append(f"{n} (only in {'reference' if n in rr else 'test'})")
+            continue
+        measured = measure_run(rr[n], tr[n], cfg)
+        results.append({"run": n, "measured": measured, "judge": judge(n, measured, cfg)})
+    return results, only
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--ref", required=True, type=Path)
+    ap.add_argument("--test", required=True, type=Path)
+    ap.add_argument("--thresholds", help="JSON: noise floor and overrides (see thresholds.example.json)")
+    ap.add_argument("--out", type=Path, help="Markdown report path (default: print only)")
+    ap.add_argument("--title", default="Relit parity")
+    ap.add_argument("--phase", help="phase label added to the title")
+    ap.add_argument("--scene", action="append", help="only runs whose folder name contains this text")
+    ap.add_argument("--write-noise", type=Path, help="measure ref against test as the noise floor and write it here")
+    args = ap.parse_args(argv)
+    try:
+        cfg = load_config(args.thresholds)
+        results, only = run_compare(args.ref, args.test, cfg, args.scene)
+    except (CompareError, OSError, ValueError) as e:
+        print(f"relit_compare: {e}", file=sys.stderr)
+        return 2
+    if not results and not only:
+        print("relit_compare: no runs found", file=sys.stderr)
+        return 2
+    if args.write_noise:
+        write_noise(results, args.write_noise, json.loads(Path(args.thresholds).read_text()) if args.thresholds else {})
+        print(f"noise floor for {len(results)} runs written to {args.write_noise}")
+    title = args.title + (f", phase {args.phase}" if args.phase else "")
+    report = build_report(title, results, cfg, only)
+    if args.out:
+        args.out.write_text(report)
+    sys.stdout.write(report)
+    bad = only or any(r["judge"]["first_fail"] for r in results)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
