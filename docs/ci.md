@@ -1,6 +1,6 @@
 # Continuous integration for the SIR Edition
 
-Every push to `feature/*` and `fix/*` in `si-restoration/exult-sir` runs the workflows in `.github/workflows/`.
+Every push to `feature/*` and `fix/*` in `renascence-engine/exult-renascence` runs the workflows in `.github/workflows/`.
 
 ## What runs
 
@@ -18,13 +18,13 @@ Superseded runs on the same branch are cancelled (`concurrency`), to save minute
 
 Upstream-only jobs are gated with `github.repository_owner == 'exult'`, so they are skipped in our repository: `ci-android`, `ci-ios`, `ci-freebsd`, `ci-omnios`, `codeql`, the nightly `snapshots*`, `released` (VirusTotal) and `coverity-scan` (already gated upstream). `notify` is already gated upstream. On upstream's own repository nothing changes.
 
-`ci-msvc` was gated to upstream owners only; `si-restoration` is added to that list.
+`ci-msvc` was gated to upstream owners only; `si-restoration` and `renascence-engine` are added to that list.
 
-## Enabled workflows in si-restoration/exult-sir
+## Enabled workflows in renascence-engine/exult-renascence
 
-The repository had every workflow except "SIR Edition release" disabled. On James's OK (29 Nov) these five were enabled with `gh workflow enable <name> -R si-restoration/exult-sir`: `ci-linux`, `ci-macos`, `ci-windows`, `ci-msvc`, `Format check`. The others stay disabled. To switch one off again: `gh workflow disable <name> -R si-restoration/exult-sir`.
+The repository had every workflow except "SIR Edition release" disabled. On James's OK (29 Nov) these five were enabled with `gh workflow enable <name> -R renascence-engine/exult-renascence`: `ci-linux`, `ci-macos`, `ci-windows`, `ci-msvc`, `Format check`. The others stay disabled. To switch one off again: `gh workflow disable <name> -R renascence-engine/exult-renascence`.
 
-Pushes that only change docs or workflow files other than the CI file itself do not start `ci-linux`, `ci-macos` or `ci-windows` (path filters). Use `gh workflow run <name> -R si-restoration/exult-sir --ref <branch>` to start one by hand.
+Pushes that only change docs or workflow files other than the CI file itself do not start `ci-linux`, `ci-macos` or `ci-windows` (path filters). Use `gh workflow run <name> -R renascence-engine/exult-renascence --ref <branch>` to start one by hand.
 
 ## Tests
 
@@ -43,4 +43,4 @@ The cleaner fix is to add the missing dependency in `Makefile.common` (an engine
 
 ## Not verified locally
 
-The workflows were checked with `actionlint` and a YAML parse. They have not run on GitHub yet; the first push of a `fix/*` branch to `si-restoration/exult-sir` is the real test.
+The workflows were checked with `actionlint` and a YAML parse. They have not run on GitHub yet; the first push of a `fix/*` branch to `renascence-engine/exult-renascence` is the real test.
