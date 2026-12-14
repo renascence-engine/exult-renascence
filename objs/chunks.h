@@ -163,10 +163,16 @@ class Map_chunk : public Game_singletons {
 	unsigned char          cx, cy;      // Absolute chunk coords. of this.
 	bool                   selected;    // For 'select_chunks' mode.
 	void                   add_dungeon_levels(TileRect& tiles, unsigned int lift);
-	void                   add_dependencies(Game_object* newobj, Ordering_info& newinfo);
+	// (With 'older_only', only those after newobj in the list: the ones that
+	// were there when it was added.)
+	void                   add_dependencies(Game_object* newobj, Ordering_info& newinfo, bool older_only = false);
 	static Map_chunk*      add_outside_dependencies(int cx, int cy, Game_object* newobj, Ordering_info& newinfo);
 
 public:
+	// Relit mode: work out one object's rendering dependencies again, as add()
+	// did, against this chunk and the 8 round it (where it's drawn changed
+	// without its moving: someone turning on the spot).  From f2fdb21.
+	void sort_object(Game_object* obj);
 	friend class Npc_actor;
 	friend class Game_object;
 	Map_chunk(Game_map* m, int chunkx, int chunky);

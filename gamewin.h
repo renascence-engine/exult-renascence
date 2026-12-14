@@ -880,6 +880,9 @@ public:
 
 	// Get screen area used by object.
 	TileRect get_shape_rect(const Game_object* obj) const;
+	// The screen area something's sorted for painting by (Ordering_info): get_shape_rect, and in Relit mode
+	// (Game_object::order_beside) animated scenery over all its frames (relit_frame.cc, from f2fdb21).
+	TileRect get_sort_rect(const Game_object* obj) const;
 	// Get screen loc. of object.
 	void get_shape_location(const Game_object* obj, int& x, int& y);
 	void get_shape_location(const Tile_coord& t, int& x, int& y);

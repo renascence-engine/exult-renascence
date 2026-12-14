@@ -352,6 +352,7 @@ Game_window::Game_window(
 		}
 		Image_window::set_hd_lighting_wanted(relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1");
 		Light_frame::get().load_settings(config);
+		Game_object::order_beside = relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1";
 	}
 	win = new Image_window8(width, height, gwidth, gheight, scale, fullscreen, scaler, fillmode, fillsclr);
 	win->set_title("Exult Ultima VII Engine");

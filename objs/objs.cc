@@ -1291,11 +1291,13 @@ inline void Compare_ranges(
  *  Output: -1 if 1st < 2nd, 0 if dont_care, 1 if 1st > 2nd.
  */
 
+bool Game_object::order_beside = false;
+
 int Game_object::compare(
 		Ordering_info& inf1,    // Info. for object 1.
 		Game_object*   obj2) {
 	// See if there's no overlap.
-	TileRect r2 = gwin->get_shape_rect(obj2);
+	TileRect r2 = gwin->get_sort_rect(obj2);
 	if (!inf1.area.intersects(r2)) {
 		return 0;    // No overlap on screen.
 	}
@@ -1346,7 +1348,10 @@ int Game_object::compare(
 	}
 	if (yover) {        // Y's overlap.
 		if (xover) {    // X's too?
-			return TRACE_COMPARE(zcmp);
+			// (As tall and on the same level, one to the north-east of the
+			// other with their boxes overlapping, tufts in a meadow: ordered
+			// as two side by side are, below.  Relit mode only.)
+			return TRACE_COMPARE(zcmp || !order_beside ? zcmp : ycmp);
 		} else if (zover) {    // Y's and Z's?
 			return TRACE_COMPARE(xcmp);
 		}
@@ -1390,7 +1395,18 @@ int Game_object::compare(
 			return TRACE_COMPARE(0);
 		}
 	}
-	return TRACE_COMPARE(0);
+	// Side by side across the view: one to the north-east of the other.
+	// Their boxes can't overlap on the screen, so what does is art that
+	// reaches past its box: a palm's crown over the ferns round its foot.
+	// The taller is painted second; of two as tall, the one further south.
+	// (From f2fdb21; Relit mode only, stock leaves them unordered.)
+	if (!order_beside) {
+		return TRACE_COMPARE(0);
+	}
+	if (inf1.ztop != inf2.ztop) {
+		return TRACE_COMPARE(inf1.ztop > inf2.ztop ? 1 : -1);
+	}
+	return TRACE_COMPARE(ycmp);
 }
 
 /*

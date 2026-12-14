@@ -818,7 +818,9 @@ bool Actor::add_dirty(bool figure_rect    // Recompute weapon rectangle.
  */
 
 void Actor::change_frame(int frnum) {
-	bool on_map = get_chunk() != nullptr;
+	bool           on_map = get_chunk() != nullptr;
+	const int      oldf   = get_framenum();
+	const TileRect before = on_map && Game_object::order_beside ? gwin->get_shape_rect(this) : TileRect(0, 0, 0, 0);
 	if (on_map) {
 		add_dirty();    // Set to repaint old area (if on map).
 	}
@@ -836,6 +838,18 @@ void Actor::change_frame(int frnum) {
 	set_frame(frnum);
 	if (on_map) {
 		add_dirty(true);    // Set to repaint new.
+		// (Relit mode, from f2fdb21.) Drawn over more of the screen than
+		// before, or turned so its footprint lies the other way: what it's
+		// painted before and after is worked out again.
+		if (Game_object::order_beside && frnum != oldf) {
+			const TileRect    now  = gwin->get_shape_rect(this);
+			const Shape_info& info = get_info();
+			if (now.x < before.x || now.y < before.y || now.x + now.w > before.x + before.w
+				|| now.y + now.h > before.y + before.h || info.get_3d_xtiles(frnum) != info.get_3d_xtiles(oldf)
+				|| info.get_3d_ytiles(frnum) != info.get_3d_ytiles(oldf)) {
+				get_chunk()->sort_object(this);
+			}
+		}
 	}
 }
 

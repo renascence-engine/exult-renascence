@@ -113,7 +113,13 @@ private:
 	static unsigned char        rotate[8];    // For getting rotated frame #.
 	std::vector<Object_client*> clients;      // Notify when deleted.
 public:
-	uint32 render_seq = 0;    // Render sequence #.
+	// The Relit painter's order (from f2fdb21; changed from f2fdb21: off by
+	// default, so stock ordering is unchanged; on in Relit mode): two things
+	// side by side across the view are ordered, sorting uses
+	// Game_window::get_sort_rect, and people are ordered against the 8 chunks
+	// round theirs.
+	static bool order_beside;
+	uint32      render_seq = 0;    // Render sequence #.
 	// For the painter's ordering in that render (Game_render::paint_object, Relit mode only).
 	uint32 order_index = 0;
 	uint32 order_low   = 0;

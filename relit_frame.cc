@@ -37,10 +37,13 @@
 #include "relit_shim.h"
 #include "relit_solids.h"
 #include "relit_terrain.h"
+#include "shapeinf.h"
+#include "aniinf.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -589,3 +592,61 @@ void Game_window::update_lighting() {
 	frame.gale_drift += frame.gale * dt;
 }
 
+/*
+ *  The frames an animated shape goes through, as one area round its hot spot (cached).  From f2fdb21 gamewin.cc.
+ */
+static TileRect Animated_reach(int shnum, int frnum) {
+	static std::unordered_map<uint32, TileRect> known;
+	const int                                   rotflag = frnum & (1 << 5);
+	const int                                   frame   = frnum & ~(1 << 5);
+	const ShapeID                               shp(shnum, frame);
+	const int                                   total = shp.get_num_frames();
+	if (total <= 0) {
+		return TileRect(0, 0, 0, 0);
+	}
+	const Animation_info* aniinf = ShapeID::get_info(shnum).get_animation_info_safe(shnum, total);
+	const int             cnt    = aniinf ? aniinf->get_frame_count() : -1;
+	int                   count  = cnt < 0 || cnt > total ? total : std::max(cnt, 1);
+	int                   first  = count == total ? 0 : frame - frame % count;
+	if (first + count > total) {
+		count = total - first;
+	}
+	const uint32 key = (uint32(shnum) << 16) | uint32((first | rotflag) & 0xffff);
+	if (const auto it = known.find(key); it != known.end()) {
+		return it->second;
+	}
+	TileRect reach(0, 0, 0, 0);
+	for (int f = first; f < first + count; f++) {
+		const ShapeID      each(shnum, f | rotflag);
+		const Shape_frame* s = each.get_shape();
+		if (!s || s->is_empty()) {
+			continue;
+		}
+		const TileRect one(-s->get_xleft(), -s->get_yabove(), s->get_width(), s->get_height());
+		reach = reach.w > 0 ? reach.add(one) : one;
+	}
+	known[key] = reach;
+	return reach;
+}
+
+/*
+ *  The screen area something's sorted for painting by (Ordering_info): where it's drawn, and in Relit mode, for
+ *  animated scenery, over all the frames it goes through.  (Changed from f2fdb21 gamewin.cc: stock (order_beside
+ *  off) is get_shape_rect; the smooth-walk widening for people is left out, as our smooth walking is our own and the
+ *  phase 1 scenes are still.)
+ */
+TileRect Game_window::get_sort_rect(const Game_object* obj) const {
+	TileRect r = get_shape_rect(obj);
+	if (!Game_object::order_beside || r.w <= 0 || obj->as_actor()) {
+		return r;
+	}
+	if (obj->get_info().is_animated()) {
+		if (const Shape_frame* cur = obj->get_shape()) {
+			const TileRect reach = Animated_reach(obj->get_shapenum(), obj->get_framenum());
+			if (reach.w > 0) {
+				r = r.add(TileRect(r.x + cur->get_xleft() + reach.x, r.y + cur->get_yabove() + reach.y, reach.w, reach.h));
+			}
+		}
+	}
+	return r;
+}
