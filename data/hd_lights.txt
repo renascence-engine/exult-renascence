@@ -151,6 +151,17 @@
 #                       Set one shape's surface kind directly.
 
 [bg]
+# Per-game numbers of the Relit renderer (relit_data.h).  These are the values
+# Britannia Relit's code has; a missing row leaves them as they are.
+calendar  season_days=10 year_days=40 start_day=17 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375
+moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7
+sky       day=0.20,0.235,0.31 night=0.070,0.085,0.16 bounce_day=0.10,0.085,0.06 bounce_night=0.015,0.015,0.03
+sky       sun_noon=1.00,0.95,0.86 sun_sunset=1.00,0.48,0.20 sun_gain=2.6 moon_peak=60,46 moon_gain=0.24,0.12
+sky       moon_colour0=0.55,0.68,1.0 moon_colour1=1.0,0.82,0.60 still_moon=0.13,0.17,0.30
+palettes  day=0 lightning=10 replace=0,1,2,4,5,6,7,10,11,12
+shore     sandy=20,15,40 grassy=12,12
+rock_flats 48 12
+star_flat  48 4
 # Candles, candelabras and lanterns.
 light  338  *  4  #ffb868  0.5  0.9     # Candles, candlesticks (the game says 2: dim).
 # Lit street lamps (their light sways and breathes: 'sway' below).

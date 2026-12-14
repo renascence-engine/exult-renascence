@@ -3,6 +3,8 @@
  *  hd_lights.txt): light given off and kind of surface.
  *
  *  Copyright (C) 2026  Britannia Relit
+ *  changed from f2fdb21: skips the per-game rows of relit_data.h (calendar, moons, sky, palettes, shore, rock_flats,
+ *  star_flat), which relit_data.cc reads.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +26,8 @@
 #endif
 
 #include "hdlights.h"
+
+#include "relit_data.h"
 
 #include "game.h"
 #include "items.h"
@@ -439,6 +443,8 @@ void Hd_object_table::load() {
 						shape_materials.emplace_back(shape, m);
 					}
 				}
+			} else if (Relit_data::is_row(cmd)) {
+				// (Per-game numbers of relit_data.h; read there.)
 			} else {
 				ok = false;
 			}

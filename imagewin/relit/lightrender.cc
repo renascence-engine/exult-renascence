@@ -2,6 +2,8 @@
  *  lightrender.cc - True-colour lighting of the game image on the GPU.
  *
  *  Copyright (C) 2026  Britannia Relit
+ *  changed from f2fdb21: the game's own numbers (sky, sun and moon colours and heights, the palette ids, the
+ *  lightning palette) are read from relit_data.h, whose defaults are the values this file had.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -27,6 +29,7 @@
 #include "Configuration.h"
 #include "colorlut.h"
 #include "listfiles.h"
+#include "relit_data.h"
 #include "utils.h"
 
 #include "shaders/air.frag.spv.h"
@@ -219,11 +222,15 @@ namespace {
 	}
 
 	// Trammel's light is a cool silver, Felucca's a pale amber.
-	constexpr Rgb moon_colours[2] = {{0.55f, 0.68f, 1.0f}, {1.0f, 0.82f, 0.60f}};
+	// (Relit_data: the game's numbers, hd_lights.txt rows, by default these.)
+	Rgb to_rgb(const Relit_data::Rgb& c) {
+		return {c.r, c.g, c.b};
+	}
+	Rgb moon_colour(int moon) {
+		return to_rgb(Relit_data::get().sky.moon_colour[moon]);
+	}
 	// How bright each is when full (Trammel, the larger, about as bright as
 	// the one moon of old, whose light was 'still_moon').
-	constexpr float moon_gains[2] = {0.24f, 0.12f};
-	constexpr Rgb   still_moon    = {0.13f, 0.17f, 0.30f};
 
 	// Long enough to reach tall buildings' roofs (20 lifts up) and to cast
 	// long shadows when the sun (or a moon) is low.
@@ -248,10 +255,11 @@ namespace {
 	}
 
 	void compute_sky(const Light_frame& f, Frame_uniforms& u) {
-		const Rgb       sky_day = {0.20f, 0.235f, 0.31f};    // (Dimmer than the sun by far: deep shadows.)
-		const Rgb       sky_ngt = {0.070f, 0.085f, 0.16f};
-		const Rgb       bnc_day = {0.10f, 0.085f, 0.06f};
-		const Rgb       bnc_ngt = {0.015f, 0.015f, 0.03f};
+		const Relit_data::Sky& data = Relit_data::get().sky;
+		const Rgb       sky_day = to_rgb(data.day);    // (Dimmer than the sun by far: deep shadows.)
+		const Rgb       sky_ngt = to_rgb(data.night);
+		const Rgb       bnc_day = to_rgb(data.bounce_day);
+		const Rgb       bnc_ngt = to_rgb(data.bounce_night);
 
 		const Light_frame::Key_lights keys = f.key_lights();
 		float       dir[3]   = {keys.dir[0], keys.dir[1], keys.dir[2]};
@@ -305,7 +313,7 @@ namespace {
 			bounce = {std::max(bounce.r, 0.12f), std::max(bounce.g, 0.11f), std::max(bounce.b, 0.10f)};
 		}
 		// Lightning (palette 10): a blinding blue-white light from high up.
-		const float flash = f.palette == 10 ? 1.0f : f.flash;
+		const float flash = f.palette == Relit_data::get().palettes.lightning ? 1.0f : f.flash;
 		if (flash > 0) {
 			sky       = {sky.r + 0.5f * flash, sky.g + 0.55f * flash, sky.b + 0.7f * flash};
 			key_color = {2.6f * flash, 2.8f * flash, 3.4f * flash};
@@ -345,7 +353,7 @@ namespace {
 			u.moon_disc[i][2] = i == 0 ? 0.05f : 0.034f;
 			u.moon_disc[i][3] = std::atan2(-0.3f, f.moon_phase[i] < 0.5f ? -1.0f : 1.0f);
 			const float k     = seen * smoothstep(-1.0f, 6.0f, elev) * (lit > 0.01f ? 1.0f : 0.0f);
-			const Rgb   c     = scale(moon_colours[i], (i == 0 ? 0.42f : 0.34f) * k);
+			const Rgb   c     = scale(moon_colour(i), (i == 0 ? 0.42f : 0.34f) * k);
 			set4(u.moon_tint[i], c, f.moon_phase[i]);
 		}
 
@@ -391,23 +399,8 @@ bool Light_frame::classic() const {
 	if (!enabled || original) {
 		return true;
 	}
-	switch (palette) {
-	case 0:
-	case 1:
-	case 2:
-	case 4:
-	case 5:
-	case 6:
-	case 7:
-	case 10:
-	case 11:
-	case 12:
-		return false;
-	default:
-		return true;
-	}
+	return !Relit_data::get().replaces_palette(palette);
 }
-
 /*
  *  U7 has daylight from 5:00 to 21:00, the sun climbing to 62 degrees at
  *  13:00, crossing from the east through the south to the west.  With
@@ -440,7 +433,7 @@ float Light_frame::sun_direction(float dir[3], float& elevation) const {
  */
 float Light_frame::moon_direction(int moon, float dir[3], float& elevation) const {
 	constexpr float pi       = 3.14159265f;
-	constexpr float peaks[2] = {60.0f, 46.0f};
+	const float*    peaks    = Relit_data::get().sky.moon_peak;
 	const float     p        = moon_phase[moon];
 	const float     dh       = std::fmod(hour - (13.0f + 24.0f * p) + 84.0f, 24.0f) - 12.0f;    // Hours from its highest.
 	const float     t        = 0.5f + dh / 12.0f;                                               // 0 rising, 1 setting.
@@ -458,10 +451,11 @@ void Light_frame::moon_light(int moon, float rgb[3]) const {
 	float       elevation;
 	const float lit = moon_direction(moon, dir, elevation);
 	// Half lit, it's a third as bright as full; low, it's dim.
-	const float k = moon_gains[moon] * lit * std::sqrt(lit) * smoothstep(0.0f, 10.0f, elevation);
-	rgb[0]        = moon_colours[moon].r * k;
-	rgb[1]        = moon_colours[moon].g * k;
-	rgb[2]        = moon_colours[moon].b * k;
+	const float k = Relit_data::get().sky.moon_gain[moon] * lit * std::sqrt(lit) * smoothstep(0.0f, 10.0f, elevation);
+	const Rgb colour = moon_colour(moon);
+	rgb[0]           = colour.r * k;
+	rgb[1]           = colour.g * k;
+	rgb[2]           = colour.b * k;
 }
 
 /*
@@ -472,15 +466,17 @@ void Light_frame::moon_light(int moon, float rgb[3]) const {
  *  nothing jumps as one moon grows brighter than the other.)
  */
 Light_frame::Key_lights Light_frame::key_lights() const {
-	constexpr Rgb noon   = {1.00f, 0.95f, 0.86f};
-	constexpr Rgb sunset = {1.00f, 0.48f, 0.20f};
+	const Relit_data::Sky& data = Relit_data::get().sky;
+	const Rgb              noon   = to_rgb(data.sun_noon);
+	const Rgb              sunset = to_rgb(data.sun_sunset);
+	const Rgb              still_moon = to_rgb(data.still_moon);
 	Key_lights    k;
 	k.daylight       = sun_direction(k.dir, k.elevation);
 	const float warm = 1.0f - smoothstep(4.0f, 30.0f, k.elevation);
 	k.night          = 1.0f - smoothstep(0.0f, 0.06f, k.daylight);
 	k.sun            = k.night <= 0;
 	if (k.sun) {
-		const Rgb c = scale(mix(noon, sunset, warm), 2.6f * k.daylight * smoothstep(0.06f, 0.25f, k.daylight));
+		const Rgb c = scale(mix(noon, sunset, warm), data.sun_gain * k.daylight * smoothstep(0.06f, 0.25f, k.daylight));
 		k.rgb[0]    = c.r;
 		k.rgb[1]    = c.g;
 		k.rgb[2]    = c.b;
