@@ -345,6 +345,23 @@ std::string Mui_dialogue::speaker() const {
 	return faces[size_t(slot)].name;
 }
 
+Speech_speaker Mui_dialogue::speaker_info() const {
+	Speech_speaker who;
+	const int      slot = text_slot >= 0 ? text_slot : active;
+	if (slot < 0 || slot > 1 || !faces[size_t(slot)].used) {
+		return who;
+	}
+	const Face& f = faces[size_t(slot)];
+	who.name      = f.name;
+	who.npc       = f.npc;
+	who.face      = f.face_num;
+	who.sex       = f.sex;
+	who.desc      = f.desc;
+	who.creature  = f.creature;
+	who.avatar    = f.avatar;
+	return who;
+}
+
 /*
  *  Layout (reference pixels at 720 high, times the theme scale): a panel
  *  at the bottom centre with the portrait cards at its sides, the speaker
@@ -485,7 +502,7 @@ void Mui_dialogue::show_page(const std::vector<std::string>& lines) {
 	dirty = true;
 	paint();
 	if (Tts::get().enabled()) {
-		Tts::get().say(page_text, Speech_kind::conversation, speaker());
+		Tts::get().say(page_text, Speech_kind::conversation, speaker_info());
 	}
 }
 

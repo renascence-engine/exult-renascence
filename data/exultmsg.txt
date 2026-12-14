@@ -1457,4 +1457,10 @@
 0x1007:The voice that reads the story. Applies from the next conversation.
 0x1008:Automatic (the best voice installed)
 0x1009:Read-aloud unavailable on this system
-0x100A:The voice that reads the story. Only standard voices are installed. For a more natural one, open System Settings > Accessibility > Spoken Content > System voice > Manage Voices and download a Premium voice (Siri voices cannot be used by apps).
+0x100A:The voice that reads the story. Only standard voices are installed. For a more natural one, open System Settings > Accessibility > Read & Speak and click the small (i) button beside System voice, then download a Premium voice (older macOS: Accessibility > Spoken Content > System voice > the (i) button). Siri voices cannot be used by apps.
+0x100B:A voice for each character
+0x100C:Men and women get their own voices, and each character keeps the same voice. Off: everyone is read by the narrator voice. Applies from the next conversation.
+0x100D:Speaking pace
+0x100E:How fast the voices read. 100% is a little slower than the system's own pace. Applies from the next conversation.
+0x100F:Creatures speak
+0x1010:Also read what animals, monsters and ghosts say. Off: only people are read. Applies from the next conversation.
