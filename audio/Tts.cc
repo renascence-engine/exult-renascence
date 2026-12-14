@@ -17,6 +17,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Audio.h"
 #include "AudioMixer.h"
 #include "Configuration.h"
+#include "Voice_player.h"
 #include "actors.h"
 #include "font_map.h"
 #include "game.h"
@@ -69,6 +70,7 @@ std::unique_ptr<Speech_backend> Tts::make_backend(const std::string& which) cons
 }
 
 void Tts::configure() {
+	Voice_player::get().configure();    // Voice clips (docs/voice_pack.md): off unless config/audio/voice/enabled says so.
 	std::string enabled;
 	config->value("config/audio/tts/enabled", enabled, "off");
 	const bool want = enabled == "on" || enabled == "yes";
@@ -155,6 +157,9 @@ void Tts::configure() {
 		+ " ssml=" + (use_ssml && backend && backend->supports_ssml() ? "yes" : "no"));
 }
 
+bool Tts::lines_wanted() const {
+	return on || Voice_player::get().enabled();
+}
 void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 	backend = std::move(b);
 	if (backend) {
@@ -181,6 +186,18 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const std::string&
 }
 
 void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker) {
+	// A page that has a clip in the voice pack is played from it, and the live voice stays quiet for it.
+	Voice_player& clips = Voice_player::get();
+	if (kind == Speech_kind::conversation && clips.enabled() && clips.play_page(game_text, speaker)) {
+		if (on) {
+			queue.stop();
+			stop_playing("clip", 0);
+			if (backend) {
+				backend->stop();
+			}
+		}
+		return;
+	}
 	if (!on) {
 		return;
 	}
@@ -287,6 +304,9 @@ void Tts::stop_playing(const char* reason, uint64_t generation) {
 }
 
 void Tts::stop(const char* reason) {
+	if (Voice_player::get().enabled()) {
+		Voice_player::get().stop(reason);
+	}
 	if (!on) {
 		return;
 	}
@@ -302,6 +322,9 @@ void Tts::stop(const char* reason) {
 }
 
 void Tts::end_session() {
+	if (Voice_player::get().enabled()) {
+		Voice_player::get().stop("closed");
+	}
 	if (!on) {
 		return;
 	}
