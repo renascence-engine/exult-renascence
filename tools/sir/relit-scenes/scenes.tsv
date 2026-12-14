@@ -1,0 +1,16 @@
+# Relit phase 1 scenes (Black Gate). Coordinates from britannia-relit gumps/TestPlaces_gump.cc, see full-analysis.md 6.3.
+# name	x	y	z	times (h:mm, comma list)	description	variant	phase
+trinsic-day	1040	2214	0	12:00	Trinsic day street		1
+trinsic-dusk	1040	2214	0	18:30	Trinsic dusk		1
+trinsic-night-still	1046	2218	0	23:00	Trinsic night, still		1
+trinsic-night-walk	1046	2218	0	23:00	Trinsic night, Avatar walking (mid-stride when frozen)	walk	1
+fight	1040	2214	0	12:00,23:00	Six shape-528 hostiles beside the Avatar	fight	1
+britain-bakery	884	1404	0	06:00,12:00,18:30,23:00	Britain bakery interior		1
+trinsic-house	1065	2228	0	06:00,12:00,18:30,23:00	Trinsic house, Avatar inside so the roof is hidden	house	1
+cave-fire	653	1871	0	06:00,12:00,18:30,23:00	Cave with fire		1
+cave-day	840	990	0	06:00,12:00,18:30,23:00	Cave daylight		1
+deep-forest	216	936	0	06:00,12:00,18:30,23:00	Deep forest		1
+castle-british	926	1135	0	06:00,12:00,18:30,23:00	Castle British		1
+magic-weapons	1458	2711	0	06:00,12:00,18:30,23:00	Magic weapons shop		1
+moongate	1026	2436	0	06:00,12:00,18:30,23:00	Moongate		1
+treasure-room	2853	2756	0	06:00,12:00,18:30,23:00	Treasure room		1
