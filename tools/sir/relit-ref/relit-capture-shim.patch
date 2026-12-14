@@ -1,0 +1,604 @@
+diff --git a/Makefile.mingw b/Makefile.mingw
+index 4bef500..cb08c7d 100644
+--- a/Makefile.mingw
++++ b/Makefile.mingw
+@@ -185,7 +185,10 @@ else
+ 	MTHREADS:=-mthreads
+ endif
+ 
+-EXTRA_OPTIONS:=$(DEBUG_LEVEL) $(DEF_DEBUG) $(USE_USECODE_DEBUGGER)
++ifdef RELIT_CAPTURE_SHIM
++	DEF_RELIT_SHIM:=-DRELIT_CAPTURE_SHIM
++endif
++EXTRA_OPTIONS:=$(DEBUG_LEVEL) $(DEF_DEBUG) $(USE_USECODE_DEBUGGER) $(DEF_RELIT_SHIM)
+ 
+ ifndef OPT_LEVEL
+ 	OPT_LEVEL:=-O2
+diff --git a/devscript.cc b/devscript.cc
+index f2de273..1495de1 100644
+--- a/devscript.cc
++++ b/devscript.cc
+@@ -69,6 +69,7 @@
+ #include <sstream>
+ #include <string>
+ #include <vector>
++#include "relit_shim.h"
+ 
+ void Dev_print_birds();    // (gamerend.cc)
+ void Dev_fish_jump();      // (gamerend.cc)
+@@ -2619,6 +2620,50 @@ namespace {
+ 			std::getline(in, rest);
+ 			std::cout << "[dev]" << rest << std::endl;
+ 			return 0;
++#ifdef RELIT_CAPTURE_SHIM
++		} else if (cmd == "still") {    // still on|off: no walking or sleeping NPCs, no wildlife (the time queue stops).
++			std::string word;
++			in >> word;
++			Relit_shim::State& sh = Relit_shim::state();
++			Light_frame&       lf = Light_frame::get();
++			const bool         on = word != "off";
++			if (on && !sh.wildlife_held) {
++				sh.wildlife_was_on                     = lf.effect_on[Light_frame::Fx_wildlife];
++				lf.effect_on[Light_frame::Fx_wildlife] = false;
++				sh.wildlife_held                       = true;
++			} else if (!on && sh.wildlife_held) {
++				lf.effect_on[Light_frame::Fx_wildlife] = sh.wildlife_was_on;
++				sh.wildlife_held                       = false;
++			}
++			sh.still = on;
++			gwin->set_all_dirty();
++			return 50;
++		} else if (cmd == "shimclock") {    // shimclock <ms>: move the held clock the lighting reads.
++			Uint64 ms = 0;
++			in >> ms;
++			Relit_shim::state().clock_ms = ms;
++			gwin->set_all_dirty();
++			return 50;
++		} else if (cmd == "dump") {    // dump <dir>: every input and pass target of one frame, a manifest, and final.png.
++			std::string dir;
++			in >> dir;
++			if (!Relit_shim::begin_dump(dir)) {
++				return 0;
++			}
++			Light_frame::get().sea_reset = true;    // (The sea starts afresh, so it doesn't depend on the frames before.)
++			Mouse::mouse()->hide();
++			gwin->set_all_dirty();
++			gwin->paint();
++			const std::string png = dir + "/final.png";
++			SDL_IOStream*     dst = SDL_IOFromFile(png.c_str(), "wb");
++			if (!dst || !gwin->get_win()->screenshot(dst, false)) {
++				std::cerr << "[dev] screenshot to '" << png << "' failed" << std::endl;
++			}
++			Mouse::mouse()->show();
++			Relit_shim::note_file("final", png);
++			Relit_shim::end_dump();
++			return 50;
++#endif
+ 		} else if (cmd == "quit") {
+ 			std::cout << "[dev] quitting" << std::endl;
+ 			std::_Exit(0);
+diff --git a/exult.cc b/exult.cc
+index e82060f..8c4b2ca 100644
+--- a/exult.cc
++++ b/exult.cc
+@@ -118,6 +118,7 @@ static const SDL_TouchID EXSDL_MOUSE_TOUCHID = SDL_MOUSE_TOUCHID;
+ #	include <csignal>
+ #endif
+ 
++#include "relit_shim.h"
+ using namespace Pentagram;
+ 
+ #ifdef SDL_PLATFORM_IOS
+@@ -1365,6 +1366,9 @@ static void Handle_events() {
+ 	// shown (nothing moving), the old wait, so an idle game stays idle.
+ 	int vsync = 1;
+ 	config->value("config/video/vsync", vsync, vsync);
++#ifdef RELIT_CAPTURE_SHIM
++	vsync = 0;    // (Test build.)
++#endif
+ 	uint32 shown_before = gwin->blits;
+ 	while (!quitting_time) {
+ #ifdef USE_EXULTSTUDIO
+@@ -1414,7 +1418,7 @@ static void Handle_events() {
+ 		}
+ 
+ 		// Animate unless dormant.
+-		if (gwin->have_focus() && !dragging) {
++		if (gwin->have_focus() && !dragging && !Relit_shim::still()) {
+ 			const Uint64 t0 = SDL_GetPerformanceCounter();
+ 			gwin->get_tqueue()->activate(ticks);
+ 			gwin->prof_logic = int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
+@@ -1465,10 +1469,14 @@ static void Handle_events() {
+ 		}
+ 
+ 		// Smooth walking: people walking, and the view following them.
+-		gwin->update_smooth_walk(SDL_GetTicks());
++		if (!Relit_shim::still()) {
++			gwin->update_smooth_walk(SDL_GetTicks());
++		}
+ 		gwin->update_hover(SDL_GetTicks());
+ 		gwin->update_clock();
+-		gwin->update_wildlife(SDL_GetTicks());
++		if (!Relit_shim::still()) {
++			gwin->update_wildlife(SDL_GetTicks());
++		}
+ 
+ 		// Lerping stuff...
+ 		const int lerp    = gwin->is_lerping_enabled();
+diff --git a/gamerend.cc b/gamerend.cc
+index 0e915a9..37d0661 100644
+--- a/gamerend.cc
++++ b/gamerend.cc
+@@ -64,6 +64,10 @@
+ #include <map>
+ #include <tuple>
+ #include <utility>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
++#endif
+ 
+ /*
+  *  Paint just the map with given top-left-corner tile.
+@@ -4580,7 +4584,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
+ 
+ 	frame_out.trees = tree_count;
+ 	// Deep woods: dozens of trees round about (a town has a handful).
++#ifdef RELIT_CAPTURE_SHIM
++	frame_out.woods = smoothstep_f(35.0f, 70.0f, float(tree_count));    // (Test build: no easing over frames.)
++#else
+ 	frame_out.woods += (smoothstep_f(35.0f, 70.0f, float(tree_count)) - frame_out.woods) * 0.04f;
++#endif
+ 	std::sort(leaf_trees.begin(), leaf_trees.end(), [](const auto& a, const auto& b) {
+ 		return a.first < b.first;
+ 	});
+@@ -4688,7 +4696,17 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
+ 			frame_out.print_map.clear();
+ 			snow_prints.placed = false;
+ 		}
++#ifdef RELIT_CAPTURE_SHIM
++		// (Test build: not by address, which changes from run to run.)
++		std::sort(enchanted.begin(), enchanted.end(), [](Actor* a, Actor* b) {
++			const Tile_coord ta = a->get_tile();
++			const Tile_coord tb = b->get_tile();
++			return std::make_tuple(a->get_npc_num(), ta.tx, ta.ty, ta.tz, a->get_shapenum(), a)
++				   < std::make_tuple(b->get_npc_num(), tb.tx, tb.ty, tb.tz, b->get_shapenum(), b);
++		});
++#else
+ 		std::sort(enchanted.begin(), enchanted.end());
++#endif
+ 		enchanted.erase(std::unique(enchanted.begin(), enchanted.end()), enchanted.end());
+ 		// (Everyone is listed, for their shadows; with the footsteps effects off,
+ 		// as standing still on dry ground, so there is no wading or dust.)
+@@ -5495,6 +5513,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
+ 		return dx * dx + dy * dy;
+ 	};
+ 	std::sort(lights.begin(), lights.end(), [&](const Point_light& a, const Point_light& b) {
++#ifdef RELIT_CAPTURE_SHIM
++		if (a.shadow == b.shadow && dist2(a) == dist2(b)) {    // (Test build: ties broken the same way every run.)
++			return std::make_tuple(a.x, a.y, a.z) < std::make_tuple(b.x, b.y, b.z);
++		}
++#endif
+ 		return a.shadow != b.shadow ? a.shadow : dist2(a) < dist2(b);
+ 	});
+ }
+diff --git a/gamewin.cc b/gamewin.cc
+index cb76f95..6ca030f 100644
+--- a/gamewin.cc
++++ b/gamewin.cc
+@@ -105,6 +105,7 @@
+ #	include "server.h"
+ #endif
+ 
++#include "relit_shim.h"
+ using std::cerr;
+ using std::cout;
+ using std::endl;
+@@ -627,7 +628,7 @@ void Game_window::init_files(bool cycle) {
+ 	cycle_load_palette();
+ 
+ 	const unsigned long timer = SDL_GetTicks();
+-	srand(timer);    // Use time to seed rand. generator.
++	srand(Relit_shim::seed(timer));    // Use time to seed rand. generator.
+ 	// Force clock to start.
+ 	tqueue->add(timer, clock, this);
+ 	// Go to starting chunk
+@@ -1124,7 +1125,7 @@ void Game_window::send_location() {
+ }
+ 
+ bool Game_window::rotatecolours() {
+-	Uint32        ticks       = SDL_GetTicks();
++	Uint32        ticks       = Relit_shim::still() ? 0 : SDL_GetTicks();    // (Test build, still: the colours don't cycle.)
+ 	static Uint32 last_rotate = 0;
+ 	// Rotate less often if scaling and
+ 	//   not paletized.
+diff --git a/imagewin/imagewin.cc b/imagewin/imagewin.cc
+index f47749e..1eab07b 100644
+--- a/imagewin/imagewin.cc
++++ b/imagewin/imagewin.cc
+@@ -49,6 +49,7 @@ Boston, MA  02111-1307, USA.
+ #include <cstdlib>
+ #include <iostream>
+ #include <string>
++#include "relit_shim.h"
+ 
+ // Simulate HighDPI mode without OS or Display Support for it
+ // uncomment the define and set to a value greater than 1.0 to multiply the
+@@ -674,6 +675,11 @@ Image_buffer8* Image_window::get_ceiling_buffer() {
+ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
+ 	int    hwdepth = bpp;
+ 	uint32 flags   = SDL_WINDOW_HIGH_PIXEL_DENSITY;
++#ifdef RELIT_CAPTURE_SHIM
++	if (SDL_getenv("EXULT_HIDDEN_WINDOW")) {
++		flags |= SDL_WINDOW_HIDDEN;    // (Test build: no window on anyone's screen.)
++	}
++#endif
+ 	hwdepth        = Get_best_bpp(w, h, hwdepth);
+ 	if (!hwdepth) {
+ 		return false;
+@@ -728,6 +734,9 @@ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
+ 	}
+ 	int vsync = 1;
+ 	config->value("config/video/vsync", vsync, vsync);
++#ifdef RELIT_CAPTURE_SHIM
++	vsync = 0;    // (Test build.)
++#endif
+ 	SDL_SetRenderVSync(screen_renderer, vsync);
+ 
+ 	SDL_DisplayID original_displayID = SDL_GetDisplayForWindow(screen_window);
+diff --git a/imagewin/lightrender.cc b/imagewin/lightrender.cc
+index 1588e01..488c2c9 100644
+--- a/imagewin/lightrender.cc
++++ b/imagewin/lightrender.cc
+@@ -91,6 +91,10 @@
+ #include <iostream>
+ #include <string>
+ #include <utility>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
++#endif
+ 
+ namespace {
+ 	constexpr int max_lights    = 64;    // These must match frame.glsl.
+@@ -872,7 +876,11 @@ bool Light_renderer::init() {
+ 		return false;
+ 	}
+ 	uniforms.assign(sizeof(Frame_uniforms), 0);
++#ifdef RELIT_CAPTURE_SHIM
++	start_ticks = 0;    // (So u.tex_size[2] is the held clock itself.)
++#else
+ 	start_ticks = SDL_GetTicks();
++#endif
+ 	return load_lut(Light_frame::get().lut);
+ }
+ 
+@@ -1462,8 +1470,63 @@ void Light_renderer::run_pass(Pass& pass) {
+ 	SDL_SetRenderTarget(renderer, pass.target);
+ 	SDL_SetGPURenderState(renderer, pass.state);
+ 	SDL_RenderTexture(renderer, placeholder, nullptr, nullptr);
++#ifdef RELIT_CAPTURE_SHIM
++	if (Relit_shim::dumping()) {    // (Test build: the target of each named pass, read back.)
++		char name[24] = "";
++		for (int i = 0; i < shadow_passes; i++) {
++			if (&pass == &occlusion[i]) {
++				std::snprintf(name, sizeof(name), "occlusion%d", i);
++			} else if (&pass == &blur[i]) {
++				std::snprintf(name, sizeof(name), "blur%d", i);
++			}
++		}
++		for (int i = 0; i < 4; i++) {
++			if (&pass == &bloom[i]) {
++				std::snprintf(name, sizeof(name), "bloom%d", i);
++			}
++		}
++		if (&pass == &ao) {
++			std::snprintf(name, sizeof(name), "ao");
++		} else if (&pass == &ao_blur) {
++			std::snprintf(name, sizeof(name), "ao_blur");
++		} else if (&pass == &glow) {
++			std::snprintf(name, sizeof(name), "glow");
++		} else if (&pass == &mask) {
++			std::snprintf(name, sizeof(name), "mask");
++		} else if (&pass == &shore) {
++			std::snprintf(name, sizeof(name), "shore");
++		}
++		if (name[0]) {
++			Relit_shim::dump_target(renderer, name);
++		}
++	}
++#endif
+ }
+ 
++#ifdef RELIT_CAPTURE_SHIM
++// Test build: every input of the passes, as raw bytes (rows packed tight).
++static void Dump_inputs(
++		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
++		const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
++		const Light_frame& frame) {
++	const int    w     = surface->w;
++	const int    h     = surface->h;
++	const size_t pitch = size_t(surface->pitch);
++	Relit_shim::dump_rows("index", static_cast<const unsigned char*>(surface->pixels), size_t(w), h, pitch, w, h, "R8");
++	Relit_shim::dump_rows("surface_plane", reinterpret_cast<const unsigned char*>(surface_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
++	Relit_shim::dump_rows("normal_plane", reinterpret_cast<const unsigned char*>(normal_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
++	Relit_shim::dump_rows("ceiling_plane", reinterpret_cast<const unsigned char*>(ceiling_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
++	Relit_shim::dump_rows("fx_layer", effects, size_t(w), h, pitch, w, h, "R8");
++	Relit_shim::dump_rows("glass_layer", glass, size_t(w), h, pitch, w, h, "R8");
++	Relit_shim::dump_bytes("palette_albedo", albedo, 256 * 3, 256, 1, "RGB8");
++	Relit_shim::dump_bytes("palette_live", live, 256 * 3, 256, 1, "RGB8");
++	Relit_shim::dump_bytes("roof_map", frame.roof_map.data(), frame.roof_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "RGBA8");
++	Relit_shim::dump_bytes("terrain_map", frame.terrain_map.data(), frame.terrain_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "R8");
++	Relit_shim::dump_bytes("leaf_map", frame.leaf_map.data(), frame.leaf_map.size() * 2, Light_frame::roof_map_w, Light_frame::roof_map_h, "R16");
++	Relit_shim::dump_bytes("print_map", frame.print_map.data(), frame.print_map.size(), Light_frame::print_map_size, Light_frame::print_map_size, "R8");
++	Relit_shim::dump_bytes("river_map", frame.river_map.data(), frame.river_map.size(), Light_frame::river_map_size, Light_frame::river_map_size, "RGBA8");
++}
++#endif
+ bool Light_renderer::prepare(
+ 		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
+ 		const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
+@@ -1488,6 +1551,11 @@ bool Light_renderer::prepare(
+ 						   ? frame.river_map.data() : nullptr)) {
+ 		return false;
+ 	}
++#ifdef RELIT_CAPTURE_SHIM
++	if (Relit_shim::dumping()) {
++		Dump_inputs(surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live, frame);
++	}
++#endif
+ 	auto& u          = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
+ 	u                = Frame_uniforms{};
+ 	u.tex_size[0]    = float(width);
+@@ -1539,8 +1607,12 @@ bool Light_renderer::prepare(
+ 				sum += h;
+ 			}
+ 			const float target = float(sum / double(frame.terrain_map.size())) * 0.25f;
++#ifdef RELIT_CAPTURE_SHIM
++			mean_z             = target;    // (The clock is held: no easing, so it doesn't depend on the frames before.)
++#else
+ 			const float dt     = std::min(float(now - last) / 1000.0f, 1.0f);
+ 			mean_z             = mean_z < 0.0f ? target : mean_z + (target - mean_z) * (1.0f - std::exp(-dt / 1.2f));
++#endif
+ 		} else {
+ 			mean_z = 0.0f;
+ 		}
+@@ -1849,6 +1921,14 @@ bool Light_renderer::prepare(
+ 	u.env2[1] += 1000.0f * float(n);    // (Leaf count in the low part.)
+ 	u.env2[2] = frame.world_x - float(origin_x);
+ 	u.env2[3] = frame.world_y - float(origin_y);
++#ifdef RELIT_CAPTURE_SHIM
++	if (Relit_shim::dumping()) {    // (As set before the first pass: the passes change pass[], sea[] and tex_size[2] as they go.)
++		const char* const names[4] = {"uniform_block0", "uniform_block1", "uniform_block2", "uniform_block3"};
++		for (int i = 0; i < 4; i++) {
++			Relit_shim::dump_bytes(names[i], uniforms.data() + block_starts[i], block_starts[i + 1] - block_starts[i], 0, 0, "std140");
++		}
++	}
++#endif
+ 	if (frame.classic()) {    // No shadows or glow needed.
+ 		set_uniforms(lighting_state);
+ 		return true;
+@@ -2013,6 +2093,9 @@ bool Light_renderer::draw(const SDL_FRect* dst) {
+ 	SDL_SetRenderTarget(renderer, lit);
+ 	SDL_SetGPURenderState(renderer, lighting_state);
+ 	SDL_RenderTexture(renderer, placeholder, &src, nullptr);
++#ifdef RELIT_CAPTURE_SHIM
++	Relit_shim::dump_target(renderer, "lit");
++#endif
+ 
+ 	auto& u      = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
+ 	u.effects[3] = float(oh);
+@@ -2021,11 +2104,17 @@ bool Light_renderer::draw(const SDL_FRect* dst) {
+ 	set_uniforms(water_state);
+ 	SDL_SetGPURenderState(renderer, skip & 1 ? nullptr : water_state);
+ 	SDL_RenderTexture(renderer, lit, nullptr, nullptr);
++#ifdef RELIT_CAPTURE_SHIM
++	Relit_shim::dump_target(renderer, "wet");
++#endif
+ 	// (The air goes back into 'lit', which isn't needed any more.)
+ 	SDL_SetRenderTarget(renderer, lit);
+ 	set_uniforms(air_state);
+ 	SDL_SetGPURenderState(renderer, skip & 2 ? nullptr : air_state);
+ 	SDL_RenderTexture(renderer, wet, nullptr, nullptr);
++#ifdef RELIT_CAPTURE_SHIM
++	Relit_shim::dump_target(renderer, "air");
++#endif
+ 	SDL_SetRenderTarget(renderer, window);
+ 
+ 	set_uniforms(post_state);
+diff --git a/relit_shim.h b/relit_shim.h
+new file mode 100644
+index 0000000..ed3e855
+--- /dev/null
++++ b/relit_shim.h
+@@ -0,0 +1,191 @@
++/*
++ *  relit_shim.h - Capture and determinism shim for test builds.
++ *
++ *  Copyright (C) 2026  Britannia Relit
++ *  Shim additions Copyright (C) 2026  the Serpent Isle Restored project
++ *
++ *  This program is free software; you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation; either version 2 of the License, or
++ *  (at your option) any later version.
++ *
++ *  This program is distributed in the hope that it will be useful,
++ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *  GNU General Public License for more details.
++ *
++ *  You should have received a copy of the GNU General Public License
++ *  along with this program; if not, write to the Free Software
++ *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
++ */
++#ifndef RELIT_SHIM_H
++#define RELIT_SHIM_H
++/*
++ *  Test-only hooks for the lighting comparison harness.  Built only with
++ *  -DRELIT_CAPTURE_SHIM (make -f Makefile.mingw RELIT_CAPTURE_SHIM=1).  Without
++ *  it every hook below is a no-op that the compiler removes, so a normal build
++ *  is unchanged.
++ *
++ *  With it:
++ *    - the clock the lighting reads (SDL_GetTicks in gamerend.cc and
++ *      lightrender.cc, and so u.tex_size[2]) is held at EXULT_SHIM_CLOCK_MS
++ *      (default 10000) until the dev script's 'shimclock' moves it;
++ *    - rand() is seeded from EXULT_SHIM_SEED (default 12345);
++ *    - vsync is off;
++ *    - EXULT_HIDDEN_WINDOW=1 creates the window hidden;
++ *    - EXULT_SHIM_STILL=1 starts the game still (see 'still' below);
++ *    - the dev script gets 'still on|off', 'shimclock <ms>' and 'dump <dir>'.
++ */
++#ifdef RELIT_CAPTURE_SHIM
++#	include <SDL3/SDL.h>
++#	include <algorithm>
++#	include <cstdint>
++#	include <iterator>
++#	include <cstdio>
++#	include <cstdlib>
++#	include <fstream>
++#	include <iostream>
++#	include <string>
++#	include <vector>
++namespace Relit_shim {
++	struct Entry {
++		std::string name;
++		size_t      bytes = 0;
++		int         w = 0, h = 0;
++		std::string format;
++		uint64_t    hash = 0;
++	};
++	struct State {
++		Uint64             clock_ms = 10000;
++		unsigned           seed     = 12345;
++		bool               still    = false;
++		bool               dumping  = false;
++		bool               wildlife_was_on = true;
++		bool               wildlife_held   = false;    // (Wildlife was switched off by 'still'.)
++		std::string        dir;
++		std::vector<Entry> entries;
++		State() {
++			if (const char* c = SDL_getenv("EXULT_SHIM_CLOCK_MS")) {
++				clock_ms = Uint64(std::strtoull(c, nullptr, 10));
++			}
++			if (const char* s = SDL_getenv("EXULT_SHIM_SEED")) {
++				seed = unsigned(std::strtoul(s, nullptr, 10));
++			}
++			still = SDL_getenv("EXULT_SHIM_STILL") != nullptr;    // (Still from the first frame.)
++		}
++	};
++	inline State& state() {
++		static State s;
++		return s;
++	}
++	// The held clock, in place of SDL_GetTicks.
++	inline Uint64 ticks() {
++		return state().clock_ms;
++	}
++	inline unsigned seed(unsigned) {
++		return state().seed;
++	}
++	inline bool still() {
++		return state().still;
++	}
++	inline bool dumping() {
++		return state().dumping;
++	}
++	inline uint64_t fnv1a64(const void* data, size_t n) {
++		uint64_t h = 1469598103934665603ull;
++		auto*    p = static_cast<const unsigned char*>(data);
++		for (size_t i = 0; i < n; i++) {
++			h = (h ^ p[i]) * 1099511628211ull;
++		}
++		return h;
++	}
++	inline bool begin_dump(const std::string& dir) {
++		State& s = state();
++		if (!SDL_CreateDirectory(dir.c_str())) {
++			std::cerr << "[shim] can't make '" << dir << "': " << SDL_GetError() << std::endl;
++			return false;
++		}
++		s.dir     = dir;
++		s.dumping = true;
++		s.entries.clear();
++		return true;
++	}
++	// One raw file <dir>/<name>.bin and a manifest row.
++	inline void dump_bytes(const char* name, const void* data, size_t bytes, int w = 0, int h = 0, const char* format = "") {
++		State& s = state();
++		if (!s.dumping || !data) {
++			return;
++		}
++		std::ofstream out(s.dir + "/" + name + ".bin", std::ios::binary);
++		out.write(static_cast<const char*>(data), std::streamsize(bytes));
++		s.entries.push_back({name, bytes, w, h, format, fnv1a64(data, bytes)});
++	}
++	// Rows of row_bytes, pitch apart, packed tight.
++	inline void dump_rows(
++			const char* name, const unsigned char* data, size_t row_bytes, int rows, size_t pitch, int w, int h, const char* format) {
++		if (!state().dumping || !data) {
++			return;
++		}
++		std::vector<unsigned char> packed(row_bytes * size_t(rows));
++		for (int y = 0; y < rows; y++) {
++			std::copy(data + size_t(y) * pitch, data + size_t(y) * pitch + row_bytes, packed.begin() + std::ptrdiff_t(size_t(y) * row_bytes));
++		}
++		dump_bytes(name, packed.data(), packed.size(), w, h, format);
++	}
++	// The current render target, read back.
++	inline void dump_target(SDL_Renderer* renderer, const char* name) {
++		if (!state().dumping) {
++			return;
++		}
++		SDL_Surface* surf = SDL_RenderReadPixels(renderer, nullptr);
++		if (!surf) {
++			std::cerr << "[shim] readback of " << name << " failed: " << SDL_GetError() << std::endl;
++			return;
++		}
++		const int bpp = SDL_BYTESPERPIXEL(surf->format);
++		dump_rows(
++				name, static_cast<const unsigned char*>(surf->pixels), size_t(surf->w) * size_t(bpp), surf->h, size_t(surf->pitch),
++				surf->w, surf->h, SDL_GetPixelFormatName(surf->format));
++		SDL_DestroySurface(surf);
++	}
++	// Adds a file written by someone else (the presented frame) to the manifest.
++	inline void note_file(const char* name, const std::string& path) {
++		State&        s = state();
++		std::ifstream in(path, std::ios::binary);
++		if (!in) {
++			return;
++		}
++		std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
++		s.entries.push_back({name, bytes.size(), 0, 0, "png", fnv1a64(bytes.data(), bytes.size())});
++	}
++	inline void end_dump() {
++		State& s = state();
++		if (!s.dumping) {
++			return;
++		}
++		s.dumping = false;
++		std::ofstream out(s.dir + "/manifest.txt");
++		out << "# relit capture manifest v1\n";
++		out << "# hash: FNV-1a 64-bit over the bytes of the file, lower-case hex\n";
++		out << "clock_ms\t" << s.clock_ms << "\nseed\t" << s.seed << "\n";
++		out << "# name\tfile\tbytes\twidth\theight\tformat\thash\n";
++		for (const Entry& e : s.entries) {
++			char hex[17];
++			std::snprintf(hex, sizeof(hex), "%016llx", static_cast<unsigned long long>(e.hash));
++			out << e.name << "\t" << e.name << (e.format == "png" ? ".png" : ".bin") << "\t" << e.bytes << "\t" << e.w << "\t" << e.h
++				<< "\t" << e.format << "\t" << hex << "\n";
++		}
++		std::cout << "[shim] dumped " << s.entries.size() << " files to " << s.dir << std::endl;
++	}
++}    // namespace Relit_shim
++#else
++namespace Relit_shim {
++	constexpr bool still() {
++		return false;
++	}
++	constexpr unsigned seed(unsigned fallback) {
++		return fallback;
++	}
++}    // namespace Relit_shim
++#endif
++#endif
