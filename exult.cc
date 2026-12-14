@@ -83,6 +83,12 @@
 #include "smoothzoom.h"
 #include "touchui.h"
 #include "u7drag.h"
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SHIM_TICKS() Relit_shim::game_ticks()
+#else
+#	define SHIM_TICKS() SDL_GetTicks()
+#endif
 #include "ucmachine.h"
 #include "utils.h"
 #include "verify.h"
@@ -1597,6 +1603,7 @@ static void Handle_events() {
 	// step so it only ever fires once per stop.
 	bool lerp_stop_anchored = false;
 	while (!quitting_time) {
+		Relit_shim::step();    // (Test build: the game clock.)
 #ifdef USE_EXULTSTUDIO
 		Server_delay();    // Handle requests.
 #else
@@ -1616,7 +1623,7 @@ static void Handle_events() {
 		Ui_frame_timing::frame_begin();
 
 		// Get current time.
-		const uint32 ticks = SDL_GetTicks();
+		const uint32 ticks = SHIM_TICKS();
 #if defined(_WIN32) && defined(USE_EXULTSTUDIO)
 		if (ticks - Game::get_ticks() < 10) {
 			// Reducing processor usage with a slight delay.
@@ -1646,7 +1653,7 @@ static void Handle_events() {
 		Controller::tick(ticks);
 
 		// Animate unless dormant.
-		if (gwin->have_focus() && !dragging) {
+		if (gwin->have_focus() && !dragging && !Relit_shim::still()) {
 			gwin->get_tqueue()->activate(ticks);
 		}
 
@@ -1696,7 +1703,9 @@ static void Handle_events() {
 		// Smooth walking: repaint actors gliding between tiles, and glide
 		// the view on the camera actor's steps (in place of smooth
 		// scrolling, except on a moving ship or cart).
-		gwin->update_gliders();
+		if (!Relit_shim::still()) {
+			gwin->update_gliders();
+		}
 		Barge_object* glide_barge = gwin->get_moving_barge();
 		const bool    view_glides = gwin->is_smooth_walk() && !(glide_barge && glide_barge->contains(gwin->get_main_actor()));
 		const bool    didglide    = view_glides && gwin->paint_camera_glide();
@@ -1780,8 +1789,8 @@ static void Handle_events() {
 			last_x = last_y = -1;
 		}
 		// update mousecursor appearance if needed
-		if (last_speed_cursor + 100 < SDL_GetTicks() && !dragging) {
-			last_speed_cursor = SDL_GetTicks();
+		if (last_speed_cursor + 100 < SHIM_TICKS() && !dragging) {
+			last_speed_cursor = SHIM_TICKS();
 			Mouse::mouse()->set_speed_cursor();
 			Mouse::mouse_update = true;
 		}

@@ -45,6 +45,7 @@ Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "perf.h"
 #include "relit/lightrender.h"
+#include "relit_shim.h"
 #include "scale_scalefx.h"
 #include "scalefx_gpu.h"
 #include "scalefx_gpu_ui.h"
@@ -708,6 +709,11 @@ Image_buffer8* Image_window::get_ceiling_buffer() {
 bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	int    hwdepth = bpp;
 	uint32 flags   = SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#ifdef RELIT_CAPTURE_SHIM
+	if (SDL_getenv("EXULT_HIDDEN_WINDOW")) {
+		flags |= SDL_WINDOW_HIDDEN;    // (Test build: no window on anyone's screen.)
+	}
+#endif
 	hwdepth        = Get_best_bpp(w, h, hwdepth);
 	if (!hwdepth) {
 		return false;
@@ -786,6 +792,9 @@ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	}
 	int vsync = 1;
 	config->value("config/video/vsync", vsync, vsync);
+#ifdef RELIT_CAPTURE_SHIM
+	vsync = 0;    // (Test build.)
+#endif
 	SDL_SetRenderVSync(screen_renderer, vsync);
 
 	SDL_DisplayID original_displayID = SDL_GetDisplayForWindow(screen_window);

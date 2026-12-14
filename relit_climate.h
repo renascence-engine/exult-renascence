@@ -1,7 +1,7 @@
 /*
  *  relit_climate.h - The calendar and the moons for the Relit lighting
  *
- *  Copyright (C) 2026  Britannia Relit (adopted from f2fdb21 gamerend.cc, GPL-2.0-or-later)
+ *  Copyright (C) 2026  Britannia Relit (adopted from f2fdb21 climate.h, GPL-2.0-or-later)
  *  Copyright (C) 2026  The Exult Team
  *
  *  This program is free software; you can redistribute it and/or modify

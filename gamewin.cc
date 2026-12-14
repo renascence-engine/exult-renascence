@@ -108,6 +108,10 @@
 #	include "server.h"
 #endif
 
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cerr;
 using std::cout;
 using std::endl;
@@ -602,7 +606,7 @@ void Game_window::init_files(bool cycle) {
 	cycle_load_palette();
 
 	const unsigned long timer = SDL_GetTicks();
-	srand(timer);    // Use time to seed rand. generator.
+	srand(Relit_shim::seed(timer));    // Use time to seed rand. generator.
 	// Force clock to start.
 	tqueue->add(timer, clock, this);
 	clock->load_palette_rules();      // Optional mod palettes.
@@ -1084,7 +1088,7 @@ void Game_window::send_location() {
 }
 
 bool Game_window::rotatecolours() {
-	Uint32        ticks       = SDL_GetTicks();
+	Uint32        ticks       = Relit_shim::still() ? 0 : SDL_GetTicks();    // (Test build, still: the colours don't cycle.)
 	static Uint32 last_rotate = 0;
 	// Rotate less often if scaling and
 	//   not paletized.

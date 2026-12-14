@@ -57,6 +57,14 @@ class Spellbook_object;
 class Virtue_stone_object;
 class Dead_body;
 class Ordering_info;
+#ifdef RELIT_CAPTURE_SHIM
+class Game_object;
+// (Test build: the painter's dependency sets are ordered by when each object
+// was made, not by its address, which changes from run to run.)
+struct Relit_object_less {
+	bool operator()(const Game_object* a, const Game_object* b) const;
+};
+#endif
 
 template <class T>
 class T_Object_list;
@@ -90,7 +98,13 @@ private:
 	Game_object*       prev;
 
 public:
+#ifdef RELIT_CAPTURE_SHIM
+	using Game_object_set = std::set<Game_object*, Relit_object_less>;
+	static inline uint32 relit_next_serial = 0;
+	uint32               relit_serial      = ++relit_next_serial;    // (Test build: order made.)
+#else
 	using Game_object_set = std::set<Game_object*>;
+#endif
 
 private:
 	Game_object_set dependencies;    // Objects which must be painted before
@@ -559,6 +573,12 @@ public:
 	virtual bool set_usecode(int ui, const char* nm = nullptr);
 	bool         usecode_exists() const;
 };
+
+#ifdef RELIT_CAPTURE_SHIM
+inline bool Relit_object_less::operator()(const Game_object* a, const Game_object* b) const {
+	return (a ? a->relit_serial : 0) < (b ? b->relit_serial : 0);
+}
+#endif
 
 inline Game_object_weak weak_from_obj(Game_object* obj) {
 	return obj ? obj->weak_from_this() : Game_object_weak();

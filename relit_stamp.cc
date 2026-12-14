@@ -46,6 +46,11 @@
 #include <cmath>
 #include <map>
 #include <tuple>
+
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
+#endif
 #include <utility>
 
 int Light_brightness(const Game_object* obj, const Hd_light** kind) {

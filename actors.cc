@@ -91,6 +91,10 @@
 #	include "server.h"
 #endif
 
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cerr;
 using std::cout;
 using std::endl;

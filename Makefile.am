@@ -125,6 +125,7 @@ EXULTSOURCES =	\
 	relit_data_game.cc	\
 	relit_frame.cc	\
 	relit_climate.cc	\
+	relit_devscript.cc	\
 	relit_climate.h	\
 	relit_collect.cc	\
 	relit_collect.h	\
