@@ -38,9 +38,14 @@ $task = "SIR-relit-hidden-$Tag"
 
 if ($Direct) {
 	foreach ($e in 'out', 'err', 'watch', 'done') { Remove-Item "$base.$e" -ErrorAction SilentlyContinue }
-	& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path -Inner -Tag $Tag -Exe $Exe -ExeArgs $ExeArgs -Env $Env -WorkDir $WorkDir -OutDir $OutDir
+	# Empty strings are dropped when calling powershell.exe, so pass only the parameters that have a value.
+	$a = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $MyInvocation.MyCommand.Path, '-Inner', '-Tag', $Tag, '-Exe', $Exe, '-OutDir', $OutDir, '-TimeoutSec', $TimeoutSec)
+	if ($ExeArgs) { $a += '-ExeArgs', $ExeArgs }
+	if ($Env) { $a += '-Env', $Env }
+	if ($WorkDir) { $a += '-WorkDir', $WorkDir }
+	& powershell.exe @a
 	foreach ($e in 'out', 'err', 'watch') { if (Test-Path "$base.$e") { Get-Content "$base.$e" } }
-	if (Select-String -Path "$base.watch" -Pattern 'visible=1' -Quiet) { Write-Output 'VISIBLE WINDOW SEEN: run invalid'; exit 90 }
+	if (Select-String -Path "$base.watch" -Pattern ' visible=1$' -Quiet) { Write-Output 'VISIBLE WINDOW SEEN: run invalid'; exit 90 }
 	exit [int](Get-Content "$base.done" | Select-Object -First 1)
 }
 if (-not $Inner) {
@@ -66,7 +71,7 @@ if (-not $Inner) {
 	Write-Output '--- watch ---'
 	if (Test-Path "$base.watch") { Get-Content "$base.watch" }
 	$code = [int](Get-Content "$base.done" | Select-Object -First 1)
-	if ((Test-Path "$base.watch") -and (Select-String -Path "$base.watch" -Pattern 'visible=1' -Quiet)) { Write-Output 'VISIBLE WINDOW SEEN: run invalid'; exit 90 }
+	if ((Test-Path "$base.watch") -and (Select-String -Path "$base.watch" -Pattern ' visible=1$' -Quiet)) { Write-Output 'VISIBLE WINDOW SEEN: run invalid'; exit 90 }
 	exit $code
 }
 
@@ -101,7 +106,10 @@ $null = $p.Handle    # keeps ExitCode readable
 $seen = @{}
 $mods = @{}
 $n = 0
+$t0 = Get-Date
+$timedOut = $false
 while (-not $p.HasExited) {
+	if (((Get-Date) - $t0).TotalSeconds -gt $TimeoutSec) { $timedOut = $true; $p.Kill(); break }    # this child only, by handle
 	# GPU evidence: which graphics runtimes the child loaded (vulkan-1 + nvoglv64 = NVIDIA Vulkan ICD; d3d12 = D3D12)
 	try { foreach ($m in (Get-Process -Id $p.Id).Modules) { if ($m.ModuleName -match '^(vulkan-1|nvoglv64|nvwgf2umx|d3d12|d3d12core|dxgi)\.dll$') { $mods[$m.ModuleName] = $true } } } catch {}
 	# the child and its direct children
@@ -113,4 +121,4 @@ while (-not $p.HasExited) {
 $p.WaitForExit()
 @('windows seen for the child process (visible=1 would be a failure):') + @($seen.Keys | Sort-Object) + @("polls=$n", "gpu_modules=$(($mods.Keys | Sort-Object) -join ',')") | Set-Content "$base.watch"
 if ($seen.Count -eq 0) { Add-Content "$base.watch" 'none seen' }
-"$($p.ExitCode)" | Set-Content "$base.done"
+$(if ($timedOut) { Add-Content "$base.watch" "timeout=$TimeoutSec"; '91' } else { "$($p.ExitCode)" }) | Set-Content "$base.done"

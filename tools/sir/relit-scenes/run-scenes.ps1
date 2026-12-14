@@ -28,6 +28,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $runner = Join-Path $here 'run-hidden.ps1'
+# The MSYS2 CLANG64 runtime DLLs (SDL3, libc++, libpng...) are not on an SSH session's PATH.
+if ($env:PATH -notlike '*C:\msys64\clang64\bin*') { $env:PATH = 'C:\msys64\clang64\bin;' + $env:PATH }
 if (-not $DataPath) { $DataPath = Join-Path (Split-Path $Exe -Parent) 'data' }
 $all = @(Get-Content (Join-Path $here 'scenes.tsv') | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object {
 	$f = $_.Split("`t"); [pscustomobject]@{ Name = $f[0]; Times = $f[4]; Desc = $f[5] } })
@@ -89,9 +91,10 @@ foreach ($sc in $wanted) {
 				# Process-scope environment for the child only (run-hidden.ps1 -Env cannot carry ';').
 				$env:SDL_VIDEODRIVER = 'windows'; $env:SDL_GPU_DRIVER = 'vulkan'; $env:EXULT_HIDDEN_WINDOW = '1'
 				$env:EXULT_SHIM_STILL = '1'; $env:EXULT_DEV_SCRIPT = $script
+				$env:EXULT_SHIM_STEP_MS = '16'    # the game clock moves 16 ms a main-loop pass (walking, waits), not with real time
 				Get-ChildItem Env: | Where-Object { $_.Name -like 'EXULT_SHADED_*' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 				$sw = [Diagnostics.Stopwatch]::StartNew()
-				& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Direct -Tag run -OutDir $dir -Exe $Exe -ExeArgs "-c `"$dir\exult.cfg`" --game blackgate" -WorkDir (Split-Path $Exe -Parent) -TimeoutSec $TimeoutSec | Out-Null
+				& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Direct -Tag run -OutDir $dir -Exe $Exe -ExeArgs "-c `"$dir\exult.cfg`" --game blackgate --nomenu" -WorkDir (Split-Path $Exe -Parent) -TimeoutSec $TimeoutSec | Out-Null
 				$code = $LASTEXITCODE
 				$sw.Stop()
 				$n = if (Test-Path "$dir\dump") { @(Get-ChildItem "$dir\dump").Count } else { 0 }

@@ -8,7 +8,9 @@ Spec: `.agents/tasks/relit/full-analysis.md` section 6.3 and phase 1 in 6.2. Hid
 | `scripts/<scene>.script` | One dev-script text per scene (`#` comments, one command per line). Placeholders: `@HOUR@ @MIN@ @DUMP@ @SKIP@`. The reference build and our build read the same text. |
 | `run-scenes.ps1` | Runner, on the PC. One process per scene x time x resolution, hidden, through `run-hidden.ps1 -Direct`. Writes `<Out>\<scene>__<HHMM>__<W>x<H>\dump\` and `summary.tsv`. |
 | `relit_compare.py` | Three-layer comparator (standard library only; the PC's MSYS2 Python has no numpy). |
-| `thresholds.example.json` | Spec limits, masked uniform fields and the layout of the noise-floor data. |
+| `thresholds.json` | Phase 1 thresholds: spec limits, masked uniform fields, and the measured reference-against-reference noise (only the non-zero entries). Made on 14 Dec from 3 reference runs of every phase 1 run. |
+| `golden-phase1.tsv` | The phase 1 golden set's hashes: every file of every run's dump (168 runs), with the reference binary's SHA-256. The files themselves stay on the PC, `C:\sir\relit-ref\golden\phase1\<run>\dump\`. |
+| `thresholds.example.json` | The layout of a thresholds file, with a made-up noise entry. |
 | `test_relit_compare.py` | Synthetic tests (`python3 test_relit_compare.py`). |
 | `run-hidden.ps1`, `check-hidden-br.ps1`, `hidden-probe.c` | Hidden-window launcher and checks from the earlier step. |
 
@@ -20,12 +22,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\tools\sir\relit-scene
 ```
 - `-Scenes all` or a comma list. `-Times default` uses the scene's own list, `all` gives 06:00, 12:00, 18:30, 23:00. `-Res 960x600,1146x480,1920x1080,2560x1440`.
 - `-SkipPass 3` (default) leaves water and air out, as phase 1 requires. `-Repeat 3` makes `-r1..-r3` folders for the noise floor. `-ListOnly` prints the run names. `-Force` refills one existing run folder (exact path only).
-- Exit 90 from `run-hidden.ps1` (a visible window) counts as a failed run. The runner sets `SDL_VIDEODRIVER=windows`, `SDL_GPU_DRIVER=vulkan`, `EXULT_HIDDEN_WINDOW=1`, `EXULT_SHIM_STILL=1` and clears `EXULT_SHADED_*`.
+- Exit 90 from `run-hidden.ps1` (a visible window) counts as a failed run. The runner sets `SDL_VIDEODRIVER=windows`, `SDL_GPU_DRIVER=vulkan`, `EXULT_HIDDEN_WINDOW=1`, `EXULT_SHIM_STILL=1`, `EXULT_SHIM_STEP_MS=16` (the game clock moves 16 ms a main-loop pass, see `../relit-ref/README.md`) and clears `EXULT_SHADED_*`. It starts the game with `--nomenu` and puts `C:\msys64\clang64\bin` on `PATH` for the runtime DLLs. `-TimeoutSec` kills a run that hangs (exit 91).
 - Each run uses a fresh empty gamedat and saves (a new game plus god mode plus teleport), never James's saves or config.
 
 ## Compare
 ```
-python3 relit_compare.py --ref <runs\ref1> --test <runs\ours1> --thresholds thresholds.json --out relit-parity-1.md --phase 1
+python3 relit_compare.py --ref C:\sir\relit-ref\golden\phase1 --test <runs\ours1> --thresholds thresholds.json --out relit-parity-1.md --phase 1
 python3 relit_compare.py --ref <runs\ref-r1> --test <runs\ref-r2> --write-noise thresholds.json    # noise floor, R against R
 ```
 Runs are matched by folder name. Exit 0 all pass, 1 any fail, 2 bad input. The Markdown table gives PASS/FAIL for L1, L2 and L3 per run, the first failing layer, the worst item, then a table of every failing item with measured value and threshold. A run fails if any layer fails, so a frame that passes L3 but fails L1 or L2 is a failure.
@@ -47,7 +49,8 @@ Notes:
 - Pure-Python compare of a 960x600 run takes a few seconds; 2560x1440 takes longer.
 
 ## Known weak spots
-- `trinsic-night-walk` takes real steps before freezing, so it depends on frame count. The noise-floor step must show it is stable, or its `walkto` wait needs changing.
-- `fight` places monsters with `spawn` in a frozen time queue; untried.
+- `trinsic-night-walk` walks before freezing. With the game clock (`EXULT_SHIM_STEP_MS`) it is the same every run; after its 4 s of waits the Avatar has arrived, so it is not caught mid-stride.
+- Intermittent (14 Dec noise floor, `.agents/tasks/relit/phase0/noise-floor.md`): `britain-bakery` 18:30 2560x1440 records two ships' wake points in 2 of 9 runs (masked for phase 1: uniform block 0 floats 632-635, `wake_info`, and block 2 floats 560-943, `wakes[]`); `cave-day` 18:30 2560x1440 has one different `shore` texel in 1 of 9 runs, which raises that run's `shore` limit to 3 x 0.27. A run that fails only there should be run again before it counts.
+- One run (britain-bakery 12:00 2560x1440, before the fixes) hung once in the 1500 ms wait and was killed by the timeout; its re-run was fine.
 - `trinsic-house` relies on the engine hiding the roof when the Avatar stands inside; the log carries a `roofmap`.
 - Weather, water and ship scenes belong to later phases and have no scripts yet.
