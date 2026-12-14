@@ -47,6 +47,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <deque>
 #include <iostream>
 #include <map>
 #include <set>
@@ -507,7 +508,201 @@ static const std::array<float, 3>& Water_of(Shape_frame* frame, int shape, int f
 	}
 	return cache.emplace(key, w).first->second;
 }
+/*
+ *  A dragon's head and fire (changed from f2fdb21: moved here from gamerend.cc, text unchanged; the head-finding comment is above
+ *  the reference's Dragon_head).
+ */
 namespace {
+	struct Dragon_head {
+		bool found = false;
+		bool eyes  = false;    // Open.
+		int  mx    = 0;
+		int  my    = 0;
+	};
+}    // namespace
+
+static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
+	static std::map<std::pair<int, int>, Dragon_head> cache;
+	const auto key = std::make_pair(id.get_shapenum(), id.get_framenum());
+	auto       it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	Dragon_head          h;
+	Shape_frame*         frame = id.get_shape();
+	const unsigned char* pal   = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (frame && pal && frame->get_width() > 0 && frame->get_height() > 0) {
+		const int     w  = frame->get_width();
+		const int     ht = frame->get_height();
+		Image_buffer8 ib(w, ht);
+		ib.fill8(255);
+		frame->paint(&ib, frame->get_xleft(), frame->get_yabove());
+		const bool south   = (id.get_framenum() & 16) != 0;
+		const bool asleep  = (id.get_framenum() & 15) == Actor::sleep_frame;
+		int        eye_x   = -1;
+		int        eye_y   = 0;
+		int        white_x = -1;
+		int        white_y = 0;
+		for (int y = 0; y < ht; y++) {
+			for (int x = 0; x < w; x++) {
+				const int c = ib.get_pixel8(x, y);
+				if (c == 255) {
+					continue;
+				}
+				const unsigned char* rgb = pal + 3 * c;
+				if (kind == 1 && rgb[1] > 100 && rgb[1] > 2 * rgb[0] && rgb[1] > 2 * rgb[2]) {
+					if (x > eye_x) {    // (The right eye, seen from the front.)
+						eye_x = x;
+						eye_y = y;
+					}
+				} else if (rgb[0] > 200 && rgb[1] > 200 && rgb[2] > 200 && (asleep || y < ht / 2)) {
+					if (white_x < 0 || x < white_x) {
+						white_x = x;
+						white_y = y;
+					}
+				}
+			}
+		}
+		if (eye_x >= 0) {
+			h.found = h.eyes = true;
+			h.mx             = eye_x - frame->get_xleft() + (south ? -3 : -10);
+			h.my             = eye_y - frame->get_yabove() + (south ? 10 : 7);
+		} else if (white_x >= 0) {
+			h.found = true;
+			h.eyes  = kind == 2 && !asleep;
+			int ox  = 2;    // The fangs: the mouth's just there.
+			int oy  = 1;
+			if (kind == 1 && asleep && south) {    // (The whiskers' tips, hanging from the chin.)
+				ox = 10;
+				oy = -3;
+			} else if (kind == 2 && south && !asleep) {    // (The left eye.)
+				ox = 11;
+				oy = 11;
+			}
+			h.mx = white_x - frame->get_xleft() + ox;
+			h.my = white_y - frame->get_yabove() + oy;
+		}
+	}
+	return cache.emplace(key, h).first->second;
+}
+
+/*
+ *  A dragon's fire (Dragon_fire, hd_lights.txt 'dragon'): the ember light
+ *  in its mouth, the furnace behind its belly plates swelling and ebbing
+ *  with its breath, and the dragon itself for the shaders (its eyes and
+ *  belly glow, flames and smoke at its mouth, its scales' glimmer).
+ *  Roused to attack it flares, dying down over a second or two.
+ */
+namespace {
+	struct Dragon_state {
+		Uint64 flare_ms = 0;    // When it last struck (0: never).
+		Uint64 seen_ms  = 0;
+		float  seed     = 0;
+		float  phase    = 0;    // Of its breath (radians).
+	};
+}    // namespace
+
+static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y, std::vector<Point_light>& lights,
+						   Light_frame& frame_out) {
+	static std::map<const Actor*, Dragon_state> states;
+	const Uint64                                now = SDL_GetTicks();
+	if (states.size() > 16) {    // (Ones not seen for a while: gone, or far off.)
+		for (auto it = states.begin(); it != states.end();) {
+			it = now - it->second.seen_ms > 10000 ? states.erase(it) : std::next(it);
+		}
+	}
+	Dragon_state& st = states[act];
+	if (st.seen_ms == 0) {
+		st.seed  = float((states.size() * 7919 + now) % 1000) / 1000.0f;
+		st.phase = st.seed * 6.2832f;
+	}
+	const float dt = st.seen_ms ? std::min(float(now - st.seen_ms) / 1000.0f, 0.25f) : 0.0f;
+	st.seen_ms     = now;
+	const int  pose     = act->get_framenum() & 15;
+	const bool asleep   = pose == Actor::sleep_frame;
+	const bool striking = pose >= Actor::raise1_frame && pose <= Actor::strike2_frame;
+	if (striking) {
+		st.flare_ms = now;
+	}
+	// (A slow breath asleep.)
+	st.phase = std::fmod(st.phase + dt * (asleep ? 0.6f : 1.1f), 6.2832f);
+	float flare = striking ? 1.0f : st.flare_ms ? std::max(0.0f, 1.0f - float(now - st.flare_ms) / 1800.0f) : 0.0f;
+	flare       = flare * flare * (3.0f - 2.0f * flare);
+	const Dragon_head& head = Dragon_head_of(ShapeID(act->get_shapenum(), act->get_framenum(), act->get_shapefile()),
+											 Hd_object_table::get().dragon_kind(act->get_shapenum()));
+	// The mouth: over its own art (at the top of its box), so what rises
+	// from it isn't hidden behind its head.
+	const float z  = float(box.zb);
+	const float wx = float(x + (head.found ? head.mx : -20)) + z;
+	const float wy = float(y + (head.found ? head.my : -30)) + z;
+	// The ember light in the mouth: a dull glow, a blaze when it's roused.
+	// (Flicker 0.9 and over: embers drift up from it and the air over it
+	// shimmers; over 1.1 it throws sparks.)
+	Hd_light ember;
+	ember.r       = 1.0f;
+	ember.g       = 0.40f;
+	ember.b       = 0.10f;
+	ember.flicker = asleep ? 0.95f : 1.0f + 0.2f * flare;
+	Point_light       l     = Light_for(ember, asleep ? 1 : 2);
+	const Point_light blaze = Light_for(ember, 5);
+	l.radius                = l.radius + (blaze.radius - l.radius) * flare;
+	l.r                     = (l.r + (blaze.r - l.r) * flare) * 0.8f;
+	l.g                     = (l.g + (blaze.g - l.g) * flare) * 0.8f;
+	l.b                     = (l.b + (blaze.b - l.b) * flare) * 0.8f;
+	l.x                     = wx;
+	l.y                     = wy;
+	l.z                     = z;
+	// (Its own body, which doesn't shade it: the mouth's at a corner of it.)
+	l.half_x = float(box.xb - box.xa) + 2.0f;
+	l.half_y = float(box.yb - box.ya) + 2.0f;
+	l.z_min  = box.za - 1.0f;
+	l.z_max  = box.zb + 2.0f;
+	lights.push_back(l);
+	// The furnace behind the belly plates, swelling and ebbing with its
+	// breath: a warm light under it, on the ground about.
+	Hd_light furnace;
+	furnace.r       = 1.0f;
+	furnace.g       = 0.42f;
+	furnace.b       = 0.10f;
+	furnace.flicker = 0.2f;
+	Point_light b   = Light_for(furnace, 2);
+	const float breath = 0.5f + 0.5f * std::sin(st.phase);
+	const float glow   = ((asleep ? 0.3f : 0.45f) + 0.45f * breath) * (1.0f + 1.5f * flare) * 0.6f;
+	b.r *= glow;
+	b.g *= glow;
+	b.b *= glow;
+	b.x      = (box.xa + box.xb) * 0.5f;
+	b.y      = (box.ya + box.yb) * 0.5f;
+	b.z      = box.za + 0.3f * (box.zb - box.za);
+	b.half_x = 0.5f * (box.xb - box.xa) + 1.0f;
+	b.half_y = 0.5f * (box.yb - box.ya) + 1.0f;
+	b.z_min  = box.za - 1.0f;
+	b.z_max  = box.zb + 2.0f;
+	lights.push_back(b);
+	// Which way the snout points on the screen: lying asleep, to the left;
+	// facing south, down and to the left; else (north) to the left and a
+	// little down.
+	const bool south = (act->get_framenum() & 16) != 0;
+	Dragon_fire d{wx, wy, z, flare, asleep ? -1.0f : south ? -0.6f : -0.95f, asleep ? 0.1f : south ? 0.8f : 0.3f,
+				  asleep, st.seed, st.phase};
+	frame_out.dragons.push_back(d);
+}
+namespace {
+	// How each person near the view has been moving (changed from f2fdb21: no breath or footprint fields).
+	struct Walk_track {
+		float  x = 0, y = 0;      // World pixels.
+		float  vx = 0, vy = 0;    // Smoothed, per second.
+		float  print_x = 0, print_y = 0;
+		float  side = 1;
+		Uint64 seen = 0;
+	};
+	std::map<const void*, Walk_track> walk_tracks;
+	// Footsteps on sand and dirt (for the dust they kick up), in world pixels, with when they were made.
+	struct Print_record {
+		float  x, y, angle, side;
+		Uint64 when;
+	};
+	std::deque<Print_record> print_records;
 	uint32 Hash32(uint32 x) {
 		x ^= x >> 16;
 		x *= 0x7feb352du;
@@ -1305,7 +1500,20 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	for (size_t i = 0; i < leaf_trees.size() && i < 24 && frame_out.on(Light_frame::Fx_wind); i++) {
 		frame_out.leaves.push_back(leaf_trees[i].second);
 	}
-	// (Changed from f2fdb21: chimney smoke and wisps are not in phase 1.)
+	// Smoke: nearest the middle first, one source per house.
+	// (Changed from f2fdb21: stable_sort; wisps are not in phase 1.)
+	std::stable_sort(smokes.begin(), smokes.end(), [](const auto& a, const auto& b) {
+		return a.first < b.first;
+	});
+	for (const auto& [d, s] : smokes) {
+		bool near = false;
+		for (const Smoke_source& o : frame_out.smokes) {
+			near = near || (std::abs(o.x - s.x) < 20 && std::abs(o.y - s.y) < 20);
+		}
+		if (!near && frame_out.smokes.size() < 16 && frame_out.on(Light_frame::Fx_smoke)) {
+			frame_out.smokes.push_back(s);
+		}
+	}
 
 	// People, as capsules for their shadows: where they are, how wide and how
 	// tall they're drawn.  (Changed from f2fdb21: position, radius and height
@@ -1342,10 +1550,81 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			// How tall they are drawn (for their shadows): the sprite above the feet.
 			const Shape_frame* fr = act->get_shape();
 			w.height = fr ? float(std::max(fr->get_yabove() - 3, 0)) : float(box.zb - box.za);
-			w.ground = Walker::Dry;
-			w.vx     = 0;
-			w.vy     = 0;
+			// What they're standing in.
+			const bool steps = frame_out.on(Light_frame::Fx_footsteps);
+			w.ground         = Walker::Dry;
+			if (steps && act->get_lift() == 0) {
+				const Tile_coord t     = act->get_tile();
+				Map_chunk*       chunk = gwin->get_map()->get_chunk(t.tx / c_tiles_per_chunk, t.ty / c_tiles_per_chunk);
+				const ShapeID    flat  = chunk->get_flat(t.tx % c_tiles_per_chunk, t.ty % c_tiles_per_chunk);
+				if (!flat.is_invalid()) {
+					const Gbuf::Material m = table.material(flat.get_shapenum(), flat.get_framenum());
+					w.ground = m == Gbuf::Swamp ? Walker::Swamp
+							   : (m == Gbuf::Water || flat.get_info().is_water()) ? Walker::Water
+							   : m == Gbuf::Sand || m == Gbuf::Track ? Walker::Dusty
+												 : Walker::Dry;
+				}
+			}
+			// How they're moving, smoothed (they step from tile to tile).
+			const Uint64 now_ms = SDL_GetTicks();
+			Walk_track&  tr     = walk_tracks[act];
+			const float  ax     = w.x + float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+			const float  ay     = w.y + float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+			if (tr.seen == 0 || now_ms - tr.seen > 500) {
+				tr = {ax, ay, 0, 0, ax, ay, 1, now_ms};
+			}
+			const float dt = std::max((now_ms - tr.seen) / 1000.0f, 0.001f);
+			if (now_ms > tr.seen) {
+				const float k = std::min(dt * 6.0f, 1.0f);
+				tr.vx += (std::clamp((ax - tr.x) / dt, -60.0f, 60.0f) - tr.vx) * k;
+				tr.vy += (std::clamp((ay - tr.y) / dt, -60.0f, 60.0f) - tr.vy) * k;
+			}
+			tr.x    = ax;
+			tr.y    = ay;
+			tr.seen = now_ms;
+			w.vx    = steps ? tr.vx : 0;
+			w.vy    = steps ? tr.vy : 0;
 			frame_out.walkers.push_back(w);
+			// Footsteps in sand and dirt, a stride apart (they kick up dust).
+			// (Changed from f2fdb21: no snow, so no prints in snow in phase 1.)
+			const bool  soft = w.ground == Walker::Dusty;
+			const float dx   = ax - tr.print_x;
+			const float dy   = ay - tr.print_y;
+			const float pace = 4.5f;
+			if (soft && dx * dx + dy * dy > pace * pace) {
+				const float sp = std::sqrt(tr.vx * tr.vx + tr.vy * tr.vy);
+				const float a  = sp > 1 ? std::atan2(tr.vy, tr.vx) : std::atan2(dy, dx);
+				print_records.push_back({ax, ay, a, tr.side, now_ms});
+				tr.side    = -tr.side;
+				tr.print_x = ax;
+				tr.print_y = ay;
+				if (print_records.size() > 400) {
+					print_records.pop_front();
+				}
+			} else if (!soft) {
+				tr.print_x = ax;
+				tr.print_y = ay;
+			}
+		}
+	}
+	// The dust settles in a few seconds; the newest steps in view go to the shader.
+	{
+		const Uint64 now_ms = SDL_GetTicks();
+		const float  wx     = float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+		const float  wy     = float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+		while (!print_records.empty() && now_ms - print_records.front().when > 3000) {
+			print_records.pop_front();
+		}
+		const float vw = float(gwin->get_width());
+		const float vh = float(gwin->get_height());
+		for (auto it = print_records.rbegin();
+			 it != print_records.rend() && frame_out.footprints.size() < 64 && frame_out.on(Light_frame::Fx_footsteps); ++it) {
+			const float sx = it->x - wx;
+			const float sy = it->y - wy;
+			if (sx < -16 || sy < -16 || sx > vw + 16 || sy > vh + 16) {
+				continue;
+			}
+			frame_out.footprints.push_back({sx, sy, it->angle, it->side, (now_ms - it->when) / 1000.0f});
 		}
 	}
 	// In caves by day, daylight comes down through cracks in the rock here
@@ -1431,7 +1710,9 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			lights.push_back(l);
 			frame_out.motes.push_back({l.x, l.y, l.z, 3.0f, kind.r, kind.g, kind.b, false});
 		}
-		// (Changed from f2fdb21: a dragon's fire is not in phase 1.)
+		if (table.is_dragon(act->get_shapenum()) && !act->is_dead() && act->get_flag(Obj_flags::invisible) == 0) {
+			Dragon_fire_of(act, box, x, y, lights, frame_out);
+		}
 		const float hue = enchantment_hue(act);
 		if (hue >= 0) {
 			// The colour hue_colour() in the shaders gives.
