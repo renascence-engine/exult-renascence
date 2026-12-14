@@ -22,11 +22,12 @@ param(
 	[string]$GameDir = 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate',
 	[string]$DataPath = '',                  # default: <Exe folder>\data
 	[int]$TimeoutSec = 180,
-	[string]$VideoXml = '',                  # extra keys inside <video> for both builds, e.g. '<hd_terrain>0</hd_terrain>'
+	[string]$Video = '',                     # extra <video> keys for both builds: 'hd_terrain=0,hd_seasons=no'
 	[switch]$Force,
 	[switch]$ListOnly
 )
 $ErrorActionPreference = 'Stop'
+$VideoXml = ($Video.Split(',') | Where-Object { $_ } | ForEach-Object { $k, $v = $_.Split('='); "<$k>$v</$k>" }) -join ''
 $here = $PSScriptRoot
 $runner = Join-Path $here 'run-hidden.ps1'
 # The MSYS2 CLANG64 runtime DLLs (SDL3, libc++, libpng...) are not on an SSH session's PATH.
