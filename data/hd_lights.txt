@@ -164,6 +164,9 @@ rock_flats 48 12
 star_flat  48 4
 ships      791 1017 700 680 775 199 251 405
 street_lights 526 739 825
+# (Not in Britannia Relit's file.) The lamp post, a light in this engine's shape_info.txt for shaded light, is
+# none for Relit, as in Britannia Relit's data.
+unlit 889
 # Candles, candelabras and lanterns.
 light  338  *  4  #ffb868  0.5  0.9     # Candles, candlesticks (the game says 2: dim).
 # Lit street lamps (their light sways and breathes: 'sway' below).

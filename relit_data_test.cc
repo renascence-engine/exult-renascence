@@ -83,6 +83,13 @@ int main() {
 		CHECK(d.palettes.replace == stock.palettes.replace);
 		CHECK(d.rock_flats == stock.rock_flats);
 	}
+	// 'unlit': none by default; a row lists them.
+	{
+		CHECK(!stock.is_unlit(889));
+		const Relit_data d = parse("[bg]\nunlit 889 12\n", "[bg]", log);
+		CHECK(log.empty());
+		CHECK(d.is_unlit(889) && d.is_unlit(12) && !d.is_unlit(526));
+	}
 	// Another game's rows are not read; the section matters.
 	{
 		const Relit_data d = parse("[bg]\nsky sun_gain=3\n[si]\nsky sun_gain=1.5\npalettes lightning=9\n", "[si]", log);

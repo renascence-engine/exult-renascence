@@ -41,6 +41,7 @@
 #include "objiter.h"
 #include "perf.h"
 #include "relit/gbuffer.h"
+#include "relit_data.h"
 #include "shadedlight.h"
 #include "ui_frame_timing.h"
 
@@ -312,6 +313,10 @@ static int Get_light_strength(const Game_object* obj, const Game_object* av, int
 
 int Game_render::get_light_strength(const Game_object* obj, const Game_object* av) const {
 	const Shape_info& info = obj->get_info();
+	// (Relit mode: what hd_lights.txt lists as 'unlit' doesn't count for the palette either.)
+	if (Game_window::get_instance()->is_hd_lighting_on() && Relit_data::get().is_unlit(obj->get_shapenum())) {
+		return 0;
+	}
 	return Get_light_strength(obj, av, info.get_object_light(obj->get_framenum()));
 }
 

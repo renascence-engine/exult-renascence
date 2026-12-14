@@ -54,7 +54,13 @@
 #include <utility>
 
 int Light_brightness(const Game_object* obj, const Hd_light** kind) {
-	const int       frame = obj->get_framenum();
+	const int frame = obj->get_framenum();
+	if (Relit_data::get().is_unlit(obj->get_shapenum())) {    // (Changed from f2fdb21: hd_lights.txt 'unlit'.)
+		if (kind) {
+			*kind = nullptr;
+		}
+		return 0;
+	}
 	const Hd_light* k     = Hd_object_table::get().light(obj->get_shapenum(), frame);
 	if (kind) {
 		*kind = k;
