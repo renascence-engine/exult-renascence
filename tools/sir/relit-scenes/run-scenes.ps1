@@ -22,6 +22,7 @@ param(
 	[string]$GameDir = 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate',
 	[string]$DataPath = '',                  # default: <Exe folder>\data
 	[int]$TimeoutSec = 180,
+	[string]$VideoXml = '',                  # extra keys inside <video> for both builds, e.g. '<hd_terrain>0</hd_terrain>'
 	[switch]$Force,
 	[switch]$ListOnly
 )
@@ -80,7 +81,7 @@ foreach ($sc in $wanted) {
     <scale>1</scale><vsync>0</vsync><hd_lighting>yes</hd_lighting><fullscreen>no</fullscreen>
     <display><width>$dw</width><height>$dh</height></display>
     <scale_method>Point</scale_method><fill_mode>Fit</fill_mode><fill_scaler>Point</fill_scaler>
-    <share_video_settings>yes</share_video_settings>
+    <share_video_settings>yes</share_video_settings>$VideoXml
   </video>
 </config>
 "@
