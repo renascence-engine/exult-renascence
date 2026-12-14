@@ -98,11 +98,11 @@ void Tts::configure() {
 	config->value("config/audio/tts/ssml", ssml, "yes");
 	config->value("config/audio/tts/command", command, "");
 	config->value("config/audio/tts/command_rate", command_rate, 22050);
-	command_rate    = std::clamp(command_rate, 8000, 96000);
-	language        = game_language();
-	rate            = float(std::clamp(rate_pct, 50, 200)) / 100.0f;
-	volume          = std::clamp(volume, 0, 100);
-	choices_on_show = choices == "on_show";
+	command_rate                = std::clamp(command_rate, 8000, 96000);
+	language                    = game_language();
+	rate                        = float(std::clamp(rate_pct, 50, 200)) / 100.0f;
+	volume                      = std::clamp(volume, 0, 100);
+	choices_on_show             = choices == "on_show";
 	cast_settings.per_character = per_char != "no";
 	cast_settings.creatures     = creatures == "yes" || creatures == "on";
 	use_ssml                    = ssml != "no" && ssml != "off";
@@ -150,8 +150,8 @@ void Tts::configure() {
 		load_cast();
 	}
 	log(std::string("configure on=") + (on ? "yes" : "no") + " backend=" + (backend ? backend->name() : "none") + " voice=\""
-		+ voice_id + "\" rate=" + std::to_string(rate_pct) + " volume=" + std::to_string(volume)
-		+ " per_character=" + (cast_settings.per_character ? "yes" : "no") + " creatures=" + (cast_settings.creatures ? "yes" : "no")
+		+ voice_id + "\" rate=" + std::to_string(rate_pct) + " volume=" + std::to_string(volume) + " per_character="
+		+ (cast_settings.per_character ? "yes" : "no") + " creatures=" + (cast_settings.creatures ? "yes" : "no")
 		+ " ssml=" + (use_ssml && backend && backend->supports_ssml() ? "yes" : "no"));
 }
 
@@ -170,14 +170,16 @@ void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 }
 
 // The pace the game reads at before the Options slider: a little slower than the voice's own.
-static constexpr float k_base_pace = 0.9f;
+constexpr static float k_base_pace = 0.9f;
 // Silence in front of a line from a new speaker, in milliseconds.
-static constexpr int k_new_speaker_ms = 350;
+constexpr static int k_new_speaker_ms = 350;
+
 void Tts::say(const std::string& game_text, Speech_kind kind, const std::string& speaker_label) {
 	Speech_speaker who;
 	who.name = speaker_label;
 	say(game_text, kind, who);
 }
+
 void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker) {
 	if (!on) {
 		return;
@@ -198,11 +200,16 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speak
 		return std::string(out);
 	};
 	Speech_speaker who_in = speaker;
-	who_in.name           = Speech_text::clean_name(speaker.name, opt);
+	// The cast file matches the name as shown; the spoken form (pronunciation) is only for saying it.
+	Speech_text::Options shown    = opt;
+	shown.pronounce               = nullptr;
+	who_in.name                   = Speech_text::clean_name(speaker.name, shown);
+	const std::string spoken_name = Speech_text::clean_name(speaker.name, opt);
 	// Narration (answers, signs) has no speaker and the narrator's voice.
 	const Speech_voice_choice voice = Speech_choose_voice(voice_list, language, who_in, &cast, cast_settings);
-	log("voice speaker=\"" + who_in.name + "\" npc=" + std::to_string(who_in.npc) + " sex=" + std::to_string(who_in.sex)
-		+ (who_in.creature ? " creature" : "") + (who_in.avatar ? " avatar" : "") + " -> "
+	log("voice speaker=\"" + who_in.name + "\" npc=" + std::to_string(who_in.npc) + " face=" + std::to_string(who_in.face)
+		+ " sex=" + std::to_string(who_in.sex) + " desc=\"" + who_in.desc + "\"" + (who_in.creature ? " creature" : "")
+		+ (who_in.avatar ? " avatar" : "") + " -> "
 		+ (voice.silent ? std::string("silent") : "\"" + voice.voice_name + "\" " + voice.language) + " pitch="
 		+ std::to_string(voice.pitch).substr(0, 5) + " rate=" + std::to_string(voice.rate).substr(0, 5) + " how=" + voice.how);
 	if (voice.silent) {
@@ -211,7 +218,7 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speak
 	}
 	const std::string  text = Speech_text::clean(game_text, opt);
 	Speech_queue::Line line;
-	if (!queue.submit(text, kind, who_in.name, line)) {
+	if (!queue.submit(text, kind, spoken_name, line)) {
 		stop("nothing-to-say");
 		return;
 	}
@@ -231,13 +238,14 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speak
 	req.volume      = float(audio ? audio->get_speech_volume() : 100) / 100.0f * float(volume) / 100.0f;
 	// Pauses at commas, stops, ellipses, dashes and paragraphs, where the voice engine reads SSML.
 	if (use_ssml && backend->supports_ssml()) {
-		Speech_text::Options so = opt;
-		so.structured           = true;
-		so.pronounce            = nullptr;
+		Speech_text::Options so      = opt;
+		so.structured                = true;
+		so.pronounce                 = nullptr;
 		const std::string structured = Speech_text::clean(game_text, so);
 		// The line the queue made is the name (when due) and the plain text.
-		const std::string lead = line.text.size() > text.size() ? line.text.substr(0, line.text.size() - text.size()) : std::string();
-		Speech_pacing     pacing;
+		const std::string lead
+				= line.text.size() > text.size() ? line.text.substr(0, line.text.size() - text.size()) : std::string();
+		Speech_pacing pacing;
 		pacing.scale = std::clamp(1.0f / std::max(rate, 0.5f), 0.7f, 1.6f);
 		pacing.pitch = req.pitch;
 		pacing.rate  = req.rate;
@@ -247,18 +255,20 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speak
 	const std::string key = who_in.npc > 0 ? "n" + std::to_string(who_in.npc) : "s" + who_in.name;
 	{
 		const std::lock_guard<std::mutex> lock(play_mutex);
-		pending_lead_ms  = kind == Speech_kind::conversation && !last_speaker_key.empty() && key != last_speaker_key ? k_new_speaker_ms : 0;
+		pending_lead_ms
+				= kind == Speech_kind::conversation && !last_speaker_key.empty() && key != last_speaker_key ? k_new_speaker_ms : 0;
 		last_speaker_key = kind == Speech_kind::conversation ? key : last_speaker_key;
 	}
 	log("say gen=" + std::to_string(line.generation) + " kind=" + std::to_string(int(kind))
-		+ " direct=" + (req.play_direct ? "yes" : "no") + " ssml=" + (req.ssml.empty() ? "no" : "yes") + " lead=" + std::to_string(pending_lead_ms)
-		+ " speaker=\"" + who_in.name + "\" text=\"" + line.text + "\"");
+		+ " direct=" + (req.play_direct ? "yes" : "no") + " ssml=" + (req.ssml.empty() ? "no" : "yes")
+		+ " lead=" + std::to_string(pending_lead_ms) + " speaker=\"" + who_in.name + "\" text=\"" + line.text + "\"");
 	if (!req.ssml.empty()) {
 		log("ssml gen=" + std::to_string(line.generation) + " " + req.ssml);
 	}
 	backend->speak(line.text, req);
 	backend->pump();
 }
+
 // Stop the sample of the line that is playing, if any.
 void Tts::stop_playing(const char* reason, uint64_t generation) {
 	const std::lock_guard<std::mutex> lock(play_mutex);
@@ -364,9 +374,9 @@ void Tts::start_playback() {
 	if (!ready.exchange(false)) {
 		return;
 	}
-	const uint64_t   generation = ready_gen;
-	Speech_pcm       pcm        = std::move(ready_pcm);
-	ready_pcm                   = Speech_pcm();
+	const uint64_t generation = ready_gen;
+	Speech_pcm     pcm        = std::move(ready_pcm);
+	ready_pcm                 = Speech_pcm();
 	if (pending_lead_ms > 0 && !pcm.samples.empty()) {    // A new speaker: a short silence first.
 		const size_t frames = size_t(pcm.rate) * size_t(pending_lead_ms) / 1000;
 		pcm.samples.insert(pcm.samples.begin(), frames * size_t(std::max(pcm.channels, 1)), int16_t(0));
@@ -432,6 +442,7 @@ std::string Tts::read_patch_file(const char* name) {
 		return std::string();
 	}
 }
+
 // <PATCH>/tts_pronounce.txt: spoken forms of names and old words. Missing: none.
 void Tts::load_pronounce() {
 	pronounce              = Speech_text::Pronounce();
@@ -440,15 +451,29 @@ void Tts::load_pronounce() {
 		log("pronounce " + std::to_string(pronounce.parse(text)) + " words from <PATCH>/tts_pronounce.txt");
 	}
 }
-// <PATCH>/tts_names.txt: the cast. Missing: every speaker is cast by sex and hash.
+
+// <PATCH>/voice_cast.tsv (the shared cast file) or, when there is none, <PATCH>/tts_names.txt.
+// Missing: every speaker is cast by sex and hash.
 void Tts::load_cast() {
-	cast                   = Speech_cast();
-	const std::string text = read_patch_file("<PATCH>/tts_names.txt");
+	cast             = Speech_cast();
+	std::string text = read_patch_file("<PATCH>/voice_cast.tsv");
+	if (!text.empty()) {
+		const size_t n = cast.parse_tsv(text);
+		log("cast " + std::to_string(n) + " rows from <PATCH>/voice_cast.tsv (" + std::to_string(cast.bad_lines())
+			+ " rows not understood)");
+		if (n > 0) {
+			return;
+		}
+		cast = Speech_cast();    // Not usable: fall back to the names file.
+	}
+	text = read_patch_file("<PATCH>/tts_names.txt");
 	if (!text.empty()) {
 		const size_t n = cast.parse(text);
-		log("cast " + std::to_string(n) + " speakers from <PATCH>/tts_names.txt (" + std::to_string(cast.bad_lines()) + " lines not understood)");
+		log("cast " + std::to_string(n) + " speakers from <PATCH>/tts_names.txt (" + std::to_string(cast.bad_lines())
+			+ " lines not understood)");
 	}
 }
+
 const char* Tts::backend_name() const {
 	return backend ? backend->name() : "none";
 }
