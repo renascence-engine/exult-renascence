@@ -72,6 +72,9 @@ public:
 	void pump();
 	void set_paused(bool paused);
 	bool busy() const;
+	// True when a line is wanted by read-aloud or by the voice clip player (docs/voice_pack.md). The
+	// conversation hooks test this, so a pack plays while read-aloud is off.
+	bool lines_wanted() const;
 
 	// For the Options row.
 	const char*               backend_name() const;
