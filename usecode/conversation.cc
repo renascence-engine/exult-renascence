@@ -36,6 +36,8 @@
 #include "gump_utils.h"
 #include "miscinf.h"
 #include "mouse.h"
+#include "npcdollinf.h"
+#include "shapeid.h"
 #include "touchui.h"
 #include "tqueue.h"
 #include "useval.h"
@@ -1190,10 +1192,20 @@ void Conversation::sync_view() {
 		f.frame                      = finfo->shape.get_framenum();
 		f.drawable                   = frm != nullptr && !finfo->no_show_face;
 		f.large                      = finfo->large_face;
+		f.face_num                   = finfo->face_num > 0 ? finfo->face_num : 0;
 		const Game_object_shared spk = finfo->speaker.lock();
 		Actor*                   npc = spk ? spk->as_actor() : nullptr;
 		if (npc) {
 			f.name = npc == gwin->get_main_actor() ? npc->get_npc_name() : npc->get_name();
+			// Who speaks, for the voice of read-aloud (nothing is drawn from it).
+			f.npc = npc->get_npc_num();
+			// As the paperdoll code decides it: the sex flag, or the NPC's paperdoll entry.
+			const bool           flag = npc->get_type_flag(Actor::tf_sex);
+			const Paperdoll_npc* doll = ShapeID::get_info(npc->get_sexed_coloured_shape()).get_npc_paperdoll_safe(flag);
+			f.sex                     = flag || (doll && doll->is_npc_female()) ? 1 : -1;    // Male is not known, only female.
+			f.desc                    = npc->Game_object::get_name();    // The shape's own name (woman, wench, man).
+			f.avatar                  = npc == gwin->get_main_actor();
+			f.creature                = npc->get_info().get_shape_class() == Shape_info::monster;
 		}
 	}
 	view->set_faces(faces, last_face_shown);

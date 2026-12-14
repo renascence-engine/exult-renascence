@@ -115,10 +115,13 @@ config/audio/tts/backend|enum|auto|auto,system,speechd,command,fake|now|Which vo
 config/audio/tts/voice|string|||now|Identifier of the narrator voice. Empty or auto: the best quality voice installed for the game's language (Premium, then Enhanced, then standard; English prefers en-GB, then en-AU, then en-US). Chosen in Options.
 config/audio/tts/command|string|||now|A command that speaks: it gets the text on its standard input and writes a WAV, or raw 16-bit mono PCM, to its standard output (for example Piper). Empty: not used. See docs/tts.md.
 config/audio/tts/command_rate|int|22050|8000..96000|now|Sample rate of raw PCM from the command (a WAV says its own).
-config/audio/tts/rate|int|100|50..200|now|Speaking speed in per cent of the voice's own speed.
+config/audio/tts/rate|int|100|50..200|now|Speaking pace in per cent. 100 is the game's natural pace, a little slower than the voice's own (90% of it); the pauses at punctuation scale with it.
 config/audio/tts/volume|int|100|0..100|now|Read-aloud volume in per cent, on top of the speech volume.
 config/audio/tts/speak_choices|enum|on_show|on_show,never|now|Read the answers aloud when they are shown (on_show), or only the story text (never).
-config/audio/tts/speaker_names|bool|yes||now|Say the speaker's name before the first line after the speaker changes.
+config/audio/tts/speaker_names|enum|auto|auto,yes,no|now|Say the speaker's name before the first line after the speaker changes: auto says it only when voices are not per character (a voice of its own tells who speaks), yes always, no never.
+config/audio/tts/voice_per_character|bool|yes||now|Men and women get voices of their own (a stable choice for each NPC, from the installed voices; <PATCH>/tts_names.txt can cast a speaker). no: everyone is read by the narrator voice.
+config/audio/tts/creatures|bool|no||now|Also read the lines of creatures (monster-class shapes: animals, ghosts, goblins). no: only people are read; a <PATCH>/tts_names.txt entry still gives a creature a voice.
+config/audio/tts/ssml|bool|yes||now|Use SSML (pauses at commas, stops, ellipses, dashes and paragraphs; IPA phonemes) on voice engines that read it (macOS 13 and later). no: plain text.
 config/audio/midi/enabled|bool|yes||restart|Play music. Anything other than no counts as on.
 config/audio/midi/driver|enum|default|default,Disabled,FMOpl,MT32Emu,Timidity,FluidSynth,CoreAudio,CoreMidi,Alsa,UnixSeq,Windows|restart|MIDI device for music. default picks the best one this platform has; not every device exists on every platform.
 config/audio/midi/use_oggs|bool|no||restart|Play the digital (OGG) music instead of MIDI where it is installed.
