@@ -139,3 +139,10 @@ on the branch. The render budget is measured at integration for the batch.
 - The mod's `zoom_regions.txt` for the towns and the wilderness (mod stream).
 - Ship-and-cart gliding stays on smooth scrolling; a glide for barges could follow.
 - With #1066, the crop can use its GPU path directly; the zoom could then ease without a surface rebuild.
+
+## Credits
+Smooth walking is adapted from XCAST3D.
+Source: https://github.com/xcast3d/exult-co-op-mode (Quest of the Companions), branch `standalone/smooth-walking`, commit `2e43a500f`.
+Author: XCAST3D (GitHub `xcast3d`, <5777946+xcast3d@users.noreply.github.com>; his commits also carry <xavier@xcast3d.com>).
+Licence: GPL-2.0 or later, the same as Exult. His commits add no files of their own, so no separate copyright header exists to keep; the Exult headers are unchanged and each adapted file carries a "Portions adapted from XCAST3D" line.
+What is his: actors gliding between tiles and the view gliding with the Avatar (`actors.cc`, `actors.h`, `gamewin.cc`). What is ours: the option and its default (off), the diagonal timing and mouse aim only with the option on, `EXULT_GLIDE_LOG`, the tests, and the smooth zoom section of this document, which is original. The `Co-authored-by` trailer is on the feature commit; AUTHORS lists him.

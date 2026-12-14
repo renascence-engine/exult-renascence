@@ -143,3 +143,9 @@ and each member's tile is logged by `log-party` after each wait.
 
 Controller buttons for the two actions; a Serpent Isle playthrough; a thank-you note on his thread once James
 agrees.
+
+## Credits
+Source: https://github.com/xcast3d/exult-co-op-mode (Quest of the Companions), branch `standalone/formation`, commit `552e30f98`.
+Author: XCAST3D (GitHub `xcast3d`, <5777946+xcast3d@users.noreply.github.com>; his commits also carry <xavier@xcast3d.com>).
+Licence: GPL-2.0 or later, the same as Exult. His commits add no files of their own, so no separate copyright header exists to keep; the Exult headers are unchanged and each adapted file carries a "Portions adapted from XCAST3D" line.
+What is his: the formations by party size, single file at doors and two columns in passages, party doors, Shift+O party order, Y hold and follow (`party.cc`, `party.h`). What is ours: the options and their defaults, `party_formation_core.*` and its unit test, the themed Options rows, the door fixes and the tests. His `STANDALONE.md` is not carried. Every feature commit has a `Co-authored-by` trailer for him; AUTHORS lists him. Thank you, XCAST3D.
