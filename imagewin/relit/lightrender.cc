@@ -91,6 +91,10 @@
 #include <iostream>
 #include <string>
 #include <utility>
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
+#endif
 
 namespace {
 	constexpr int max_lights    = 64;    // These must match frame.glsl.
@@ -872,7 +876,11 @@ bool Light_renderer::init() {
 		return false;
 	}
 	uniforms.assign(sizeof(Frame_uniforms), 0);
+#ifdef RELIT_CAPTURE_SHIM
+	start_ticks = 0;    // (So u.tex_size[2] is the held clock itself.)
+#else
 	start_ticks = SDL_GetTicks();
+#endif
 	return load_lut(Light_frame::get().lut);
 }
 
@@ -1462,8 +1470,63 @@ void Light_renderer::run_pass(Pass& pass) {
 	SDL_SetRenderTarget(renderer, pass.target);
 	SDL_SetGPURenderState(renderer, pass.state);
 	SDL_RenderTexture(renderer, placeholder, nullptr, nullptr);
+#ifdef RELIT_CAPTURE_SHIM
+	if (Relit_shim::dumping()) {    // (Test build: the target of each named pass, read back.)
+		char name[24] = "";
+		for (int i = 0; i < shadow_passes; i++) {
+			if (&pass == &occlusion[i]) {
+				std::snprintf(name, sizeof(name), "occlusion%d", i);
+			} else if (&pass == &blur[i]) {
+				std::snprintf(name, sizeof(name), "blur%d", i);
+			}
+		}
+		for (int i = 0; i < 4; i++) {
+			if (&pass == &bloom[i]) {
+				std::snprintf(name, sizeof(name), "bloom%d", i);
+			}
+		}
+		if (&pass == &ao) {
+			std::snprintf(name, sizeof(name), "ao");
+		} else if (&pass == &ao_blur) {
+			std::snprintf(name, sizeof(name), "ao_blur");
+		} else if (&pass == &glow) {
+			std::snprintf(name, sizeof(name), "glow");
+		} else if (&pass == &mask) {
+			std::snprintf(name, sizeof(name), "mask");
+		} else if (&pass == &shore) {
+			std::snprintf(name, sizeof(name), "shore");
+		}
+		if (name[0]) {
+			Relit_shim::dump_target(renderer, name);
+		}
+	}
+#endif
 }
 
+#ifdef RELIT_CAPTURE_SHIM
+// Test build: every input of the passes, as raw bytes (rows packed tight).
+static void Dump_inputs(
+		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
+		const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
+		const Light_frame& frame) {
+	const int    w     = surface->w;
+	const int    h     = surface->h;
+	const size_t pitch = size_t(surface->pitch);
+	Relit_shim::dump_rows("index", static_cast<const unsigned char*>(surface->pixels), size_t(w), h, pitch, w, h, "R8");
+	Relit_shim::dump_rows("surface_plane", reinterpret_cast<const unsigned char*>(surface_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
+	Relit_shim::dump_rows("normal_plane", reinterpret_cast<const unsigned char*>(normal_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
+	Relit_shim::dump_rows("ceiling_plane", reinterpret_cast<const unsigned char*>(ceiling_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
+	Relit_shim::dump_rows("fx_layer", effects, size_t(w), h, pitch, w, h, "R8");
+	Relit_shim::dump_rows("glass_layer", glass, size_t(w), h, pitch, w, h, "R8");
+	Relit_shim::dump_bytes("palette_albedo", albedo, 256 * 3, 256, 1, "RGB8");
+	Relit_shim::dump_bytes("palette_live", live, 256 * 3, 256, 1, "RGB8");
+	Relit_shim::dump_bytes("roof_map", frame.roof_map.data(), frame.roof_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "RGBA8");
+	Relit_shim::dump_bytes("terrain_map", frame.terrain_map.data(), frame.terrain_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "R8");
+	Relit_shim::dump_bytes("leaf_map", frame.leaf_map.data(), frame.leaf_map.size() * 2, Light_frame::roof_map_w, Light_frame::roof_map_h, "R16");
+	Relit_shim::dump_bytes("print_map", frame.print_map.data(), frame.print_map.size(), Light_frame::print_map_size, Light_frame::print_map_size, "R8");
+	Relit_shim::dump_bytes("river_map", frame.river_map.data(), frame.river_map.size(), Light_frame::river_map_size, Light_frame::river_map_size, "RGBA8");
+}
+#endif
 bool Light_renderer::prepare(
 		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 		const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
@@ -1488,6 +1551,11 @@ bool Light_renderer::prepare(
 						   ? frame.river_map.data() : nullptr)) {
 		return false;
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	if (Relit_shim::dumping()) {
+		Dump_inputs(surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live, frame);
+	}
+#endif
 	auto& u          = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
 	u                = Frame_uniforms{};
 	u.tex_size[0]    = float(width);
@@ -1539,8 +1607,12 @@ bool Light_renderer::prepare(
 				sum += h;
 			}
 			const float target = float(sum / double(frame.terrain_map.size())) * 0.25f;
+#ifdef RELIT_CAPTURE_SHIM
+			mean_z             = target;    // (The clock is held: no easing, so it doesn't depend on the frames before.)
+#else
 			const float dt     = std::min(float(now - last) / 1000.0f, 1.0f);
 			mean_z             = mean_z < 0.0f ? target : mean_z + (target - mean_z) * (1.0f - std::exp(-dt / 1.2f));
+#endif
 		} else {
 			mean_z = 0.0f;
 		}
@@ -1849,6 +1921,14 @@ bool Light_renderer::prepare(
 	u.env2[1] += 1000.0f * float(n);    // (Leaf count in the low part.)
 	u.env2[2] = frame.world_x - float(origin_x);
 	u.env2[3] = frame.world_y - float(origin_y);
+#ifdef RELIT_CAPTURE_SHIM
+	if (Relit_shim::dumping()) {    // (As set before the first pass: the passes change pass[], sea[] and tex_size[2] as they go.)
+		const char* const names[4] = {"uniform_block0", "uniform_block1", "uniform_block2", "uniform_block3"};
+		for (int i = 0; i < 4; i++) {
+			Relit_shim::dump_bytes(names[i], uniforms.data() + block_starts[i], block_starts[i + 1] - block_starts[i], 0, 0, "std140");
+		}
+	}
+#endif
 	if (frame.classic()) {    // No shadows or glow needed.
 		set_uniforms(lighting_state);
 		return true;
@@ -2013,6 +2093,9 @@ bool Light_renderer::draw(const SDL_FRect* dst) {
 	SDL_SetRenderTarget(renderer, lit);
 	SDL_SetGPURenderState(renderer, lighting_state);
 	SDL_RenderTexture(renderer, placeholder, &src, nullptr);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_shim::dump_target(renderer, "lit");
+#endif
 
 	auto& u      = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
 	u.effects[3] = float(oh);
@@ -2021,11 +2104,17 @@ bool Light_renderer::draw(const SDL_FRect* dst) {
 	set_uniforms(water_state);
 	SDL_SetGPURenderState(renderer, skip & 1 ? nullptr : water_state);
 	SDL_RenderTexture(renderer, lit, nullptr, nullptr);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_shim::dump_target(renderer, "wet");
+#endif
 	// (The air goes back into 'lit', which isn't needed any more.)
 	SDL_SetRenderTarget(renderer, lit);
 	set_uniforms(air_state);
 	SDL_SetGPURenderState(renderer, skip & 2 ? nullptr : air_state);
 	SDL_RenderTexture(renderer, wet, nullptr, nullptr);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_shim::dump_target(renderer, "air");
+#endif
 	SDL_SetRenderTarget(renderer, window);
 
 	set_uniforms(post_state);
