@@ -10,6 +10,7 @@ Spec: `.agents/tasks/relit/full-analysis.md` section 6.3 and phase 1 in 6.2. Hid
 | `relit_compare.py` | Three-layer comparator (standard library only; the PC's MSYS2 Python has no numpy). |
 | `thresholds.json` | Phase 1 thresholds: spec limits, masked uniform fields, and the measured reference-against-reference noise (only the non-zero entries). Made on 14 Dec from 3 reference runs of every phase 1 run. |
 | `golden-phase1.tsv` | The phase 1 golden set's hashes: every file of every run's dump (168 runs), with the reference binary's SHA-256. The files themselves stay on the PC, `C:\sir\relit-ref\golden\phase1\<run>\dump\`. |
+| `golden-phase1-noterrain.tsv` | The phase 1 port's reference (14 Dec, Kiro decision A): the same reference exe, captured with `-Video hd_terrain=0,hd_seasons=no`, because phase 1 has no terrain raise (phase 6) and no Climate seasons (a later phase). Files on the PC in `C:\sir\relit-ref\golden\phase1-noterrain\<run>\dump\`, which also holds 56 runs outside the plan's 168 (every time for the trinsic and fight scenes). The climate phase must re-check against `golden-phase1.tsv`. |
 | `thresholds.example.json` | The layout of a thresholds file, with a made-up noise entry. |
 | `test_relit_compare.py` | Synthetic tests (`python3 test_relit_compare.py`). |
 | `run-hidden.ps1`, `check-hidden-br.ps1`, `hidden-probe.c` | Hidden-window launcher and checks from the earlier step. |
@@ -27,7 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\tools\sir\relit-scene
 
 ## Compare
 ```
-python3 relit_compare.py --ref C:\sir\relit-ref\golden\phase1 --test <runs\ours1> --thresholds thresholds.json --out relit-parity-1.md --phase 1
+python3 relit_compare.py --ref C:\sir\relit-ref\golden\phase1-noterrain --test <runs\ours1> --thresholds thresholds.json --out relit-parity-1.md --phase 1
 python3 relit_compare.py --ref <runs\ref-r1> --test <runs\ref-r2> --write-noise thresholds.json    # noise floor, R against R
 ```
 Runs are matched by folder name. Exit 0 all pass, 1 any fail, 2 bad input. The Markdown table gives PASS/FAIL for L1, L2 and L3 per run, the first failing layer, the worst item, then a table of every failing item with measured value and threshold. A run fails if any layer fails, so a frame that passes L3 but fails L1 or L2 is a failure.
