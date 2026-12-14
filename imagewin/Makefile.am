@@ -56,11 +56,56 @@ libimagewin_la_SOURCES += \
 	shaders/scalers_dxil.h \
 	shaders/scalers_hq_lut.h \
 	scale_xbr.cc \
-	scale_xbr.h
+	scale_xbr.h \
+	relit/colorlut.cc \
+	relit/colorlut.h \
+	relit/gbuffer.h \
+	relit/hdlights.cc \
+	relit/hdlights.h \
+	relit/lightrender.cc \
+	relit/lightrender.h \
+	relit/shaders/air.frag.spv.h \
+	relit/shaders/ao.frag.spv.h \
+	relit/shaders/bloom.frag.spv.h \
+	relit/shaders/blur.frag.spv.h \
+	relit/shaders/crt.frag.spv.h \
+	relit/shaders/glow.frag.spv.h \
+	relit/shaders/lighting.frag.spv.h \
+	relit/shaders/mask.frag.spv.h \
+	relit/shaders/occlusion.frag.spv.h \
+	relit/shaders/ocean.frag.spv.h \
+	relit/shaders/post.frag.spv.h \
+	relit/shaders/sea_flow.frag.spv.h \
+	relit/shaders/sea_foam.frag.spv.h \
+	relit/shaders/sea_level.frag.spv.h \
+	relit/shaders/shore.frag.spv.h \
+	relit/shaders/wake.frag.spv.h \
+	relit/shaders/water.frag.spv.h
 endif
 endif
 
 EXTRA_DIST = \
+	relit/shaders/air.frag \
+	relit/shaders/ao.frag \
+	relit/shaders/bloom.frag \
+	relit/shaders/blur.frag \
+	relit/shaders/crt.frag \
+	relit/shaders/frame.glsl \
+	relit/shaders/glow.frag \
+	relit/shaders/lighting.frag \
+	relit/shaders/mask.frag \
+	relit/shaders/occlusion.frag \
+	relit/shaders/ocean.frag \
+	relit/shaders/post.frag \
+	relit/shaders/sea.glsl \
+	relit/shaders/sea_flow.frag \
+	relit/shaders/sea_foam.frag \
+	relit/shaders/sea_level.frag \
+	relit/shaders/shore.frag \
+	relit/shaders/spv_to_msl.py \
+	relit/shaders/trace.glsl \
+	relit/shaders/wake.frag \
+	relit/shaders/water.frag \
 	tests/validate_spirv.py \
 	tests/validate_metal.py \
 	tests/run_gpu_tests.ps1 \
