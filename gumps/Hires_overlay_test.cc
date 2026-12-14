@@ -41,10 +41,10 @@ static std::vector<uint8_t> make_flex(const std::string& manifest, const std::ve
 	std::vector<std::vector<uint8_t>> recs;
 	std::vector<uint8_t>              pal(1024, 0);
 	for (int i = 0; i < 255; ++i) {
-		pal[i * 4]     = uint8_t(i);
-		pal[i * 4 + 1] = uint8_t(255 - i);
-		pal[i * 4 + 2] = 7;
-		pal[i * 4 + 3] = 255;
+		pal[static_cast<size_t>(i) * 4]     = uint8_t(i);
+		pal[static_cast<size_t>(i) * 4 + 1] = uint8_t(255 - i);
+		pal[static_cast<size_t>(i) * 4 + 2] = 7;
+		pal[static_cast<size_t>(i) * 4 + 3] = 255;
 	}
 	recs.push_back(pal);
 	recs.emplace_back(manifest.begin(), manifest.end());
