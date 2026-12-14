@@ -420,6 +420,93 @@ static float Floor_under(const Tile_coord& t) {
  *  The colour (linear) of a tree frame's leaves if they're autumn ones (red,
  *  orange, yellow), else w < 0.  Cached.
  */
+static const std::array<float, 4>& Autumn_of(Shape_frame* frame, int shape, int framenum) {
+	static std::map<std::pair<int, int>, std::array<float, 4>> cache;
+	const auto key = std::make_pair(shape, framenum);
+	auto       it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	std::array<float, 4> a{0, 0, 0, -1};
+	const unsigned char* pal = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (frame && pal && frame->get_width() > 0) {
+		Image_buffer8 ib(frame->get_width(), frame->get_height());
+		ib.fill8(255);
+		frame->paint(&ib, frame->get_xleft(), frame->get_yabove());
+		float warm[3] = {0, 0, 0};
+		float nwarm   = 0;
+		float ncolour = 0;
+		for (int y = 0; y < frame->get_height(); y++) {
+			for (int x = 0; x < frame->get_width(); x++) {
+				const int c = ib.get_pixel8(x, y);
+				if (c == 255) {
+					continue;
+				}
+				const float r  = pal[3 * c] / 255.0f;
+				const float g  = pal[3 * c + 1] / 255.0f;
+				const float b  = pal[3 * c + 2] / 255.0f;
+				const float mx = std::max({r, g, b});
+				const float mn = std::min({r, g, b});
+				if (mx - mn < 0.25f) {
+					continue;    // Bark, shadows.
+				}
+				ncolour += 1;
+				// Red to yellow, and bright (not bark).
+				if (r == mx && r > 0.7f && b < 0.6f * r && g < 0.95f * r + 0.05f) {
+					warm[0] += std::pow(r, 2.2f);
+					warm[1] += std::pow(g, 2.2f);
+					warm[2] += std::pow(b, 2.2f);
+					nwarm += 1;
+				}
+			}
+		}
+		if (ncolour > 20 && nwarm > 0.4f * ncolour) {
+			a = {warm[0] / nwarm, warm[1] / nwarm, warm[2] / nwarm, 1};
+		}
+	}
+	return cache.emplace(key, a).first->second;
+}
+
+/*
+ *  Where a shape frame's water is drawn: the middle of its blue pixels,
+ *  relative to its hot spot, and its radius (pixels).  Cached.
+ */
+static const std::array<float, 3>& Water_of(Shape_frame* frame, int shape, int framenum) {
+	static std::map<std::pair<int, int>, std::array<float, 3>> cache;
+	const auto key = std::make_pair(shape, framenum);
+	auto       it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	std::array<float, 3> w{0, 0, 0};
+	const unsigned char* pal = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (frame && pal && frame->get_width() > 0) {
+		Image_buffer8 ib(frame->get_width(), frame->get_height());
+		ib.fill8(255);
+		frame->paint(&ib, frame->get_xleft(), frame->get_yabove());
+		float sx = 0;
+		float sy = 0;
+		float n  = 0;
+		for (int y = 0; y < frame->get_height(); y++) {
+			for (int x = 0; x < frame->get_width(); x++) {
+				const int c = ib.get_pixel8(x, y);
+				if (c == 255) {
+					continue;
+				}
+				const unsigned char* rgb = pal + 3 * c;
+				if (rgb[2] > rgb[0] * 1.1f && rgb[2] + 10 > rgb[1] * 0.85f) {
+					sx += x;
+					sy += y;
+					n += 1;
+				}
+			}
+		}
+		if (n > 0) {
+			w = {sx / n + 0.5f - frame->get_xleft(), sy / n + 0.5f - frame->get_yabove(), std::sqrt(n / 3.14159f)};
+		}
+	}
+	return cache.emplace(key, w).first->second;
+}
 namespace {
 	uint32 Hash32(uint32 x) {
 		x ^= x >> 16;
@@ -578,6 +665,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	const float mid_x = gwin->get_width() * 0.5f;
 	const float mid_y = gwin->get_height() * 0.5f;
 	std::vector<Point_light>        home_lights;
+	std::vector<std::pair<float, Leaf_fall>> leaf_trees;    // By distance from the middle.
 	Hd_object_table&                table = Hd_object_table::get();
 	for (int j = 0; j < ncy; j++) {
 		for (int i = 0; i < ncx; i++) {
@@ -647,11 +735,37 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 						smokes.push_back({sx * sx + sy * sy, s});
 					}
 				}
-				// (Changed from f2fdb21: only the count of trees, for the
-				// woods; leaves, wisps, creatures and fountains are not in
-				// phase 1 of the port.)
+				// Autumn trees drop their leaves.  (Changed from f2fdb21: wisps
+				// and creatures are not in phase 1 of the port.)
 				if (!dungeon && !has_dungeon && table.material(obj->get_shapenum(), obj->get_framenum()) == Gbuf::Forest) {
 					tree_count++;
+					const std::array<float, 4>& leaf = Autumn_of(obj->get_shape(), obj->get_shapenum(), obj->get_framenum());
+					if (leaf[3] > 0) {
+						int x;
+						int y;
+						gwin->get_shape_location(obj, x, y);
+						const Gbuf_stamp   box = Object_stamp(obj, x, y);
+						const Shape_frame* fr  = obj->get_shape();
+						// The crown as drawn: the middle of the sprite, at the
+						// top of the tree.
+						const float sx  = x - fr->get_xleft() + 0.5f * fr->get_width();
+						const float sy  = y - fr->get_yabove() + 0.45f * fr->get_height();
+						const float rad = 0.3f * std::min(fr->get_width(), fr->get_height());
+						leaf_trees.push_back(
+								{(sx - mid_x) * (sx - mid_x) + (sy - mid_y) * (sy - mid_y),
+								 {sx + box.zb, sy + box.zb, float(box.zb), rad, leaf[0], leaf[1], leaf[2], float(box.za)}});
+					}
+				}
+				if (table.is_fountain(obj->get_shapenum())) {
+					int x;
+					int y;
+					gwin->get_shape_location(obj, x, y);
+					const Gbuf_stamp            box = Object_stamp(obj, x, y);
+					const std::array<float, 3>& w   = Water_of(obj->get_shape(), obj->get_shapenum(), obj->get_framenum());
+					// The water surface is the top of the box (as the G-buffer
+					// has it); screen spot + height = world position.
+					const float z = float(box.zb);
+					frame_out.fountains.push_back({x + w[0] + z, y + w[1] + z, z, w[2]});
 				}
 				const Hd_light* kind       = nullptr;
 				const int       brightness = Light_brightness(obj, &kind);
@@ -1185,7 +1299,13 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 #else
 	frame_out.woods += (smoothstep_f(35.0f, 70.0f, float(tree_count)) - frame_out.woods) * 0.04f;
 #endif
-	// (Changed from f2fdb21: falling leaves, chimney smoke and wisps are not in phase 1.)
+	std::sort(leaf_trees.begin(), leaf_trees.end(), [](const auto& a, const auto& b) {
+		return a.first < b.first;
+	});
+	for (size_t i = 0; i < leaf_trees.size() && i < 24 && frame_out.on(Light_frame::Fx_wind); i++) {
+		frame_out.leaves.push_back(leaf_trees[i].second);
+	}
+	// (Changed from f2fdb21: chimney smoke and wisps are not in phase 1.)
 
 	// People, as capsules for their shadows: where they are, how wide and how
 	// tall they're drawn.  (Changed from f2fdb21: position, radius and height
