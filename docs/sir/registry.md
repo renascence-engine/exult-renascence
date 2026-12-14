@@ -250,6 +250,7 @@ environment-foundation | feature/environment-foundation | | shaded-light
 audio-mix | feature/audio-mix | 0x12F0-0x12FF | sound-map,sound-categories,options-reorg
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
+relit-port | feature/relit-port | 0x1350-0x136F | gpu-scaler-device,relit-harness
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -449,3 +450,12 @@ Branch `feature/seasons`, cut from `feature/relit-session-a` 49c286748 (declared
 | `flx.in` entries | `exult.flx`: `season_spring/summer/autumn/winter.cube` after `ega.cube` (55-58); `data/si/flx.in`: `seasons.txt` last | |
 | Environment | `EXULT_SEASONS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | Everything is worked out from the clock and the Avatar's tile. |
+## 29. relit-port block (14 Dec 2026, Graphics stream, edition T)
+Branch `feature/relit-port`, cut from `fix/upstream-sync-2026-12-12` 56970e0ff (declared dependencies: the SDL_GPU scaler device in `imagewin/imagewin.cc`, and the harness `feature/relit-harness`, brought in by path). Card: `.agents/tasks/pm/cards/relit-port.md`. Doc: `docs/relit_port.md`. Section 28 is the relit-tier block, which is not in this base.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1350-0x136F | Relit mode option row, help, and fallback messages. 0x1340-0x134F is relit-tier's block. |
+| Config keys | `config/video/relit/mode`, `config/video/hd_lut`, `config/video/hd_lut_strength` | `mode` is `off` or `on`, default `off` (off: identical to stock). `hd_lut` names a `.cube` look, default none. `hd_lut_strength` 0-100. Each goes in `data/mui_config_keys.txt` in the wiring commit. |
+| Patch-folder data files | `hd_lights.txt` | Light rows plus per-game rows (`calendar`, `sky`, `palettes`, `shore`, `material`). Read only when Relit mode is on; with no file or row the reference values apply. Bundled `data/hd_lights.txt` holds `[bg]`. |
+| Environment | `EXULT_DEV_SCRIPT`, `EXULT_SHIM_STEP_MS`, `EXULT_HIDDEN_WINDOW` | Test hooks, compiled only with `RELIT_CAPTURE_SHIM`. |
+| Key actions, usecode intrinsics, save files | none | |
