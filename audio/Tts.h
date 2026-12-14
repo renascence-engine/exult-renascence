@@ -100,13 +100,12 @@ private:
 	Speech_text::Pronounce          pronounce;
 	Speech_cast                     cast;
 	Speech_cast_settings            cast_settings;
-	std::vector<Speech_voice>       voice_list;     // What the backend offers, read when read-aloud is configured.
+	std::vector<Speech_voice>       voice_list;    // What the backend offers, read when read-aloud is configured.
 	bool                            use_ssml = true;
 	std::string                     last_speaker_key;       // Who spoke the last line of this conversation.
 	int                             pending_lead_ms = 0;    // Silence in front of the line being rendered.
-	int                             play_lead_ms    = 0;
-	float                           rate   = 1.0f;
-	int                             volume = 100;    // Per cent, on top of the speech volume.
+	float                           rate            = 1.0f;
+	int                             volume          = 100;    // Per cent, on top of the speech volume.
 	std::string                     dump_dir;
 	unsigned                        dump_count = 0;
 	std::unique_ptr<Speech_backend> backend;
