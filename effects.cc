@@ -1698,6 +1698,17 @@ protected:
 	int                  field_count = 0;    // Drops of the field shown now.
 	int      weatherType;    // check weather type to show sparkle indoors
 
+	// For the Relit lighting: 1 rain, 2 snow, else 0, and how heavy.
+	int precipitation(float& amount) const override {
+		amount = float(num_drops) / MAXDROPS;
+		if constexpr (std::is_same_v<Functor, Raindrop>) {
+			return 1;
+		} else if constexpr (std::is_same_v<Functor, Snowflake>) {
+			return 2;
+		}
+		return 0;
+	}
+
 	void change_ndrops(unsigned long curtime) {
 		if (!gradual) {
 			return;

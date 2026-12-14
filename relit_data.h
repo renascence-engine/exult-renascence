@@ -42,6 +42,7 @@
  *    rock_flats <shape> ...        (solid rock, drawn black)
  *    star_flat  <shape> <frames>   (night sky: frames below <frames> show stars)
  *    ships      <shape> ...        (the shapes whose barges are ships, which float)
+ *    street_lights <shape> ...     (lights that don't mean someone's home: their windows don't glow)
  */
 class Relit_data {
 public:
@@ -99,6 +100,7 @@ public:
 	int              star_shape = 48;
 	int              star_frames = 4;
 	std::vector<int> ship_shapes = {791, 1017, 700, 680, 775, 199, 251, 405};
+	std::vector<int> street_lights = {526, 739, 825};
 
 	// The rows of 'section' ("[bg]" or "[si]") from the text of an hd_lights.txt. Problems go to 'log', one line each,
 	// named 'name'. Rows other than the ones above are not this file's business and are ignored without a message.
@@ -106,6 +108,7 @@ public:
 	// Is 'cmd' a row type of this class? (The light loader skips them.)
 	static bool is_row(const std::string& cmd);
 	bool        is_rock(int shape) const;
+	bool        is_street_light(int shape) const;
 	bool        replaces_palette(int id) const;
 	// The current game's, read once from hd_lights.txt (relit_frame.cc).
 	static const Relit_data& get();

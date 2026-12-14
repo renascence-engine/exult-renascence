@@ -72,11 +72,15 @@ namespace {
 
 bool Relit_data::is_row(const std::string& cmd) {
 	return cmd == "calendar" || cmd == "moons" || cmd == "sky" || cmd == "palettes" || cmd == "shore" || cmd == "rock_flats"
-		   || cmd == "star_flat" || cmd == "ships";
+		   || cmd == "star_flat" || cmd == "ships" || cmd == "street_lights";
 }
 
 bool Relit_data::is_rock(int shape) const {
 	return std::find(rock_flats.begin(), rock_flats.end(), shape) != rock_flats.end();
+}
+
+bool Relit_data::is_street_light(int shape) const {
+	return std::find(street_lights.begin(), street_lights.end(), shape) != street_lights.end();
 }
 
 bool Relit_data::replaces_palette(int id) const {
@@ -105,8 +109,8 @@ void Relit_data::load(std::istream& in, const std::string& section, std::ostream
 		bool                ok   = true;
 		std::vector<double> v;
 		std::string         word;
-		if (cmd == "rock_flats" || cmd == "ships") {
-			std::vector<int>& list = cmd == "ships" ? next.ship_shapes : next.rock_flats;
+		if (cmd == "rock_flats" || cmd == "ships" || cmd == "street_lights") {
+			std::vector<int>& list = cmd == "ships" ? next.ship_shapes : cmd == "street_lights" ? next.street_lights : next.rock_flats;
 			list.clear();
 			while (ok && (ls >> word)) {
 				char* end = nullptr;

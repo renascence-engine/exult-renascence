@@ -59,6 +59,8 @@ public:
 	bool needs_sort(int, int) const {
 		return false;
 	}
+
+	void fill(int, int, int, int, unsigned char*, int) const {}
 };
 
 #endif

@@ -419,6 +419,11 @@ class Fog_effect : public Weather_effect {
 public:
 	Fog_effect(int duration, int delay = 0, Game_object* egg = nullptr);
 	~Fog_effect() override;
+
+	bool is_fog() const override {
+		return true;
+	}
+
 	// Execute when due.
 	void handle_event(unsigned long curtime, uintptr udata) override;
 	void add_shaded_weather(Shaded_weather_input& in) const override;
@@ -521,6 +526,10 @@ public:
 	void paint() override;
 	void add_shaded_weather(Shaded_weather_input& in) const override;
 	~Clouds_effect() override;
+
+	bool is_clouds() const override {
+		return true;
+	}
 };
 
 /*

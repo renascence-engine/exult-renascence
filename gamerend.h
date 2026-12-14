@@ -24,6 +24,7 @@
 
 class Game_object;
 struct Gbuf_stamp;
+struct Point_light;
 #include <cstddef>
 #include <set>
 #include <vector>
@@ -75,6 +76,9 @@ public:
 	void relit_paint_chunk_flats(int cx, int cy, int xoff, int yoff);
 	void relit_paint_chunk_flat_rles(int cx, int cy, int xoff, int yoff);
 	void relit_paint_one(Game_object* obj);
+	// Lights for the Relit lighting renderer: light sources on and near the screen and lights the party carries.
+	// Nearest to the Avatar first (relit_collect.cc).
+	void collect_lights(std::vector<Point_light>& lights);
 	// Relit's painter order: objects are put in order by circles of dependencies, not by where the painter comes
 	// into them (Game_object::order_index).
 	void relit_paint_object(Game_object* obj);

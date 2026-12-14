@@ -1,0 +1,1346 @@
+/*
+ *  relit_collect.cc - The lights and what else the Relit lighting needs from the map, once a frame
+ *
+ *  Copyright (C) 2026  Britannia Relit (adopted from f2fdb21 gamerend.cc, GPL-2.0-or-later)
+ *  Copyright (C) 2026  The Exult Team
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program; if not, write to the Free Software
+ *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+ */
+#ifdef HAVE_CONFIG_H
+#	include <config.h>
+#endif
+
+#include "actors.h"
+#include "barge.h"
+#include "chunks.h"
+#include "effects.h"
+#include "gamemap.h"
+#include "gamerend.h"
+#include "gamewin.h"
+#include "ibuf8.h"
+#include "objiter.h"
+#include "ready.h"
+#include "relit/hdlights.h"
+#include "relit/lightrender.h"
+#include "relit_climate.h"
+#include "relit_collect.h"
+#include "relit_data.h"
+#include "relit_shim.h"
+#include "relit_solids.h"
+#include "relit_stamp.h"
+#include "relit_terrain.h"
+#include "shapeid.h"
+#include "vgafile.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iostream>
+#include <map>
+#include <set>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
+#endif
+
+/*
+ *  A light's reach and strength from its brightness on the game's scale: a
+ *  torch (5) reaches about 13 tiles, a candle (1) 5.
+ */
+
+static Point_light Light_for(const Hd_light& kind, int brightness) {
+	// Bigger fires are brighter and reach further: a torch (5) about 14
+	// tiles, a campfire (7) about 19.
+	const float intensity = 1.0f + 0.4f * brightness;
+	Point_light l{};
+	l.radius  = 24.0f + 18.0f * brightness + 1.5f * brightness * brightness;
+	l.r       = kind.r * intensity;
+	l.g       = kind.g * intensity;
+	l.b       = kind.b * intensity;
+	l.flicker = kind.flicker;
+	return l;
+}
+/*
+ *  The light an effect sprite's frame gives off, worked out from its bright
+ *  pixels: how many there are and their average colour.  Cached.
+ */
+
+namespace {
+	struct Sprite_glow {
+		int   pixels = 0;    // Bright pixels.
+		float r = 0, g = 0, b = 0;    // Their average colour, linear, max 1.
+	};
+}    // namespace
+
+static const Sprite_glow& Glow_of(const ShapeID& sprite) {
+	static std::map<std::pair<int, int>, Sprite_glow> cache;
+	const auto key = std::make_pair(sprite.get_shapenum(), sprite.get_framenum());
+	auto       it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	Sprite_glow          glow;
+	Shape_frame*         frame = sprite.get_shape();
+	const unsigned char* pal   = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (frame && pal && frame->get_width() > 0 && frame->get_height() > 0) {
+		Image_buffer8 ib(frame->get_width(), frame->get_height());
+		ib.fill8(255);
+		frame->paint(&ib, frame->get_xleft(), frame->get_yabove());
+		float sum[3] = {0, 0, 0};
+		for (int y = 0; y < frame->get_height(); y++) {
+			for (int x = 0; x < frame->get_width(); x++) {
+				const int c = ib.get_pixel8(x, y);
+				if (c == 255) {
+					continue;
+				}
+				const unsigned char* rgb    = pal + 3 * c;
+				const int            bright = std::max({rgb[0], rgb[1], rgb[2]});
+				const int            chroma = bright - std::min({rgb[0], rgb[1], rgb[2]});
+				if (bright > 140 && (chroma > 30 || bright > 215)) {
+					glow.pixels++;
+					for (int i = 0; i < 3; i++) {
+						sum[i] += std::pow(rgb[i] / 255.0f, 2.2f);
+					}
+				}
+			}
+		}
+		const float top = std::max({sum[0], sum[1], sum[2]});
+		if (top > 0) {
+			glow.r = sum[0] / top;
+			glow.g = sum[1] / top;
+			glow.b = sum[2] / top;
+		}
+	}
+	return cache.emplace(key, glow).first->second;
+}
+/*
+ *  The colours of a window's glass, in three parts along its length (linear
+ *  RGB, average of its coloured pixels; white-ish for clear glass).  Cached.
+ */
+
+namespace {
+	struct Glass_colours {
+		float rgb[3][3];
+		bool  along_y;    // Long axis on screen: true = up/down.
+	};
+}    // namespace
+
+static const Glass_colours& Glass_of(const Game_object* win) {
+	static std::map<std::pair<int, int>, Glass_colours> cache;
+	const auto key = std::make_pair(win->get_shapenum(), win->get_framenum());
+	auto       it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	Glass_colours        g{};
+	Shape_frame*         frame = win->get_shape();
+	const unsigned char* pal   = Game_window::get_instance()->get_win()->get_albedo_palette();
+	float                sum[3][4]{};
+	if (frame && pal && frame->get_width() > 0 && frame->get_height() > 0) {
+		const int w = frame->get_width();
+		const int h = frame->get_height();
+		g.along_y   = h > w;
+		Image_buffer8 ib(w, h);
+		ib.fill8(255);
+		frame->paint(&ib, frame->get_xleft(), frame->get_yabove());
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				const int c = ib.get_pixel8(x, y);
+				if (c == 255) {
+					continue;
+				}
+				const unsigned char* rgb    = pal + 3 * c;
+				const int            bright = std::max({rgb[0], rgb[1], rgb[2]});
+				const int            chroma = bright - std::min({rgb[0], rgb[1], rgb[2]});
+				if (bright < 90 || chroma < 60) {
+					continue;
+				}
+				const int part = std::min(2, (g.along_y ? y * 3 / h : x * 3 / w));
+				for (int i = 0; i < 3; i++) {
+					sum[part][i] += std::pow(rgb[i] / 255.0f, 2.2f);
+				}
+				sum[part][3] += 1;
+			}
+		}
+	}
+	for (int p = 0; p < 3; p++) {
+		const float n = sum[p][3];
+		for (int i = 0; i < 3; i++) {
+			// Clear glass (few coloured pixels): warm white sunlight.
+			const float glass = n > 3 ? sum[p][i] / n : 0;
+			const float top   = n > 3 ? std::max({sum[p][0], sum[p][1], sum[p][2]}) / n : 1;
+			g.rgb[p][i]       = n > 3 ? glass / std::max(top, 0.01f) : (i == 0 ? 1.0f : i == 1 ? 0.95f : 0.85f);
+		}
+	}
+	return cache.emplace(key, g).first->second;
+}
+static float smoothstep_f(float e0, float e1, float x) {
+	const float t = std::clamp((x - e0) / (e1 - e0), 0.0f, 1.0f);
+	return t * t * (3 - 2 * t);
+}
+/*
+ *  What's solid on each tile of a chunk, for shadows cast from off the
+ *  screen, as the lighting sees things on the screen: a bit per lift
+ *  (0-15), from the 3D boxes of what stands there (not people, who move).
+ *  Roofs are solid down to the ground (on the screen they're flat tops, and
+ *  everything under a top is solid), unless they're hidden (the Avatar's
+ *  inside); trees and bushes by their sprites.  Made again when a few
+ *  seconds old, or when other roofs are hidden.
+ */
+std::map<int, Chunk_solids> chunk_solids;    // (Struct in relit_solids.h.)
+
+/*
+ *  Which 8x8 cells of a sprite (from its hot spot's cell) are mostly drawn:
+ *  a canopy's shape, a tile at a time.  Kept for each shape and frame.
+ */
+struct Sprite_cells {
+	int               x0 = 0, y0 = 0, w = 0, h = 0;    // Cells, rel. to the hot spot's.
+	std::vector<bool> on;
+};
+
+static const Sprite_cells& Cells_of(Game_object* obj) {
+	static std::map<int, Sprite_cells> cache;
+	const int                          key = obj->get_shapenum() * 256 + obj->get_framenum();
+	auto                               it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	Sprite_cells& c  = cache[key];
+	Shape_frame*  sh = obj->get_shape();
+	if (!sh) {
+		return c;
+	}
+	auto floor8 = [](int v) {
+		return v >= 0 ? v / 8 : -((-v + 7) / 8);
+	};
+	c.x0 = floor8(-sh->get_xleft());
+	c.y0 = floor8(-sh->get_yabove());
+	c.w  = floor8(sh->get_xright()) - c.x0 + 1;
+	c.h  = floor8(sh->get_ybelow()) - c.y0 + 1;
+	c.on.assign(size_t(c.w * c.h), false);
+	for (int j = 0; j < c.h; j++) {
+		for (int i = 0; i < c.w; i++) {
+			int count = 0;
+			for (int sy = 1; sy < 8; sy += 2) {
+				for (int sx = 1; sx < 8; sx += 2) {
+					count += sh->has_point((c.x0 + i) * 8 + sx, (c.y0 + j) * 8 + sy) ? 1 : 0;
+				}
+			}
+			c.on[size_t(j * c.w + i)] = count >= 6;    // (Of 16.)
+		}
+	}
+	return c;
+}
+
+const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int skip_lift) {
+	const int key = cy * c_num_chunks + cx;
+	auto      it  = chunk_solids.find(key);
+	if (it != chunk_solids.end() && now - it->second.made < 3000 && it->second.skip_lift == skip_lift) {
+		return it->second;
+	}
+	Chunk_solids& sol = chunk_solids[key];
+	sol.lifts.fill(0);
+	sol.hard.fill(0);
+	sol.made               = now;
+	sol.skip_lift          = skip_lift;
+	Hd_object_table& table = Hd_object_table::get();
+	// What's in this chunk, and in the ones round it (things reach west and
+	// north from the tile they stand on, and trees' tops back south-east).
+	for (int dy = -1; dy <= 1; dy++) {
+		for (int dx = -1; dx <= 1; dx++) {
+			Map_chunk* chunk = map->get_chunk((cx + dx + c_num_chunks) % c_num_chunks, (cy + dy + c_num_chunks) % c_num_chunks);
+			if (!chunk) {
+				continue;
+			}
+			Object_iterator next(chunk->get_objects());
+			Game_object*    obj;
+			while ((obj = next.get_next()) != nullptr) {
+				const int lift = obj->get_lift();
+				if (obj->as_actor() || lift > 15 || lift >= skip_lift) {
+					continue;
+				}
+				const Shape_info& info   = obj->get_info();
+				const int         frame  = obj->get_framenum();
+				const int         height = info.get_3d_height();
+				if (height <= 0 || info.is_water() || obj->as_barge()) {
+					continue;
+				}
+				const Gbuf::Material m = table.material(obj->get_shapenum(), frame);
+				if (m == Gbuf::Water || m == Gbuf::Swamp || m == Gbuf::Void) {
+					continue;
+				}
+				const int  top  = std::min(lift + height, 16);
+				const auto bits = uint16(((1u << top) - 1) & ~((m == Gbuf::Roof ? 1u : (1u << lift)) - 1));
+				// Its footprint, in this chunk's tiles.
+				const int ex = dx * c_tiles_per_chunk + obj->get_tx();
+				const int ey = dy * c_tiles_per_chunk + obj->get_ty();
+				if (m == Gbuf::Forest || m == Gbuf::Organic || m == Gbuf::Stone) {
+					// Trees and bushes reach well past their trunks: as on the
+					// screen, where their sprite's drawn is solid up to their
+					// top, a lift at a time (each lift seen further south-east).
+					// Each part of it only up to where the line of sight
+					// through it meets the front of its box (as its surface
+					// is on the screen, Gbuf_stamp::stamp): over that is air.
+					// (Solid at every lift, a tree's trunk and lower leaves
+					// stood in for a mass of leaves high up on its east side,
+					// right where the rays from the ground there pass on the
+					// way to an evening sun: just off the screen it threw a
+					// broad shadow that shrank to its own as it came into
+					// view, a dark band sliding along the edge.)
+					const Sprite_cells& cells = Cells_of(obj);
+					const int           hx    = ex * 8 + 7 - 4 * lift;    // Hot spot (pixels in this chunk, at lift 0).
+					const int           hy    = ey * 8 + 7 - 4 * lift;
+					const int           za    = 4 * lift;
+					const int           zb    = 4 * (lift + height);
+					// (Mountain ranges and pieced things are lit level-topped,
+					// their whole height: Object_stamp's snap_top.)
+					const bool level = table.is_joined(obj->get_shapenum()) || table.is_flat(obj->get_shapenum());
+					const bool solid_shade = table.is_solid_shade(obj->get_shapenum(), frame);
+					for (int z = lift; z < std::min(lift + height, 16); z++) {
+						const int shift = 4 * z + 2;
+						for (int j = 0; j < cells.h; j++) {
+							for (int i = 0; i < cells.w; i++) {
+								if (!cells.on[size_t(j * cells.w + i)]) {
+									continue;
+								}
+								const int sx    = hx + (cells.x0 + i) * 8 + 4;    // (On the screen, at lift 0.)
+								const int sy    = hy + (cells.y0 + j) * 8 + 4;
+								const int front = level ? zb : std::clamp(std::min({zb, (ex + 1) * 8 - sx, (ey + 1) * 8 - sy}), za, zb);
+								if (shift > front) {
+									continue;
+								}
+								const int px = hx + (cells.x0 + i) * 8 + 4 + shift;
+								const int py = hy + (cells.y0 + j) * 8 + 4 + shift;
+								if (px < 0 || py < 0 || px >= 8 * c_tiles_per_chunk || py >= 8 * c_tiles_per_chunk) {
+									continue;
+								}
+								sol.lifts[size_t((py / 8) * c_tiles_per_chunk + px / 8)] |= uint16(1u << z);
+								if (m == Gbuf::Stone || solid_shade) {    // (Rock, palms: solid, as on the screen.)
+									sol.hard[size_t((py / 8) * c_tiles_per_chunk + px / 8)] |= uint16(1u << z);
+								}
+							}
+						}
+					}
+					continue;
+				}
+				const int sx = ex - info.get_3d_xtiles(frame) + 1;
+				const int sy = ey - info.get_3d_ytiles(frame) + 1;
+				for (int ty = std::max(sy, 0); ty <= std::min(ey, c_tiles_per_chunk - 1); ty++) {
+					for (int tx = std::max(sx, 0); tx <= std::min(ex, c_tiles_per_chunk - 1); tx++) {
+						sol.lifts[size_t(ty * c_tiles_per_chunk + tx)] |= bits;
+						sol.hard[size_t(ty * c_tiles_per_chunk + tx)] |= bits;
+					}
+				}
+			}
+		}
+	}
+	return sol;
+}
+
+/*
+ *  The level (lift) of the roof over a spot (screen-relative world units,
+ *  like lights: over the land there, terrain.h), or 255 if none.  (The
+ *  game's lifts are over the land: its height is taken off.)
+ */
+static int Roof_lift(float x, float y, float z) {
+	Game_window* gwin  = Game_window::get_instance();
+	const int    tx    = gwin->screen_tile_x(int(std::floor(x)));
+	const int    ty    = gwin->screen_tile_y(int(std::floor(y)));
+	Map_chunk*   chunk = gwin->get_map()->get_chunk(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
+	Terrain&     land  = Terrain::get();
+	if (land.active()) {
+		z -= land.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize);
+	}
+	return chunk->is_roof(tx % c_tiles_per_chunk, ty % c_tiles_per_chunk, std::max(0, int(z) / 4));
+}
+
+static bool Roofed(float x, float y, float z) {
+	return Roof_lift(x, y, z) != 255;
+}
+
+/*
+ *  The level (lift) of the ceiling over a tile, looking up from 'lift': the
+ *  lowest thing in the way, or 255 if none.  (Roof_lift() looks from 4 lifts
+ *  up, for the roof over someone standing there; this finds a low ceiling,
+ *  the floor of the storey above, right over a sconce.)  For a thing set in
+ *  a wall, from the wall's top.
+ */
+static int Ceiling_lift(const Tile_coord& t, int lift, bool in_wall) {
+	Map_chunk* chunk = Game_window::get_instance()->get_map()->get_chunk(t.tx / c_tiles_per_chunk, t.ty / c_tiles_per_chunk);
+	const int  ctx   = t.tx % c_tiles_per_chunk;
+	const int  cty   = t.ty % c_tiles_per_chunk;
+	if (in_wall) {
+		while (lift < 16 && chunk->is_tile_occupied(ctx, cty, lift)) {
+			lift++;
+		}
+	}
+	const int r = lift >= 16 ? -1 : chunk->get_lowest_blocked(lift, ctx, cty);
+	return r < 0 ? 255 : r;
+}
+
+// Is anything on the tile (absolute) at that lift?
+static bool Tile_occupied(int tx, int ty, int tz) {
+	tx               = (tx + c_num_tiles) % c_num_tiles;
+	ty               = (ty + c_num_tiles) % c_num_tiles;
+	Map_chunk* chunk = Game_window::get_instance()->get_map()->get_chunk(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
+	return chunk->is_tile_occupied(tx % c_tiles_per_chunk, ty % c_tiles_per_chunk, tz);
+}
+
+// The height (world units) of the floor under a thing on a tile: the top of
+// the highest thing below it there (below the wall it's set in, if it is), or
+// the ground.
+static float Floor_under(const Tile_coord& t) {
+	Map_chunk* chunk = Game_window::get_instance()->get_map()->get_chunk(t.tx / c_tiles_per_chunk, t.ty / c_tiles_per_chunk);
+	const int  ctx   = t.tx % c_tiles_per_chunk;
+	const int  cty   = t.ty % c_tiles_per_chunk;
+	int        lift  = t.tz;
+	while (lift > 0 && chunk->is_tile_occupied(ctx, cty, lift - 1)) {
+		lift--;
+	}
+	return 4.0f * float(chunk->get_highest_blocked(lift, ctx, cty) + 1)
+		   + Terrain::get().lowest_px(t.tx * c_tilesize, t.ty * c_tilesize, (t.tx + 1) * c_tilesize, (t.ty + 1) * c_tilesize);
+}
+
+/*
+ *  The colour (linear) of a tree frame's leaves if they're autumn ones (red,
+ *  orange, yellow), else w < 0.  Cached.
+ */
+namespace {
+	uint32 Hash32(uint32 x) {
+		x ^= x >> 16;
+		x *= 0x7feb352du;
+		x ^= x >> 15;
+		x *= 0x846ca68bu;
+		x ^= x >> 16;
+		return x;
+	}
+
+	uint32 Hash_tile(int tx, int ty, uint32 salt) {
+		return Hash32(uint32(tx) * 73856093u ^ uint32(ty) * 19349663u ^ salt);
+	}
+	float Unit(uint32 h) {
+		return float(h % 10000) / 10000.0f;
+	}
+}    // namespace
+
+/*
+ *  A lantern swaying in the wind (hd_lights.txt 'sway'): its light swings a
+ *  little to and fro along the wind, each at its own pace, as the game's
+ *  own pool of light under a lamp drifts; further in a gale, leaning
+ *  downwind, and hardly at all under a roof.  And it breathes, brighter and
+ *  dimmer, slowly and unevenly, a flame behind glass, fluttering a little
+ *  in a gale.  ('fx wind off': no swinging.)
+ */
+static void Sway_light(Point_light& l, const Game_object* obj, const Light_frame& frame) {
+	const Tile_coord t     = obj->get_tile();
+	const uint32     h     = Hash_tile(t.tx, t.ty, 0x5a7au);
+	const float      ph    = 6.2832f * Unit(h);
+	const float      ph2   = 6.2832f * Unit(Hash32(h));
+	const float      time  = float(SDL_GetTicks() % 3600000) / 1000.0f;
+	const float      gale  = frame.gale;
+	const float      gusts = 1.0f + 0.35f * std::sin(time * 0.07f) + 0.2f * std::sin(time * 0.23f + 1.3f);
+	if (frame.on(Light_frame::Fx_wind)) {
+		const float reach = Roofed(l.x, l.y, l.z) ? 0.4f : (1.2f + 3.0f * gale) * gusts;
+		const float w     = 6.2832f / (2.6f + 1.2f * Unit(Hash32(h + 1)));    // (A swing in 2.6-3.8 s.)
+		const float along = reach * (0.75f * std::sin(time * w + ph) + 0.25f * std::sin(time * w * 2.1f + 2.0f * ph) + 0.5f * gale);
+		const float across = 0.3f * reach * std::sin(time * w * 0.63f + ph2);
+		const float dx     = 0.953f * along + 0.301f * across;    // (The wind's way, as air.frag's.)
+		const float dy     = -0.301f * along + 0.953f * across;
+		l.x += dx;
+		l.y += dy;
+		// (Its own box goes with it, still taking in the whole lamp.)
+		l.half_x += std::abs(dx);
+		l.half_y += std::abs(dy);
+	}
+	const float breath = 1.0f + 0.04f * (0.6f * std::sin(time * 1.1f + ph) + 0.4f * std::sin(time * 2.9f + ph2))
+						 + 0.05f * gale * gusts * std::sin(time * 9.3f + ph2);
+	l.r *= breath;
+	l.g *= breath;
+	l.b *= breath;
+}
+
+void Game_render::collect_lights(std::vector<Point_light>& lights) {
+	lights.clear();
+	Light_frame& frame_out = Light_frame::get();
+	frame_out.fountains.clear();
+	frame_out.motes.clear();
+	frame_out.leaves.clear();
+	frame_out.smokes.clear();
+	frame_out.breaths.clear();
+	frame_out.wisps.clear();
+	frame_out.walkers.clear();
+	frame_out.wakes.clear();
+	frame_out.dragons.clear();
+	frame_out.footprints.clear();
+	frame_out.impacts.clear();
+	frame_out.carpets.clear();
+	frame_out.gold = 0;
+	Game_window* gwin = Game_window::get_instance();
+	Main_actor*  av   = gwin->get_main_actor();
+	if (!av) {
+		return;
+	}
+	// 'forward' moves the light out in front of the object, towards the
+	// viewer (a torch held out, lighting its carrier's front).
+	auto add = [&](const Game_object* obj, int brightness, const Hd_light& kind, float height, bool forward = false) {
+        int x;
+        int y;
+        gwin->get_shape_location(obj, x, y);
+        const Gbuf_stamp box = Object_stamp(obj, x, y);
+        Point_light      l   = Light_for(kind, brightness);
+        l.x                  = (box.xa + box.xb) * 0.5f + (forward ? 0.6f * (box.xb - box.xa) : 0.0f);
+        l.y                  = (box.ya + box.yb) * 0.5f + (forward ? 0.6f * (box.yb - box.ya) : 0.0f);
+        l.z                  = box.za + height * (box.zb - box.za) + 1.0f;
+        // A tall, thin light (a candlestick, a torch on a stand) is often
+        // drawn much taller than the game's box for it: the light's at the
+        // flame, at the tip of the sprite, up and to the left.
+        if (box.glow_min_e > -(1 << 19)) {
+            if (const Shape_frame* fr = obj->get_shape()) {
+                l.z = std::max(l.z, box.za - 3.0f + 0.5f * float(fr->get_xleft() + fr->get_yabove()) - 2.0f);
+            }
+        }
+        // A light on a wall (a sconce, a torch in a bracket): a small thing
+        // off the floor with nothing under it, beside a wall; or set in the
+        // wall's own tile (some are), the wall above and below it.
+        const Tile_coord t        = obj->get_tile();
+        const bool       small    = box.xb - box.xa <= c_tilesize && box.yb - box.ya <= c_tilesize;
+        const int        land     = Terrain::get().under_object(obj);    // (The box is over the land: terrain.h.)
+        const int        top_lift = (box.zb - land + 3) / 4;    // The first lift above it (the game's).
+        const bool       held_up  = t.tz <= 0 || Tile_occupied(t.tx, t.ty, t.tz - 1);
+        const bool       in_wall  = small && t.tz > 0 && held_up && Tile_occupied(t.tx, t.ty, top_lift);
+        bool             on_wall  = false;
+        if (small && !held_up) {
+            for (int k = 0; k < 4 && !on_wall; k++) {
+                on_wall = Tile_occupied(t.tx + (k == 0 ? 1 : k == 1 ? -1 : 0), t.ty + (k == 2 ? 1 : k == 3 ? -1 : 0), t.tz);
+            }
+        }
+        // (Not up in the ceiling over it: a sconce up a wall reaches the
+        // floor of the storey above, and a light in there lit nothing, every
+        // shadow ray to it ending in the floor.  Kept 4 under it: the hidden
+        // ceiling counts as solid a little below its underside, trace.glsl.)
+        const int ceiling = Ceiling_lift(t, top_lift, in_wall);
+        if (ceiling != 255) {
+            l.z = std::max(std::min(l.z, 4.0f * ceiling - 4.0f + float(land)), box.za + 1.0f);
+        }
+        l.half_x             = 0.5f * (box.xb - box.xa) + 1.0f;
+        l.half_y             = 0.5f * (box.yb - box.ya) + 1.0f;
+        l.z_min              = box.za - 1.0f;
+        l.z_max              = std::max(box.zb + 2.0f, l.z + 1.0f);
+        // A light on a wall is drawn on the wall, and lights both sides of it
+        // in the game, as it did without shadows: the wall's a tile thick,
+        // and which side it's on is the map's business, not the player's.
+        // So its own box, which its shadow rays pass through, takes in the
+        // wall tiles beside it (or round it), down to the floor.
+        if (on_wall || in_wall) {
+            l.half_x += float(c_tilesize);
+            l.half_y += float(c_tilesize);
+            l.z_min = std::min(l.z_min, Floor_under(t) - 1.0f);
+        }
+        lights.push_back(l);
+	};
+	// A chunk past the screen on every side, so lights just off it still
+	// reach onto it.
+	const int  start_cx = (gwin->scrolltx / c_tiles_per_chunk - 1 + c_num_chunks) % c_num_chunks;
+	const int  start_cy = (gwin->scrollty / c_tiles_per_chunk - 1 + c_num_chunks) % c_num_chunks;
+	const int  ncx      = gwin->get_width() / c_chunksize + 3;
+	const int  ncy      = gwin->get_height() / c_chunksize + 3;
+	const bool dungeon  = gwin->is_in_dungeon() != 0;
+	// Windows, and lights that mean someone's home (not street lamps or
+	// campfires), for lighting windows at night.
+	std::vector<const Game_object*> windows;
+	std::vector<const Game_object*> daylight_objs;    // Let daylight into rooms.
+	int                             tree_count = 0;    // Trees round the view.
+	std::vector<const Game_object*> sunlit;
+	std::vector<const Game_object*> magic_objs;
+	std::vector<Actor*>             enchanted;    // Actors: magic weapons, enchantments.
+	std::vector<std::pair<float, Smoke_source>> smokes;      // Likewise.
+	// The cold (Britannia's seasons; without them, only over snow): homes
+	// are heated (chimneys smoke more, windows glow), and breath shows.
+	const bool  seasons = Climate::active();
+	const float temp    = seasons ? Climate::get().now().temp : frame_out.snow_cover > 0.3f ? -2.0f : 15.0f;
+	const float heating = seasons ? std::clamp((14.0f - temp) / 14.0f, 0.0f, 1.0f) : 0.0f;
+	// (Changed from f2fdb21: 'chill', for breath in the cold, is not in phase 1.)
+	const float mid_x = gwin->get_width() * 0.5f;
+	const float mid_y = gwin->get_height() * 0.5f;
+	std::vector<Point_light>        home_lights;
+	Hd_object_table&                table = Hd_object_table::get();
+	for (int j = 0; j < ncy; j++) {
+		for (int i = 0; i < ncx; i++) {
+			Map_chunk*      chunk = gwin->map->get_chunk((start_cx + i) % c_num_chunks, (start_cy + j) % c_num_chunks);
+			const bool      has_dungeon = chunk->has_dungeon();
+			Object_iterator next(chunk->get_objects());
+			Game_object*    obj;
+			while ((obj = next.get_next()) != nullptr) {
+				if (table.is_window(obj->get_shapenum(), obj->get_framenum())) {
+					windows.push_back(obj);
+				}
+				if (!dungeon && table.is_daylight(obj->get_shapenum(), obj->get_framenum())) {
+					daylight_objs.push_back(obj);
+				}
+				if (!dungeon && table.is_sunlit(obj->get_shapenum())) {
+					sunlit.push_back(obj);
+				}
+				if (table.magic(obj->get_shapenum())) {
+					magic_objs.push_back(obj);
+				}
+				if (table.is_gold(obj->get_shapenum())) {
+					frame_out.gold++;
+				}
+				if (Actor* act = obj->as_actor()) {
+					enchanted.push_back(act);
+				}
+				// Smoke from chimneys and fires, and from roofs over hearths.
+				if (!dungeon && !has_dungeon
+					&& (table.is_smoke(obj->get_shapenum()) || table.is_hearth(obj->get_shapenum())
+						|| table.is_open_fire(obj->get_shapenum()))) {
+					int x;
+					int y;
+					gwin->get_shape_location(obj, x, y);
+					const Gbuf_stamp box = Object_stamp(obj, x, y);
+					const float      cx  = (box.xa + box.xb) * 0.5f;
+					const float      cy  = (box.ya + box.yb) * 0.5f;
+					const int        top = gwin->get_render_skip_lift();
+					Smoke_source     s{cx, cy, 0, 0};
+					if (table.is_smoke(obj->get_shapenum()) || table.is_open_fire(obj->get_shapenum())) {
+						// (Not one indoors, under a roof or a chimney hood with
+						// roof round it: its smoke goes up the chimney.  The game's
+						// roof test looks from 4 lifts above where it's given.)
+						const bool fire   = table.is_open_fire(obj->get_shapenum());
+						bool       roofed = false;
+						for (int k = 0; k < 5; k++) {
+							const float ox = k == 1 ? 10.0f : k == 2 ? -10.0f : 0.0f;
+							const float oy = k == 3 ? 10.0f : k == 4 ? -10.0f : 0.0f;
+							roofed         = roofed || Roofed(cx + ox, cy + oy, float(box.za));
+						}
+						if (obj->get_lift() < top && !roofed) {
+							s.z      = float(box.zb);
+							s.amount = fire ? 0.6f : 1.0f;    // (Fires: less.)
+							if (!fire && seasons) {    // Chimneys: little in summer (cooking), a lot in winter.
+								s.amount *= 0.3f + 1.15f * heating;
+							}
+						}
+					} else {
+						const int roof = Roof_lift(cx, cy, float(box.za));
+						if (roof != 255 && roof < top) {
+							s.z      = roof * 4.0f + 14.0f;    // Above the ridge.
+							s.amount = 0.85f * (seasons ? 0.3f + 1.15f * heating : 1.0f);
+						}
+					}
+					if (s.amount > 0) {
+						const float sx = cx - s.z - mid_x;
+						const float sy = cy - s.z - mid_y;
+						smokes.push_back({sx * sx + sy * sy, s});
+					}
+				}
+				// (Changed from f2fdb21: only the count of trees, for the
+				// woods; leaves, wisps, creatures and fountains are not in
+				// phase 1 of the port.)
+				if (!dungeon && !has_dungeon && table.material(obj->get_shapenum(), obj->get_framenum()) == Gbuf::Forest) {
+					tree_count++;
+				}
+				const Hd_light* kind       = nullptr;
+				const int       brightness = Light_brightness(obj, &kind);
+				// Inside a dungeon only its own lights count, and outside
+				// only those outside.
+				if (brightness <= 0
+					|| (has_dungeon && chunk->is_dungeon(obj->get_tx(), obj->get_ty()) != 0) != dungeon) {
+					continue;
+				}
+				const Hd_light& k = kind ? *kind : Hd_object_table::default_light();
+				add(obj, brightness, k, k.height);
+				const int shape = obj->get_shapenum();
+				if (table.sways(shape)) {
+					Sway_light(lights.back(), obj, frame_out);
+				}
+				if (!Relit_data::get().is_street_light(shape)) {    // (Changed from f2fdb21: from hd_lights.txt.)
+					home_lights.push_back(lights.back());
+				}
+			}
+		}
+	}
+	// Windows a chunk further out too, while the Avatar's inside: by day a
+	// window's light reaches 20 tiles into its room (lighting.frag), so one
+	// well off the screen still lights the far end of a long hall on it.
+	if (!dungeon && gwin->is_main_actor_inside() && frame_out.on(Light_frame::Fx_indoor)) {
+		for (int j = -1; j <= ncy; j++) {
+			for (int i = -1; i <= ncx; i++) {
+				if (i >= 0 && j >= 0 && i < ncx && j < ncy) {
+					continue;    // (Gone through above.)
+				}
+				Map_chunk* chunk = gwin->map->get_chunk(
+						(start_cx + i + c_num_chunks) % c_num_chunks, (start_cy + j + c_num_chunks) % c_num_chunks);
+				Object_iterator next(chunk->get_objects());
+				Game_object*    obj;
+				while ((obj = next.get_next()) != nullptr) {
+					if (table.is_daylight(obj->get_shapenum(), obj->get_framenum())) {
+						daylight_objs.push_back(obj);
+					}
+				}
+			}
+		}
+	}
+	// At night, a window glows when a light is lit near it, inside, and
+	// spills a little warm light outside.
+	static const bool            debug_windows = SDL_getenv("EXULT_DEBUG_WINDOWS") != nullptr;
+	std::set<const Game_object*> now_lit;
+	if (frame_out.hour >= frame_out.sunset() - 2.5f || frame_out.hour < frame_out.sunrise() + 1.0f) {
+		for (const Game_object* win : windows) {
+			int x;
+			int y;
+			gwin->get_shape_location(win, x, y);
+			const Gbuf_stamp box = Object_stamp(win, x, y);
+			const float      cx  = (box.xa + box.xb) * 0.5f;
+			const float      cy  = (box.ya + box.yb) * 0.5f;
+			bool             lit = std::any_of(home_lights.begin(), home_lights.end(), [&](const Point_light& l) {
+                return std::hypot(l.x - cx, l.y - cy) < 56.0f && std::abs(l.z - (box.za + box.zb) * 0.5f) < 24.0f;
+            });
+			// On cold evenings and mornings most homes have their lamps
+			// lit (the same windows each night; dark after bedtime), and
+			// one with a fire going (its chimney smoking) always.
+			if (!lit && heating > 0.3f && frame_out.hour >= 6.0f && frame_out.hour < 22.5f) {
+				const Tile_coord wt = win->get_tile();
+				const uint32     h  = (uint32(wt.tx) * 73856093u) ^ (uint32(wt.ty) * 19349663u) ^ (uint32(wt.tz) * 83492791u);
+				lit = float(h % 1000) / 1000.0f < 0.8f * heating
+					  || std::any_of(smokes.begin(), smokes.end(), [&](const auto& e) {
+							 return std::hypot(e.second.x - cx, e.second.y - cy) < 80.0f;
+						 });
+			}
+			if (!lit) {
+				continue;
+			}
+			now_lit.insert(win);
+			// Out on the side that's open to the sky (the street): not in the
+			// room, where the walls and roof kept it in while the window was
+			// on the screen, and off the screen (where what's solid is only
+			// roughly known) it lit the roof.  If that can't be told, out
+			// from the face we see: south for east-west walls, east for
+			// north-south ones.  (Walls count as roof in the game's test, so
+			// look a few tiles out from the wall on each side.)
+			const bool  faces_south = box.yb - box.ya <= box.xb - box.xa;
+			const float storey      = float(box.za - (box.za - Terrain::get().under_object(win)) % 20);    // (Over the land.)
+			bool        open[2]     = {false, false};    // North (west), south (east).
+			for (int k = 0; k < 2; k++) {
+				const float side = k == 0 ? -1.0f : 1.0f;
+				for (const float dist : {14.0f, 22.0f}) {
+					open[k] = open[k]
+							  || !Roofed(faces_south ? cx : cx + side * dist, faces_south ? cy + side * dist : cy, storey);
+				}
+			}
+			const bool  back = open[0] && !open[1];    // Out to the north (west).
+			Point_light l{};
+			l.x       = faces_south ? cx : back ? box.xa - 5.0f : box.xb + 5.0f;
+			l.y       = faces_south ? (back ? box.ya - 5.0f : box.yb + 5.0f) : cy;
+			if (debug_windows) {
+				const Tile_coord t = win->get_tile();
+				std::cout << "[windows] glow of " << t.tx << " " << t.ty << (faces_south ? " (east-west wall)" : " (north-south wall)")
+						  << " open " << (faces_south ? "north " : "west ") << open[0] << (faces_south ? " south " : " east ")
+						  << open[1] << ": out to the " << (back ? (faces_south ? "north" : "west") : (faces_south ? "south" : "east"))
+						  << std::endl;
+			}
+			l.z       = box.za + 0.5f * (box.zb - box.za);
+			l.radius  = 52.0f + 14.0f * heating;    // (Warmer and further on cold nights.)
+			l.r       = 1.0f * 1.3f * (1.0f + 0.35f * heating);
+			l.g       = 0.6f * 1.3f * (1.0f + 0.3f * heating);
+			l.b       = 0.28f * 1.3f;
+			l.flicker = 0.15f;
+			l.half_x  = 0.5f * (box.xb - box.xa) + 1.0f;
+			l.half_y  = 0.5f * (box.yb - box.ya) + 1.0f;
+			l.z_min   = box.za - 1.0f;
+			l.z_max   = box.zb + 2.0f;
+			l.shadow  = false;    // (The roof over the wall hid it, on the screen.)
+			lights.push_back(l);
+		}
+	}
+	frame_out.lit_windows = int(now_lit.size()) * 1000 + int(windows.size());
+	if (debug_windows && now_lit != lit_windows) {
+		for (const Game_object* win : windows) {
+			const Tile_coord t = win->get_tile();
+			std::cout << "[windows] " << win->get_shapenum() << ":" << win->get_framenum() << " at " << t.tx << " " << t.ty << " "
+					  << t.tz << (now_lit.count(win) ? " lit" : "") << std::endl;
+		}
+	}
+	if (now_lit != lit_windows) {    // Their glass needs repainting.
+		lit_windows = std::move(now_lit);
+		gwin->set_all_dirty();
+	}
+
+	// Doorways between a room and the open air (open doors, archways), while
+	// the Avatar's inside: a walkable tile with walls on both sides, roof on
+	// one side and open sky on the other.  Light from outside spills in
+	// through them (lighting.frag), and by day the sun may shine in.
+	// (The doorways, in world tiles, are found again when the view's moved a
+	// few tiles or the Avatar's floor changes, and twice a second for doors
+	// opening.)
+	struct Doorway {
+		float tx, ty;    // Middle, in tiles.
+		int   ix, iy;
+		int   count;
+	};
+	static std::vector<Doorway> doorways;
+	static int                  door_key[3] = {-1, -1, -1};
+	static Uint64               door_time   = 0;
+	frame_out.openings.clear();
+	const bool inside_now = !dungeon && gwin->is_main_actor_inside() && frame_out.on(Light_frame::Fx_indoor);
+	const int  lift_now   = av->get_lift();
+	if (inside_now
+		&& (std::abs(door_key[0] - gwin->get_scrolltx()) >= 3 || std::abs(door_key[1] - gwin->get_scrollty()) >= 3
+			|| door_key[2] != lift_now || SDL_GetTicks() > door_time + 500)) {
+		door_key[0] = gwin->get_scrolltx();
+		door_key[1] = gwin->get_scrollty();
+		door_key[2] = lift_now;
+		door_time   = SDL_GetTicks();
+		doorways.clear();
+		const int lift = lift_now;
+		const int tx0  = gwin->get_scrolltx() - 4;
+		const int ty0  = gwin->get_scrollty() - 4;
+		const int tw   = gwin->get_width() / c_tilesize + 8;
+		const int th   = gwin->get_height() / c_tilesize + 8;
+		// What each tile round about is (computed once): walkable, roofed.
+		const int         gw = tw + 8;
+		const int         gh = th + 8;
+		std::vector<signed char> grid(size_t(gw * gh), -1);
+		auto              info = [&](int tx, int ty) -> int {
+            const int i = tx - (tx0 - 4);
+            const int j = ty - (ty0 - 4);
+            if (i < 0 || j < 0 || i >= gw || j >= gh) {
+                return 0;
+            }
+            signed char& v = grid[size_t(j * gw + i)];
+            if (v < 0) {
+                Map_chunk* c = gwin->get_map()->get_chunk(
+                        ((tx + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk,
+                        ((ty + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk);
+                const int ctx = (tx + c_num_tiles) % c_tiles_per_chunk;
+                const int cty = (ty + c_num_tiles) % c_tiles_per_chunk;
+                const int b   = c->get_lowest_blocked(lift, ctx, cty);
+                v             = static_cast<signed char>(((b < 0 || b >= lift + 4) ? 1 : 0) | (c->is_roof(ctx, cty, lift) != 255 ? 2 : 0));
+            }
+            return v;
+		};
+		auto passable = [&](int tx, int ty) {
+			return (info(tx, ty) & 1) != 0;
+		};
+		auto roofed = [&](int tx, int ty) {
+			return (info(tx, ty) & 2) != 0;
+		};
+		struct Cand {
+			int tx, ty, ix, iy;
+		};
+		std::vector<Cand> cands;
+		for (int j = 0; j < th; j++) {
+			for (int i = 0; i < tw; i++) {
+				const int tx = tx0 + i;
+				const int ty = ty0 + j;
+				if (!passable(tx, ty)) {
+					continue;
+				}
+				for (int axis = 0; axis < 2; axis++) {
+					const int ax = axis == 0 ? 1 : 0;    // Along the way through.
+					const int ay = axis == 0 ? 0 : 1;
+					const int px = ay;                   // Along the wall.
+					const int py = ax;
+					auto flank   = [&](int s) {
+                        return !passable(tx + s * px, ty + s * py) || !passable(tx + 2 * s * px, ty + 2 * s * py);
+					};
+					if (!flank(1) || !flank(-1) || !passable(tx + ax, ty + ay) || !passable(tx - ax, ty - ay)) {
+						continue;
+					}
+					int pos = 0;
+					int neg = 0;
+					for (int k = 1; k <= 3; k++) {
+						pos += roofed(tx + k * ax, ty + k * ay);
+						neg += roofed(tx - k * ax, ty - k * ay);
+					}
+					if (pos >= 2 && neg <= 1) {
+						cands.push_back({tx, ty, ax, ay});
+					} else if (neg >= 2 && pos <= 1) {
+						cands.push_back({tx, ty, -ax, -ay});
+					}
+				}
+			}
+		}
+		// Neighbouring tiles of the same doorway make one, wider.
+		std::vector<bool> used(cands.size(), false);
+		for (size_t a = 0; a < cands.size() && doorways.size() < 16; a++) {
+			if (used[a]) {
+				continue;
+			}
+			used[a]     = true;
+			float sx    = cands[a].tx;
+			float sy    = cands[a].ty;
+			int   count = 1;
+			for (size_t b = a + 1; b < cands.size(); b++) {
+				if (!used[b] && cands[b].ix == cands[a].ix && cands[b].iy == cands[a].iy
+					&& std::abs(cands[b].tx - cands[a].tx) + std::abs(cands[b].ty - cands[a].ty) <= 2) {
+					used[b] = true;
+					sx += cands[b].tx;
+					sy += cands[b].ty;
+					count++;
+				}
+			}
+			doorways.push_back({sx / count, sy / count, cands[a].ix, cands[a].iy, count});
+		}
+	}
+	if (!inside_now) {
+		doorways.clear();
+		door_key[0] = -1;
+	}
+	for (const Doorway& d : doorways) {
+		Opening o;
+		// Screen-relative world units, like lights: the tile's middle, at
+		// the floor.
+		o.x          = (d.tx - gwin->get_scrolltx() + 0.5f) * c_tilesize - gwin->get_scrolltx_lo() + lift_now * 4.0f;
+		o.y          = (d.ty - gwin->get_scrollty() + 0.5f) * c_tilesize - gwin->get_scrollty_lo() + lift_now * 4.0f;
+		// (Over the land there, as the lighting has heights: terrain.h.)
+		o.z          = lift_now * 4.0f + Terrain::get().at_px((d.tx + 0.5f) * c_tilesize, (d.ty + 0.5f) * c_tilesize);
+		o.in_x       = float(d.ix);
+		o.in_y       = float(d.iy);
+		o.half_width = 0.5f * c_tilesize * d.count;
+		o.height     = 14.0f;
+		frame_out.openings.push_back(o);
+	}
+	// Windows, too, let the daylight in (whatever their state; shut ones, a
+	// little): each lights the room round it.  (Which side's inside: roofed
+	// at the floor's level.)
+	if (inside_now) {
+		// (The floor as the lighting has it, over the land; the game's own
+		// roof test without.)
+		const float floor_z = 4.0f * lift_now + float(Terrain::get().under_object(av));
+		// Those near enough the screen for their light to reach onto it (by
+		// day 20 tiles, from up to a storey over the floor: lighting.frag),
+		// the nearest first, as only so many openings are passed on.  (When
+		// only those just off the screen were, a hall's far end went dark
+		// as the window at its other end scrolled away.)
+		struct Near_window {
+			float              off;    // How far off the screen.
+			const Game_object* win;
+			Gbuf_stamp         box;
+		};
+		std::vector<Near_window> near_windows;
+		for (const Game_object* win : daylight_objs) {
+			int x;
+			int y;
+			gwin->get_shape_location(win, x, y);
+			const Gbuf_stamp box = Object_stamp(win, x, y);
+			if (box.zb < floor_z || box.za > floor_z + 24) {
+				continue;    // Another storey.
+			}
+			const float sx  = (box.xa + box.xb) * 0.5f - box.za;
+			const float sy  = (box.ya + box.yb) * 0.5f - box.za;
+			const float off = std::hypot(
+					std::max({0.0f, -sx, sx - gwin->get_width()}), std::max({0.0f, -sy, sy - gwin->get_height()}));
+			if (off <= 160.0f + 24.0f) {
+				near_windows.push_back({off, win, box});
+			}
+		}
+		std::stable_sort(near_windows.begin(), near_windows.end(), [](const Near_window& a, const Near_window& b) {
+			return a.off < b.off;
+		});
+		for (const Near_window& cand : near_windows) {
+			if (Relit_openings_full(frame_out.openings)) {
+				break;
+			}
+			const Game_object* win = cand.win;
+			const Gbuf_stamp&  box = cand.box;
+			const bool         ew  = box.xb - box.xa >= box.yb - box.ya;
+			const float        cx  = (box.xa + box.xb) * 0.5f;
+			const float        cy  = (box.ya + box.yb) * 0.5f;
+			// (Looking for a roof from the sill up, for a high window: one
+			// over ground raised outside, as a terrace up to its sill, would
+			// have it as a roof over the floor, and the window between rooms.
+			// The game's roof test looks from 4 lifts up.)
+			const float sill    = std::max(floor_z, float(box.za) - 16.0f);
+			int         in_side = 0;
+			for (const int side : {-1, 1}) {
+				const float px = ew ? cx : cx + side * 14.0f;
+				const float py = ew ? cy + side * 14.0f : cy;
+				if (Roofed(px, py, sill)) {
+					in_side += side;
+				}
+			}
+			if (in_side == 0) {
+				continue;    // Roofed (or open) on both sides: between rooms.
+			}
+			Opening o;
+			o.in_x       = ew ? 0.0f : float(in_side);
+			o.in_y       = ew ? float(in_side) : 0.0f;
+			o.x          = ew ? cx : (in_side > 0 ? float(box.xb) : float(box.xa));
+			o.y          = ew ? (in_side > 0 ? float(box.yb) : float(box.ya)) : cy;
+			o.z          = float(box.za);
+			o.half_width = 0.5f * (ew ? box.xb - box.xa : box.yb - box.ya);
+			o.height     = std::max(4.0f, float(box.zb - box.za));
+			o.window     = true;
+			o.let_in     = table.is_shut(win->get_shapenum()) ? 0.3f : 1.0f;
+			// (Shutters beside a window, a window in two pieces: once, and
+			// shut if any piece is: relit_collect_core.cc.)
+			Relit_add_window_opening(frame_out.openings, o);
+		}
+	}
+	// By day, sunlight through windows: three pools of light along each,
+	// coloured by the glass, cast on the floor in the sun's direction.  By
+	// night, paler moonlight, from each moon that's bright and high enough.
+	struct Beam {
+		float dir[3];
+		float rgb[3];    // Through clear glass.
+	};
+
+	Beam               beams[3];
+	int                num_beams = 0;
+	const Light_frame& lf        = Light_frame::get();
+	const float        clouds    = (1.0f - 0.8f * lf.overcast) * (lf.rain > 0.05f ? 0.3f : 1.0f);
+	{
+		Beam&       b = beams[num_beams];
+		float       elevation;
+		const float sunshine = lf.sun_direction(b.dir, elevation) * clouds;
+		const float k = 2.4f * sunshine * smoothstep_f(0.2f, 0.3f, sunshine) * smoothstep_f(6.0f, 8.0f, elevation);
+		if (k > 0.0f) {
+			b.rgb[0] = b.rgb[1] = b.rgb[2] = k;
+			num_beams++;
+		}
+	}
+	const Light_frame::Key_lights keys = lf.key_lights();
+	for (int i = 0; i < 2 && lf.on(Light_frame::Fx_moons) && keys.night > 0; i++) {
+		Beam&       b = beams[num_beams];
+		float       elevation;
+		lf.moon_direction(i, b.dir, elevation);
+		lf.moon_light(i, b.rgb);
+		const float bright = 0.2126f * b.rgb[0] + 0.7152f * b.rgb[1] + 0.0722f * b.rgb[2];
+		// (About half lit and more; Felucca, the smaller, only near full.)
+		const float k = 4.0f * keys.night * clouds * smoothstep_f(0.04f, 0.08f, bright) * smoothstep_f(8.0f, 14.0f, elevation);
+		if (k > 0.0f) {
+			for (float& c : b.rgb) {
+				c *= k;
+			}
+			num_beams++;
+		}
+	}
+	for (int bi = 0; bi < num_beams; bi++) {
+		const float* sun = beams[bi].dir;
+		for (const Game_object* win : sunlit) {
+			int x;
+			int y;
+			gwin->get_shape_location(win, x, y);
+			const Gbuf_stamp     box   = Object_stamp(win, x, y);
+			const Glass_colours& glass = Glass_of(win);
+			const bool           ew    = box.xb - box.xa >= box.yb - box.ya;    // Wall runs east-west.
+			const float          len   = ew ? float(box.xb - box.xa) : float(box.yb - box.ya);
+			const float          wz    = box.za + 0.55f * (box.zb - box.za);    // Middle of the glass.
+			// The floor: the one the Avatar stands on if that's below the
+			// window (the room the Avatar is in), else the window's storey.
+			// (Heights over the land there: terrain.h.  A storey's 5 lifts over
+			// the land the building stands on.)
+			const int   land_w  = Terrain::get().under_object(win);
+			const int   av_z    = 4 * av->get_lift() + Terrain::get().under_object(av);
+			const float floor_z = av_z <= box.za ? float(av_z) : float(box.za - (box.za - land_w) % 20);
+			// Which side of the wall is outside (open sky over the floor's
+			// level) and which inside (roofed)?  The sun must be outside.
+			const float cx      = (box.xa + box.xb) * 0.5f;
+			const float cy      = (box.ya + box.yb) * 0.5f;
+			const bool  ew_wall = box.xb - box.xa >= box.yb - box.ya;
+			// (Walls count as roof in the game's test, so look a few tiles
+			// out from the wall on each side.)
+			// (From the sill up, as for the daylight above.)
+			const float sill  = std::max(floor_z, float(box.za) - 16.0f);
+			float       out_x = 0;
+			float       out_y = 0;
+			for (const float side : {-1.0f, 1.0f}) {
+				bool open = false;
+				for (const float dist : {14.0f, 22.0f}) {
+					const float px = ew_wall ? cx : cx + side * dist;
+					const float py = ew_wall ? cy + side * dist : cy;
+					open           = open || !Roofed(px, py, sill);
+				}
+				if (open) {
+					(ew_wall ? out_y : out_x) += side;
+				}
+			}
+			const float sun_h  = std::hypot(sun[0], sun[1]);
+			const float facing = (out_x * sun[0] + out_y * sun[1]) / std::max(sun_h, 0.01f);
+			if ((out_x == 0 && out_y == 0) || facing < 0.2f) {
+				if (SDL_getenv("EXULT_DEBUG_SUNBEAMS")) {
+					std::cout << "window " << win->get_shapenum() << " at " << win->get_tile().tx << "," << win->get_tile().ty
+							  << "," << win->get_tile().tz << (ew_wall ? " ew" : " ns") << ": outside " << out_x << "," << out_y
+							  << " sun " << sun[0] << "," << sun[1] << std::endl;
+				}
+				continue;
+			}
+			// The pools fall on the window's room's floor, found under the sill
+			// just inside it (not the Avatar's: up on a dais they jumped as it
+			// stepped on and off).  (Down through what stands there, to the
+			// ground or the storey's floor.)
+			const Tile_coord in_tile(
+					gwin->screen_tile_x(int(std::floor(cx - out_x * 6.0f))),
+					gwin->screen_tile_y(int(std::floor(cy - out_y * 6.0f))), std::max(0, (box.za - land_w) / 4));
+			const float room_floor = Floor_under(in_tile);
+			const float pool_z     = room_floor <= box.za ? room_floor : floor_z;
+			const float drop       = (wz - pool_z) / std::max(sun[2], 0.2f);
+			for (int p = 0; p < 3; p++) {
+				// Screen parts run left to right or top to bottom, which is
+				// west to east or north to south.
+				const float t  = (p + 0.5f) / 3.0f;
+				const float wx = ew ? box.xa + t * len : (box.xa + box.xb) * 0.5f;
+				const float wy = ew ? (box.ya + box.yb) * 0.5f : box.ya + t * len;
+				Point_light l{};
+				l.x       = wx - sun[0] * drop;
+				l.y       = wy - sun[1] * drop;
+				l.z       = pool_z + 9.0f;
+				// (Only for windows in view: a pool off the screen is in a room
+				// we can't see, and with no shadow, its light would come
+				// through the walls of the rooms beside it.)
+				const float psx = l.x - l.z;
+				const float psy = l.y - l.z;
+				if (psx < -4.0f || psy < -4.0f || psx > gwin->get_width() + 4.0f || psy > gwin->get_height() + 4.0f) {
+					continue;
+				}
+				if (!Roofed(l.x, l.y, pool_z)) {
+					if (SDL_getenv("EXULT_DEBUG_SUNBEAMS")) {
+						std::cout << "window " << win->get_shapenum() << " at " << win->get_tx() << "," << win->get_ty()
+								  << ": pool not under a roof" << std::endl;
+					}
+					continue;
+				}
+				l.radius  = len / 3.0f + 12.0f;
+				// Coloured, with a little white so even dark glass shows.
+				l.r       = (0.8f * glass.rgb[p][0] + 0.2f) * beams[bi].rgb[0];
+				l.g       = (0.8f * glass.rgb[p][1] + 0.2f) * beams[bi].rgb[1];
+				l.b       = (0.8f * glass.rgb[p][2] + 0.2f) * beams[bi].rgb[2];
+				l.flicker = 0;
+				l.half_x  = 3;
+				l.half_y  = 3;
+				l.z_min   = l.z - 3;
+				l.z_max   = l.z + 3;
+				l.shadow  = false;
+				if (SDL_getenv("EXULT_DEBUG_SUNBEAMS")) {
+					std::cout << "window " << win->get_shapenum() << " at " << win->get_tx() << "," << win->get_ty() << ": pool "
+							  << p << " at screen " << psx << "," << psy << " from light " << bi << " colour " << l.r << ","
+							  << l.g << "," << l.b << std::endl;
+				}
+				lights.push_back(l);
+			}
+		}
+	}
+
+	// Magical things: a little coloured light (more for moongates and
+	// fields), and motes drifting up from enchanted items and moongates.
+	for (const Game_object* obj : magic_objs) {
+		const Hd_magic* m = table.magic(obj->get_shapenum());
+		int             x;
+		int             y;
+		gwin->get_shape_location(obj, x, y);
+		const Gbuf_stamp box = Object_stamp(obj, x, y);
+		Hd_light         kind;
+		if (m->own) {
+			const Sprite_glow& own = Glow_of(ShapeID(obj->get_shapenum(), obj->get_framenum()));
+			kind.r                 = own.pixels > 0 ? own.r : 0.6f;
+			kind.g                 = own.pixels > 0 ? own.g : 0.7f;
+			kind.b                 = own.pixels > 0 ? own.b : 1.0f;
+		} else {
+			kind.r = std::pow(m->r, 2.2f);
+			kind.g = std::pow(m->g, 2.2f);
+			kind.b = std::pow(m->b, 2.2f);
+		}
+		kind.flicker = m->style == Hd_magic::Energy ? 0.6f : 0.05f;
+		const bool  item     = m->style == Hd_magic::Aura;
+		const bool  portal   = m->style == Hd_magic::Portal || m->style == Hd_magic::Rift;
+		const int   strength = item ? m->strength : m->strength + 1;
+		Point_light l        = Light_for(kind, strength);
+		const float dim      = item ? 0.45f : portal ? 0.8f : 0.12f;
+		l.r *= dim;
+		l.g *= dim;
+		l.b *= dim;
+		l.x      = (box.xa + box.xb) * 0.5f;
+		l.y      = (box.ya + box.yb) * 0.5f;
+		l.z      = box.za + 0.5f * (box.zb - box.za) + 1.0f;
+		l.half_x = 0.5f * (box.xb - box.xa) + 1.0f;
+		l.half_y = 0.5f * (box.yb - box.ya) + 1.0f;
+		l.z_min  = box.za - 1.0f;
+		l.z_max  = box.zb + 2.0f;
+		lights.push_back(l);
+		if (item || m->style == Hd_magic::Portal) {
+			frame_out.motes.push_back(
+					{l.x, l.y, item ? float(box.zb) : float(box.za), item ? 3.0f : 0.5f * std::max(box.xb - box.xa, box.yb - box.ya),
+					 kind.r, kind.g, kind.b, !item});
+		}
+	}
+
+	frame_out.trees = tree_count;
+	// Deep woods: dozens of trees round about (a town has a handful).
+#ifdef RELIT_CAPTURE_SHIM
+	frame_out.woods = smoothstep_f(35.0f, 70.0f, float(tree_count));    // (Test build: no easing over frames.)
+#else
+	frame_out.woods += (smoothstep_f(35.0f, 70.0f, float(tree_count)) - frame_out.woods) * 0.04f;
+#endif
+	// (Changed from f2fdb21: falling leaves, chimney smoke and wisps are not in phase 1.)
+
+	// People, as capsules for their shadows: where they are, how wide and how
+	// tall they're drawn.  (Changed from f2fdb21: position, radius and height
+	// only, standing still on dry ground; footprints, breath, wading, dust,
+	// carpets, wakes, birds, creatures and impacts are not in phase 1.)
+	{
+#ifdef RELIT_CAPTURE_SHIM
+		// (Test build: not by address, which changes from run to run.)
+		std::sort(enchanted.begin(), enchanted.end(), [](Actor* a, Actor* b) {
+			const Tile_coord ta = a->get_tile();
+			const Tile_coord tb = b->get_tile();
+			return std::make_tuple(a->get_npc_num(), ta.tx, ta.ty, ta.tz, a->get_shapenum(), a)
+				   < std::make_tuple(b->get_npc_num(), tb.tx, tb.ty, tb.tz, b->get_shapenum(), b);
+		});
+#else
+		std::sort(enchanted.begin(), enchanted.end());
+#endif
+		enchanted.erase(std::unique(enchanted.begin(), enchanted.end()), enchanted.end());
+		for (Actor* act : enchanted) {
+			// (Not a swarm of insects: a cloud of specks cast a figure's
+			// shadow, as tall as the sprite is drawn.)
+			if (act->get_flag(Obj_flags::invisible) || act->is_dead() || table.is_swarm(act->get_shapenum())) {
+				continue;
+			}
+			int x;
+			int y;
+			gwin->get_shape_location(act, x, y);
+			const Gbuf_stamp box = Object_stamp(act, x, y);
+			Walker           w;
+			w.x      = (box.xa + box.xb) * 0.5f;
+			w.y      = (box.ya + box.yb) * 0.5f;
+			w.z      = float(box.za);
+			w.radius = std::max(2.5f, 0.3f * std::max(box.xb - box.xa, box.yb - box.ya));
+			// How tall they are drawn (for their shadows): the sprite above the feet.
+			const Shape_frame* fr = act->get_shape();
+			w.height = fr ? float(std::max(fr->get_yabove() - 3, 0)) : float(box.zb - box.za);
+			w.ground = Walker::Dry;
+			w.vx     = 0;
+			w.vy     = 0;
+			frame_out.walkers.push_back(w);
+		}
+	}
+	// In caves by day, daylight comes down through cracks in the rock here
+	// and there, lighting a patch of floor.
+	const float crack_from = frame_out.sunrise() + 2.0f;
+	const float crack_to   = frame_out.sunset() - 2.5f;
+	if (dungeon && frame_out.hour > crack_from && frame_out.hour < crack_to) {
+		const float day = std::min({1.0f, (frame_out.hour - crack_from) / 1.5f, (crack_to - frame_out.hour) / 1.5f});
+		for (int j = 0; j < ncy; j++) {
+			for (int i = 0; i < ncx; i++) {
+				const int  ccx   = (start_cx + i) % c_num_chunks;
+				const int  ccy   = (start_cy + j) % c_num_chunks;
+				Map_chunk* chunk = gwin->map->get_chunk(ccx, ccy);
+				const uint32 h   = uint32(ccx * 2654435761u) ^ uint32(ccy * 40503u + 0x9e37u);
+				if (!chunk->has_dungeon() || h % 100 > 22) {
+					continue;
+				}
+				const int tx = int((h >> 8) % c_tiles_per_chunk);
+				const int ty = int((h >> 12) % c_tiles_per_chunk);
+				if (!chunk->is_dungeon(tx, ty)) {
+					continue;
+				}
+				const ShapeID flat = chunk->get_flat(tx, ty);
+				if (flat.is_invalid() || Relit_data::get().is_rock(flat.get_shapenum())) {    // (Changed from f2fdb21: from hd_lights.txt.)
+					continue;    // Solid rock (black).
+				}
+				// Screen-relative world position of the tile's middle.
+				const float wx = ((ccx * c_tiles_per_chunk + tx - gwin->get_scrolltx() + c_num_tiles) % c_num_tiles) * float(c_tilesize)
+								 - gwin->get_scrolltx_lo() + 4.0f;
+				const float wy = ((ccy * c_tiles_per_chunk + ty - gwin->get_scrollty() + c_num_tiles) % c_num_tiles) * float(c_tilesize)
+								 - gwin->get_scrollty_lo() + 4.0f;
+				Hd_light kind;
+				kind.r       = 1.0f;
+				kind.g       = 0.92f;
+				kind.b       = 0.78f;
+				kind.flicker = 0;
+				Point_light l = Light_for(kind, 2);
+				l.r *= 0.9f * day;
+				l.g *= 0.9f * day;
+				l.b *= 0.9f * day;
+				l.x      = wx;
+				l.y      = wy;
+				l.z      = 10.0f;
+				l.half_x = 0;
+				l.half_y = 0;
+				l.z_min  = 10.0f;
+				l.z_max  = 10.0f;
+				lights.push_back(l);
+			}
+		}
+	}
+
+	// Actors wielding magic weapons: the weapon's light, at hand height,
+	// and motes.  Actors under an enchantment: motes of its colour.
+	for (Actor* act : enchanted) {
+		int x;
+		int y;
+		gwin->get_shape_location(act, x, y);
+		const Gbuf_stamp box  = Object_stamp(act, x, y);
+		const float      cx   = (box.xa + box.xb) * 0.5f;
+		const float      cy   = (box.ya + box.yb) * 0.5f;
+		// (Only what's in hand; get_effective_weapon_shape() needs a weapon.)
+		const Game_object* held = act->get_readied(lhand);
+		const int          wpn  = held && act->get_casting_mode() != Actor::show_casting_frames ? held->get_shapenum() : -1;
+		const Hd_magic*  m    = wpn > 0 ? table.magic(wpn) : nullptr;
+		if (m && m->style == Hd_magic::Aura && act->get_flag(Obj_flags::invisible) == 0) {
+			Hd_light kind;
+			kind.r          = std::pow(m->own ? 0.7f : m->r, 2.2f);
+			kind.g          = std::pow(m->own ? 0.8f : m->g, 2.2f);
+			kind.b          = std::pow(m->own ? 1.0f : m->b, 2.2f);
+			kind.flicker    = 0.05f;
+			Point_light l   = Light_for(kind, m->strength);
+			l.r *= 0.4f;
+			l.g *= 0.4f;
+			l.b *= 0.4f;
+			l.x      = cx + 4.0f;
+			l.y      = cy + 4.0f;
+			l.z      = box.za + 0.55f * (box.zb - box.za);
+			l.half_x = 0.5f * (box.xb - box.xa) + 1.0f;
+			l.half_y = 0.5f * (box.yb - box.ya) + 1.0f;
+			l.z_min  = box.za - 1.0f;
+			l.z_max  = box.zb + 2.0f;
+			lights.push_back(l);
+			frame_out.motes.push_back({l.x, l.y, l.z, 3.0f, kind.r, kind.g, kind.b, false});
+		}
+		// (Changed from f2fdb21: a dragon's fire is not in phase 1.)
+		const float hue = enchantment_hue(act);
+		if (hue >= 0) {
+			// The colour hue_colour() in the shaders gives.
+			float rgb[3];
+			for (int i = 0; i < 3; i++) {
+				const float c = std::clamp(std::abs(std::fmod(hue + (i == 0 ? 0.0f : i == 1 ? 2.0f / 3 : 1.0f / 3), 1.0f) * 6 - 3) - 1, 0.0f, 1.0f);
+				rgb[i]        = std::pow(0.4f + 0.6f * c, 2.2f);
+			}
+			frame_out.motes.push_back({cx, cy, float(box.za), 5.0f, rgb[0], rgb[1], rgb[2], true});
+		}
+	}
+
+	// (Changed from f2fdb21: the light of effects (explosions, spells) is not in phase 1.)
+	// Lights carried by the party shine from about hand height, and a
+	// little more strongly: a torch in hand lights the way.
+	Actor*    party[9];
+	const int cnt = gwin->get_party(party, 1);
+	for (int i = 0; i < cnt; i++) {
+		if (party[i]->get_light_source() > 0) {
+			add(party[i], party[i]->get_light_source() + 1, Hd_object_table::default_light(), 0.7f, true);
+		}
+	}
+	// Nearest first: those cast shadows, and the renderer may drop the rest.
+	// (Those that cast none come after the rest, so the lamps and fires
+	// keep their shadows: a fire indoors without its shadow lights up the
+	// roof and the street.)
+	int ax;
+	int ay;
+	gwin->get_shape_location(av, ax, ay);
+	Relit_sort_lights(lights, ax, ay);
+}
+

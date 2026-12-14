@@ -83,6 +83,9 @@ class Party_manager;
 class ShapeID;
 class Shape_info;
 class Game_render;
+#ifdef RELIT_CAPTURE_SHIM
+void Relit_dev_script_tick();    // relit_devscript.cc (test build only).
+#endif
 class Effects_manager;
 class unzFile;
 class Scene_layer;
@@ -133,6 +136,8 @@ public:
 	bool shows_hd_weather() const;
 	// Once a frame: bring the lighting renderer's frame up to date (relit_frame.cc).
 	void update_lighting();
+	// Relit mode on and not showing the original look (relit_frame.cc).
+	bool relit_animates() const;
 
 private:
 	bool ambient_light;         // Permanent version of special_light.
@@ -786,7 +791,12 @@ public:
 	}
 
 	bool show(bool force = false) {    // Returns true if blit occurred.
-		if (painted || force) {
+		update_lighting();    // (Relit mode; nothing without it.)
+#ifdef RELIT_CAPTURE_SHIM
+		Relit_dev_script_tick();    // (Test build: after the lighting's caught up with the view, for screenshots.)
+#endif
+		// Lit frames animate (flickering flames), so keep presenting them (Relit mode).
+		if (painted || force || relit_animates()) {
 			win->show();
 			++blits;
 			painted = false;
@@ -1096,6 +1106,17 @@ public:
 
 	int get_view_py() const {
 		return scrollty * c_tilesize + scrollty_lo;
+	}
+
+	// The world tile column / row at a window position (game pixels).
+	int screen_tile_x(int x) const {
+		const int v = get_view_px() + x;
+		return ((v >= 0 ? v / c_tilesize : -((-v + c_tilesize - 1) / c_tilesize)) + c_num_tiles) % c_num_tiles;
+	}
+
+	int screen_tile_y(int y) const {
+		const int v = get_view_py() + y;
+		return ((v >= 0 ? v / c_tilesize : -((-v + c_tilesize - 1) / c_tilesize)) + c_num_tiles) % c_num_tiles;
 	}
 
 	int is_lerping_enabled() const {

@@ -167,6 +167,14 @@ public:
 	void set_mood(int new_mood, int fade_minutes);
 	void restore_mood(int saved_mood);    // From a save: no palette evaluation.
 
+	bool is_overcast() const {
+		return overcast > 0;
+	}
+
+	bool is_foggy() const {
+		return fog > 0;
+	}
+
 	void set_overcast(bool onoff);      // Start/end cloud cover.
 	void set_fog(bool onoff);           // Start/end cloud cover.
 	void increment(int num_minutes);    // Increment clock.

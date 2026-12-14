@@ -31,6 +31,8 @@
 #include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
 #include "palette_rules.h"
+#include "relit/lightrender.h"
+#include "relit_data.h"
 #include "shadedlight.h"
 #include "utils.h"
 
@@ -69,8 +71,9 @@ Palette::Palette(Palette* pal) : win(Game_window::get_instance()->get_win()), ma
 }
 
 void Palette::take(Palette* pal) {
-	palette       = pal->palette;
-	brightness    = pal->brightness;
+	palette          = pal->palette;
+	lighting_palette = pal->lighting_palette;
+	brightness       = pal->brightness;
 	faded_out     = pal->faded_out;
 	fades_enabled = pal->fades_enabled;
 	memcpy(pal1, pal->pal1, 768);
@@ -203,6 +206,7 @@ void Palette::apply(bool repaint) {
 	// Keep the layers' fixed-palette overrides in sync with the new
 	// palette (they depend on the palette number and brightness).
 	update_ui_layer_palettes();
+	update_lighting(faded_out ? 0.0f : 1.0f);
 
 	if (!repaint) {
 		return;
@@ -444,6 +448,45 @@ void Palette::load_index(int index) {
 	memset(pal2, 0, sizeof(pal2));
 }
 
+/*
+ *  Tell the lighting renderer which palette is showing and how far it is
+ *  faded in, and give it the day palette to colour pixels with.
+ *  (Adopted from Britannia Relit f2fdb21 palette.cc, GPL-2.0-or-later.)
+ */
+
+void Palette::update_lighting(float fade) {
+	// (Changed from f2fdb21: only in Relit mode, while its G-buffer exists.)
+	if (!win->get_ib8()->get_gbuffer()) {
+		return;
+	}
+	// The day palette, read once per game.
+	static std::array<unsigned char, 768> day_palette;
+	static int                            day_palette_game = -1;
+	if (day_palette_game != Game::get_game_type()) {
+		try {
+			const U7multiobject pal(PALETTES_FLX, PATCH_PALETTES, Relit_data::get().palettes.day);
+			size_t              len;
+			auto                buf = pal.retrieve(len);
+			if (buf && len == 768) {
+				memcpy(day_palette.data(), buf.get(), 768);
+			} else if (buf && len >= 1536) {
+				for (size_t i = 0; i < 768; i++) {
+					day_palette[i] = buf[i * 2];
+				}
+			} else {
+				return;
+			}
+			day_palette_game = Game::get_game_type();
+		} catch (const std::exception&) {
+			return;
+		}
+	}
+	win->set_albedo_palette(day_palette.data(), max_val, brightness);
+	Light_frame& frame = Light_frame::get();
+	frame.palette      = lighting_number();
+	frame.fade         = fade;
+}
+
 void Palette::set_brightness(int bright) {
 	brightness = bright;
 }
@@ -484,6 +527,7 @@ void Palette::fade_in(int cycles) {
 			}
 
 			win->set_palette(fade_pal, max_val, brightness);
+			update_lighting(float(i) / cycles);
 
 			// Frame skipping on slow systems
 			if (i == cycles || ticks >= SDL_GetTicks() || !Game_window::get_instance()->get_frame_skipping()) {
@@ -506,6 +550,7 @@ void Palette::fade_in(int cycles) {
 
 		unsigned char shaded[768];
 		win->set_palette(shaded_colours(pal1, shaded), max_val, brightness);
+		update_lighting(1.0f);
 
 		pal1[255 * 3 + 0] = r;
 		pal1[255 * 3 + 1] = g;
@@ -528,6 +573,7 @@ void Palette::fade_out(int cycles) {
 			}
 
 			win->set_palette(fade_pal, max_val, brightness);
+			update_lighting(float(i) / cycles);
 			// Frame skipping on slow systems
 			if (i == 0 || ticks >= SDL_GetTicks() || !Game_window::get_instance()->get_frame_skipping()) {
 				win->show();
@@ -538,6 +584,7 @@ void Palette::fade_out(int cycles) {
 		}
 	} else {
 		win->set_palette(pal2, max_val, brightness);
+		update_lighting(0.0f);
 		win->show();
 	}
 	// Messes up sleep.          win->set_palette(pal1, max_val, brightness);
@@ -598,6 +645,7 @@ std::unique_ptr<Palette> Palette::create_intermediate(const Palette& to, int nst
 	memset(newpal->pal2, 0, 768);
 	newpal->border255         = true;
 	newpal->shaded_transition = shaded_transition;
+	newpal->lighting_palette  = 2 * pos >= nsteps ? to.lighting_number() : lighting_number();
 	newpal->apply(true);
 	return newpal;
 }
@@ -791,6 +839,8 @@ Palette_transition::Palette_transition(int from, int to, int ch, int cm, int ct,
 		  from_palette(from), to_palette(to) {
 	start.load_index(from);
 	end.load_index(to);
+	start.set_lighting_palette(from);
+	end.set_lighting_palette(to);
 	set_step(ch, cm, ct);
 }
 
@@ -799,6 +849,7 @@ Palette_transition::Palette_transition(
 		: start(from), current(nullptr), step(0), max_steps(nsteps), start_hour(sh), start_minute(smin), start_ticks(stick),
 		  rate(r), from_palette(from->get_palette_index()), to_palette(to) {
 	end.load_index(to);
+	end.set_lighting_palette(to);
 	set_step(ch, cm, ct);
 }
 
