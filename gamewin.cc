@@ -108,6 +108,7 @@
 #	include "server.h"
 #endif
 
+#include "relit/lightrender.h"
 #include "relit_shim.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
@@ -338,7 +339,20 @@ Game_window::Game_window(
 	clock       = new Game_clock(tqueue);
 	shape_man   = new Shape_manager();    // Create the single instance.
 	maps.push_back(map);                  // Map #0.
-	// Create window.
+	// Create window.  (Relit: config/video/relit/mode, or the reference's config/video/hd_lighting; both default off;
+	// EXULT_HD_LIGHTING overrides.)
+	{
+		string relit_mode;
+		config->value("config/video/relit/mode", relit_mode, "no");
+		if (relit_mode == "no" || relit_mode == "off") {
+			config->value("config/video/hd_lighting", relit_mode, "no");
+		}
+		if (const char* env = SDL_getenv("EXULT_HD_LIGHTING")) {
+			relit_mode = env;
+		}
+		Image_window::set_hd_lighting_wanted(relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1");
+		Light_frame::get().load_settings(config);
+	}
 	win = new Image_window8(width, height, gwidth, gheight, scale, fullscreen, scaler, fillmode, fillsclr);
 	win->set_title("Exult Ultima VII Engine");
 	pal = new Palette();

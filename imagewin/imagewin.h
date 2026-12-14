@@ -455,6 +455,12 @@ protected:
 	std::vector<uint32>        ceiling_store;    // Surface plane, then a scratch normal plane.
 	Image_buffer*              ceiling_buf = nullptr;
 	void                       alloc_gbuffer();
+	// Lighting for this frame: prepare_lit() uploads it and renders its
+	// shadows (before the window is cleared); draw_lit() then draws the lit
+	// picture.  (From f2fdb21.)
+	bool prepare_lit();
+	bool draw_lit();
+	void cover_borders();
 
 	// The full-colour light overlay (shaded light): a multiply texture and
 	// an additive texture drawn over the scene after the scaler, so the

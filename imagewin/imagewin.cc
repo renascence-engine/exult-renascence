@@ -790,6 +790,15 @@ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	if (screen_renderer == nullptr) {
 		cout << "Couldn't create renderer: " << SDL_GetError() << std::endl;
 	}
+	// (Relit: the lighting renderer uses the GPU device of this renderer; without one the mode falls back.)
+	if (hd_lighting_wanted && !lighting && screen_renderer) {
+		lighting = Light_renderer::create(screen_renderer).release();
+		if (!lighting) {
+			cout << "RELIT: fallback (no GPU lighting renderer)" << std::endl;
+		}
+	} else if (hd_lighting_wanted && !lighting) {
+		cout << "RELIT: fallback (no renderer)" << std::endl;
+	}
 	int vsync = 1;
 	config->value("config/video/vsync", vsync, vsync);
 #ifdef RELIT_CAPTURE_SHIM
@@ -2672,18 +2681,24 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			fullRect = &last_fullrect;
 		}
 
+		const bool lit = prepare_lit();    // (Relit: the lighting passes, before the window is cleared.)
 		if (!SDL_SetRenderTarget(screen_renderer, nullptr)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_SetRenderTarget(screen_renderer, screen_texture_a) failed: " << (err ? err : "") << std::endl;
 			SDL_ClearError();
 		}
 		SDL_RenderClear(screen_renderer);
+		const bool drawn_lit = lit && draw_lit();
+		if (drawn_lit && get_paint_margin()) {
+			cover_borders();
+		}
 		SDL_FRect cropped;
 		if (view_crop_on && fullRect != nullptr) {
 			cropped = *fullRect;
 			apply_view_crop(cropped);
 		}
-		if (!SDL_RenderTexture(screen_renderer, screen_texture_a, view_crop_on && fullRect ? &cropped : fullRect, nullptr)) {
+		if (!drawn_lit
+			&& !SDL_RenderTexture(screen_renderer, screen_texture_a, view_crop_on && fullRect ? &cropped : fullRect, nullptr)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_RenderTexture(screen_renderer, screen_texture_a, srcRect, nullptr) failed: " << (err ? err : "")
 					  << std::endl;
@@ -2705,6 +2720,96 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			SDL_ClearError();
 		}
 	}
+}
+
+/*
+ *  Draw the game image lit by the GPU, if lighting is on.
+ *  Output: false if it wasn't drawn.
+ */
+
+bool Image_window::prepare_lit() {
+	const Light_frame& frame = Light_frame::get();
+	if (!lighting || !frame.enabled || gbuffer_store.empty()) {
+		return false;
+	}
+	const unsigned char* albedo = get_albedo_palette();
+	const unsigned char* live   = get_live_palette();
+	if (!albedo || !live) {
+		return false;
+	}
+	const size_t    plane = gbuffer_store.size() / 2;
+	const SDL_FRect view
+			= {float(guard_band), float(guard_band), float(draw_surface->w - 2 * guard_band),
+			   float(draw_surface->h - 2 * guard_band)};
+	// (The origin isn't taken from ibuf, which points at a layer while one
+	// is being painted.)
+	return lighting->prepare(
+			draw_surface, gbuffer_store.data(), gbuffer_store.data() + plane, ceiling_store.data(), fx_store.data(),
+			glass_store.data(), albedo, live, frame,
+			int(gbuffer_origin % draw_surface->pitch), int(gbuffer_origin / draw_surface->pitch), view);
+}
+
+/*
+ *  With the lighting's margin, the world's painted right across the window
+ *  (so it scrolls whole): cover the borders round the game area here.
+ */
+
+void Image_window::cover_borders() {
+	const int fw = get_full_width();
+	const int fh = get_full_height();
+	const int gw = get_game_width();
+	const int gh = get_game_height();
+	if (fw <= 0 || fh <= 0 || (gw >= fw && gh >= fh)) {
+		return;
+	}
+	int ow = 0;
+	int oh = 0;
+	SDL_RendererLogicalPresentation mode;
+	SDL_GetRenderLogicalPresentation(screen_renderer, &ow, &oh, &mode);
+	if (ow <= 0 || oh <= 0) {
+		SDL_GetCurrentRenderOutputSize(screen_renderer, &ow, &oh);
+	}
+	// The game area within the window, in output pixels.
+	const float sx = float(ow) / float(fw);
+	const float sy = float(oh) / float(fh);
+	const float gx = float(-get_start_x()) * sx;
+	const float gy = float(-get_start_y()) * sy;
+	const float gwo = float(gw) * sx;
+	const float gho = float(gh) * sy;
+	const SDL_FRect bars[4] = {
+			{0, 0, float(ow), gy},
+			{0, gy + gho, float(ow), float(oh) - gy - gho},
+			{0, gy, gx, gho},
+			{gx + gwo, gy, float(ow) - gx - gwo, gho}
+    };
+	Uint8 r;
+	Uint8 g;
+	Uint8 b;
+	Uint8 a;
+	SDL_GetRenderDrawColor(screen_renderer, &r, &g, &b, &a);
+	SDL_SetRenderDrawColor(screen_renderer, 0, 0, 0, 255);
+	for (const SDL_FRect& bar : bars) {
+		if (bar.w > 0 && bar.h > 0) {
+			SDL_RenderFillRect(screen_renderer, &bar);
+		}
+	}
+	SDL_SetRenderDrawColor(screen_renderer, r, g, b, a);
+}
+
+bool Image_window::draw_lit() {
+	// Where the game's picture is in the window (as cover_borders has it).
+	const int fw = get_full_width();
+	const int fh = get_full_height();
+	const int gw = get_game_width();
+	const int gh = get_game_height();
+	if (fw > 0 && fh > 0 && (gw < fw || gh < fh)) {
+		lighting->set_game_area(
+				float(-get_start_x()) / float(fw), float(-get_start_y()) / float(fh), float(std::min(gw, fw)) / float(fw),
+				float(std::min(gh, fh)) / float(fh));
+	} else {
+		lighting->set_game_area(0, 0, 1, 1);
+	}
+	return lighting->draw(nullptr);
 }
 
 int Image_window::VideoModeOK(int width, int height, bool fullscreen, int bpp) {
