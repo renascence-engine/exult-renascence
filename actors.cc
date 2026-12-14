@@ -944,6 +944,16 @@ Game_object* Actor::find_blocking(const Tile_coord& tile, int dir) {
  */
 inline void Actor::movef(Map_chunk* old_chunk, Map_chunk* new_chunk, int new_sx, int new_sy, int new_frame, int new_lift) {
 	const Game_object_shared keep = shared_from_this();
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build: when everyone steps, as the reference's EXULT_TRACE_STEPS, plus the tile.)
+	static const bool trace_steps = SDL_getenv("EXULT_TRACE_STEPS") != nullptr;
+	if (trace_steps) {
+		const Tile_coord t = get_tile();
+		std::cout << "[step] " << SDL_GetTicks() << " " << get_npc_num() << " " << get_shapenum() << " "
+				  << (this == gwin->get_main_actor() ? "avatar" : is_in_party() ? "party" : "other") << " " << frame_time << " "
+				  << t.tx << "," << t.ty << std::endl;
+	}
+#endif
 	// Smooth walking. Portions adapted from XCAST3D (Quest of the Companions),
 	// GPL-2.0, github.com/xcast3d/exult-co-op-mode (standalone/smooth-walking).
 	// Where it is drawn now, to glide from (in the same map only).
