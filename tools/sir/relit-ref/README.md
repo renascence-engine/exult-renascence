@@ -22,6 +22,8 @@ Everything below is inside `#ifdef RELIT_CAPTURE_SHIM`. Without the define, the 
 | vsync | Forced off (`exult.cc`, `imagewin.cc`). |
 | Hidden window | `EXULT_HIDDEN_WINDOW=1` creates the window with `SDL_WINDOW_HIDDEN` (replaces `tools/sir/relit-scenes/shim/br-hidden-window.patch`, which this patch includes). |
 | Run-to-run order fixes | Walkers (people) were sorted by pointer address, `woods` was eased over frames, and equidistant lights had no tie-break. Each is made frame-count and address independent. |
+| Painter's order | Each object's paint dependencies (`Game_object::dependencies`, a `std::set<Game_object*>`) were walked in address order, so two overlapping objects with no order between them were painted in a different order from run to run. With the shim the sets are ordered by when each object was made (`relit_serial`, `objs/objs.h`). |
+| Game clock | `EXULT_SHIM_STEP_MS=n` runs the game's own clock n ms on per main-loop pass instead of with real time: `SDL_GetTicks` in `game.cc` (the time queue's clock), `gamewin.cc`, `devscript.cc` (the script's `wait`), `actors.cc`, `schedule.cc`, `combat.cc`, `tactical.cc`, and the smooth-walk, hover and cursor calls in `exult.cc`'s main loop. What happens before `still on` (walking, people, the length of a `wait`) then depends on the pass count only. Without the variable, real time as before. |
 | Dump | Dev command `dump <dir>` (see below). |
 
 ## The dump
@@ -63,10 +65,11 @@ SDL_VIDEODRIVER=windows
 SDL_GPU_DRIVER=vulkan
 EXULT_HIDDEN_WINDOW=1
 EXULT_SHIM_STILL=1
+EXULT_SHIM_STEP_MS=16
 EXULT_DEV_SCRIPT=tp 1046 2218;god on;time 23 0;wait 1500;still on;dump <dir>;quit
 ```
 
-Use a scratch config, gamedat and saves (960x600, scale 1, `hd_lighting` yes, vsync 0, audio off). Start still (`EXULT_SHIM_STILL=1`): if the time queue runs for a while before `still on`, animation frames and palette cycling stop at a different phase each run.
+Start it with `-c <scratch exult.cfg> --game blackgate --nomenu` (without `--nomenu` a new game waits in the main menu for ever). Use a scratch config, gamedat and saves (960x600, scale 1, `hd_lighting` yes, vsync 0, audio off). Start still (`EXULT_SHIM_STILL=1`): if the time queue runs for a while before `still on`, animation frames and palette cycling stop at a different phase each run.
 
 ## Result on 14 Dec (Black Gate, Trinsic night 23:00, 960x600, RTX 5080, Vulkan)
 
@@ -75,9 +78,13 @@ Use a scratch config, gamedat and saves (960x600, scale 1, `hd_lighting` yes, vs
 - Three runs, two with a 1.5 s wait and one with 4 s, gave identical manifests: every input, every pass target and `final.png` hashed the same.
 - Before the order fixes and `EXULT_SHIM_STILL`, two runs differed in the index image, the palette (colour cycling), uniform blocks 0 and 2 and everything lit downstream of them.
 
+## Noise floor on 14 Dec (all 14 phase 1 scenes, 42 scene-times x 4 sizes, 3 runs each)
+Full table: `.agents/tasks/relit/phase0/noise-floor.md`. Before the painter's order and game clock fixes, 20 of 168 runs differed between two runs at L1 (a few index pixels where objects overlap, `ceiling_plane` columns in the house and shop interiors, and the walking scene). After them, 3 runs of every scene-time and size (504 runs) gave identical L1 inputs, except:
+- `britain-bakery` 18:30 2560x1440, 2 of 9 runs: two ships' wake points (uniform `wake_info` and `wakes[]`) that the others don't have. They feed only the water and wake passes, which phase 1 skips, so phase 1 masks those fields (`thresholds.json`). The cause, a ship's drawn place differing between two paints, needs fixing before the sea phase.
+- `cave-day` 18:30 2560x1440, 1 of 9 runs: one texel of `shore` (2 channels) differs with every input and `mask` identical. Not found; probably on the GPU side.
 ## Limits
 
-- The determinism is proved on one scene in one session on one GPU and driver (NVIDIA 616.92). The noise floor over the full scene set is the next Phase 0 step.
+- The determinism is measured on one GPU and driver (NVIDIA 616.92), in one session.
 - Weather, water, ships and the sea were not exercised. A scene with a moving effect (rain, a ship) needs its own check that frame count doesn't matter.
 - With `still` the game clock does not tick. `tp`, `god` and `time` took effect in a script that was still from the first frame (the scene above). `weather`, `seasons` and `clouds` were not tried that way.
 - The patch changes nothing in the engine's logic without the define. Our port (`feature/relit-port`) needs the same hook points under its own test define; this patch is the list of them.

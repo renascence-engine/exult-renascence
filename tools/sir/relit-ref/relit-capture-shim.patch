@@ -14,19 +14,52 @@ index 4bef500..cb08c7d 100644
  
  ifndef OPT_LEVEL
  	OPT_LEVEL:=-O2
+diff --git a/actors.cc b/actors.cc
+index 4f99a4f..e3abc87 100644
+--- a/actors.cc
++++ b/actors.cc
+@@ -83,6 +83,10 @@
+ #include <map>
+ #include <memory>
+ #include <set>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
+ 
+ #ifdef USE_EXULTSTUDIO
+ #	include "mouse.h"
+diff --git a/combat.cc b/combat.cc
+index 0542880..1c8f194 100644
+--- a/combat.cc
++++ b/combat.cc
+@@ -56,6 +56,10 @@
+ 
+ #include <array>
+ #include <memory>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
+ 
+ using std::cout;
+ using std::endl;
 diff --git a/devscript.cc b/devscript.cc
-index f2de273..1495de1 100644
+index f2de273..3395800 100644
 --- a/devscript.cc
 +++ b/devscript.cc
-@@ -69,6 +69,7 @@
+@@ -69,6 +69,10 @@
  #include <sstream>
  #include <string>
  #include <vector>
 +#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
  
  void Dev_print_birds();    // (gamerend.cc)
  void Dev_fish_jump();      // (gamerend.cc)
-@@ -2619,6 +2620,50 @@ namespace {
+@@ -2619,6 +2623,50 @@ namespace {
  			std::getline(in, rest);
  			std::cout << "[dev]" << rest << std::endl;
  			return 0;
@@ -78,18 +111,23 @@ index f2de273..1495de1 100644
  			std::cout << "[dev] quitting" << std::endl;
  			std::_Exit(0);
 diff --git a/exult.cc b/exult.cc
-index e82060f..8c4b2ca 100644
+index e82060f..f75999b 100644
 --- a/exult.cc
 +++ b/exult.cc
-@@ -118,6 +118,7 @@ static const SDL_TouchID EXSDL_MOUSE_TOUCHID = SDL_MOUSE_TOUCHID;
+@@ -118,6 +118,12 @@ static const SDL_TouchID EXSDL_MOUSE_TOUCHID = SDL_MOUSE_TOUCHID;
  #	include <csignal>
  #endif
  
 +#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SHIM_TICKS() Relit_shim::game_ticks()
++#else
++#	define SHIM_TICKS() SDL_GetTicks()
++#endif
  using namespace Pentagram;
  
  #ifdef SDL_PLATFORM_IOS
-@@ -1365,6 +1366,9 @@ static void Handle_events() {
+@@ -1365,8 +1371,12 @@ static void Handle_events() {
  	// shown (nothing moving), the old wait, so an idle game stays idle.
  	int vsync = 1;
  	config->value("config/video/vsync", vsync, vsync);
@@ -98,8 +136,11 @@ index e82060f..8c4b2ca 100644
 +#endif
  	uint32 shown_before = gwin->blits;
  	while (!quitting_time) {
++		Relit_shim::step();    // (Test build: the game clock.)
  #ifdef USE_EXULTSTUDIO
-@@ -1414,7 +1418,7 @@ static void Handle_events() {
+ 		Server_delay();    // Handle requests.
+ #else
+@@ -1414,7 +1424,7 @@ static void Handle_events() {
  		}
  
  		// Animate unless dormant.
@@ -108,23 +149,50 @@ index e82060f..8c4b2ca 100644
  			const Uint64 t0 = SDL_GetPerformanceCounter();
  			gwin->get_tqueue()->activate(ticks);
  			gwin->prof_logic = int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
-@@ -1465,10 +1469,14 @@ static void Handle_events() {
+@@ -1465,10 +1475,14 @@ static void Handle_events() {
  		}
  
  		// Smooth walking: people walking, and the view following them.
 -		gwin->update_smooth_walk(SDL_GetTicks());
+-		gwin->update_hover(SDL_GetTicks());
 +		if (!Relit_shim::still()) {
-+			gwin->update_smooth_walk(SDL_GetTicks());
++			gwin->update_smooth_walk(SHIM_TICKS());
 +		}
- 		gwin->update_hover(SDL_GetTicks());
++		gwin->update_hover(SHIM_TICKS());
  		gwin->update_clock();
 -		gwin->update_wildlife(SDL_GetTicks());
 +		if (!Relit_shim::still()) {
-+			gwin->update_wildlife(SDL_GetTicks());
++			gwin->update_wildlife(SHIM_TICKS());
 +		}
  
  		// Lerping stuff...
  		const int lerp    = gwin->is_lerping_enabled();
+@@ -1547,8 +1561,8 @@ static void Handle_events() {
+ 			last_x = last_y = -1;
+ 		}
+ 		// update mousecursor appearance if needed
+-		if (last_speed_cursor + 100 < SDL_GetTicks() && !dragging) {
+-			last_speed_cursor = SDL_GetTicks();
++		if (last_speed_cursor + 100 < SHIM_TICKS() && !dragging) {
++			last_speed_cursor = SHIM_TICKS();
+ 			Mouse::mouse()->set_speed_cursor();
+ 			Mouse::mouse_update = true;
+ 		}
+diff --git a/game.cc b/game.cc
+index 0f1b5f8..202f037 100644
+--- a/game.cc
++++ b/game.cc
+@@ -61,6 +61,10 @@
+ #include <optional>
+ #include <regex>
+ #include <sstream>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
+ 
+ using std::cout;
+ using std::endl;
 diff --git a/gamerend.cc b/gamerend.cc
 index 0e915a9..37d0661 100644
 --- a/gamerend.cc
@@ -183,18 +251,21 @@ index 0e915a9..37d0661 100644
  	});
  }
 diff --git a/gamewin.cc b/gamewin.cc
-index cb76f95..6ca030f 100644
+index cb76f95..3152751 100644
 --- a/gamewin.cc
 +++ b/gamewin.cc
-@@ -105,6 +105,7 @@
+@@ -105,6 +105,10 @@
  #	include "server.h"
  #endif
  
 +#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
  using std::cerr;
  using std::cout;
  using std::endl;
-@@ -627,7 +628,7 @@ void Game_window::init_files(bool cycle) {
+@@ -627,7 +631,7 @@ void Game_window::init_files(bool cycle) {
  	cycle_load_palette();
  
  	const unsigned long timer = SDL_GetTicks();
@@ -203,7 +274,7 @@ index cb76f95..6ca030f 100644
  	// Force clock to start.
  	tqueue->add(timer, clock, this);
  	// Go to starting chunk
-@@ -1124,7 +1125,7 @@ void Game_window::send_location() {
+@@ -1124,7 +1128,7 @@ void Game_window::send_location() {
  }
  
  bool Game_window::rotatecolours() {
@@ -405,12 +476,58 @@ index 1588e01..488c2c9 100644
  	SDL_SetRenderTarget(renderer, window);
  
  	set_uniforms(post_state);
+diff --git a/objs/objs.h b/objs/objs.h
+index e179566..6268a59 100644
+--- a/objs/objs.h
++++ b/objs/objs.h
+@@ -57,6 +57,14 @@ class Spellbook_object;
+ class Virtue_stone_object;
+ class Dead_body;
+ class Ordering_info;
++#ifdef RELIT_CAPTURE_SHIM
++class Game_object;
++// (Test build: the painter's dependency sets are ordered by when each object
++// was made, not by its address, which changes from run to run.)
++struct Relit_object_less {
++	bool operator()(const Game_object* a, const Game_object* b) const;
++};
++#endif
+ 
+ template <class T>
+ class T_Object_list;
+@@ -90,7 +98,13 @@ class Game_object : public ShapeID, public std::enable_shared_from_this<Game_obj
+ 	Game_object*       prev;
+ 
+ public:
++#ifdef RELIT_CAPTURE_SHIM
++	using Game_object_set = std::set<Game_object*, Relit_object_less>;
++	static inline uint32 relit_next_serial = 0;
++	uint32               relit_serial      = ++relit_next_serial;    // (Test build: order made.)
++#else
+ 	using Game_object_set = std::set<Game_object*>;
++#endif
+ 
+ private:
+ 	Game_object_set dependencies;    // Objects which must be painted before
+@@ -564,6 +578,12 @@ class Game_object : public ShapeID, public std::enable_shared_from_this<Game_obj
+ 	bool         usecode_exists() const;
+ };
+ 
++#ifdef RELIT_CAPTURE_SHIM
++inline bool Relit_object_less::operator()(const Game_object* a, const Game_object* b) const {
++	return (a ? a->relit_serial : 0) < (b ? b->relit_serial : 0);
++}
++#endif
++
+ inline Game_object_weak weak_from_obj(Game_object* obj) {
+ 	return obj ? obj->weak_from_this() : Game_object_weak();
+ }
 diff --git a/relit_shim.h b/relit_shim.h
 new file mode 100644
-index 0000000..ed3e855
+index 0000000..565443f
 --- /dev/null
 +++ b/relit_shim.h
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,210 @@
 +/*
 + *  relit_shim.h - Capture and determinism shim for test builds.
 + *
@@ -447,6 +564,10 @@ index 0000000..ed3e855
 + *    - vsync is off;
 + *    - EXULT_HIDDEN_WINDOW=1 creates the window hidden;
 + *    - EXULT_SHIM_STILL=1 starts the game still (see 'still' below);
++ *    - EXULT_SHIM_STEP_MS=n runs the game's own clock (SDL_GetTicks in the
++ *      files that drive the game: the time queue, walking, people, combat
++ *      and the dev script's waits) n ms on per main-loop pass, so what
++ *      happens before 'still on' depends on the pass count, not on speed;
 + *    - the dev script gets 'still on|off', 'shimclock <ms>' and 'dump <dir>'.
 + */
 +#ifdef RELIT_CAPTURE_SHIM
@@ -475,6 +596,8 @@ index 0000000..ed3e855
 +		bool               dumping  = false;
 +		bool               wildlife_was_on = true;
 +		bool               wildlife_held   = false;    // (Wildlife was switched off by 'still'.)
++		Uint64             step_ms         = 0;        // (EXULT_SHIM_STEP_MS; 0: real time.)
++		Uint64             steps           = 0;        // Main-loop passes so far.
 +		std::string        dir;
 +		std::vector<Entry> entries;
 +		State() {
@@ -485,6 +608,9 @@ index 0000000..ed3e855
 +				seed = unsigned(std::strtoul(s, nullptr, 10));
 +			}
 +			still = SDL_getenv("EXULT_SHIM_STILL") != nullptr;    // (Still from the first frame.)
++			if (const char* t = SDL_getenv("EXULT_SHIM_STEP_MS")) {
++				step_ms = Uint64(std::strtoull(t, nullptr, 10));
++			}
 +		}
 +	};
 +	inline State& state() {
@@ -494,6 +620,15 @@ index 0000000..ed3e855
 +	// The held clock, in place of SDL_GetTicks.
 +	inline Uint64 ticks() {
 +		return state().clock_ms;
++	}
++	// The game's own clock, in place of SDL_GetTicks where the game is driven
++	// from (EXULT_SHIM_STEP_MS): from a fixed start, step_ms per main-loop pass.
++	inline Uint64 game_ticks() {
++		const State& s = state();
++		return s.step_ms ? 100000 + s.steps * s.step_ms : SDL_GetTicks();
++	}
++	inline void step() {    // Once per main-loop pass.
++		state().steps++;
 +	}
 +	inline unsigned seed(unsigned) {
 +		return state().seed;
@@ -593,6 +728,7 @@ index 0000000..ed3e855
 +}    // namespace Relit_shim
 +#else
 +namespace Relit_shim {
++	inline void step() {}
 +	constexpr bool still() {
 +		return false;
 +	}
@@ -602,3 +738,33 @@ index 0000000..ed3e855
 +}    // namespace Relit_shim
 +#endif
 +#endif
+diff --git a/schedule.cc b/schedule.cc
+index f94016a..90f6536 100644
+--- a/schedule.cc
++++ b/schedule.cc
+@@ -64,6 +64,10 @@
+ #include <array>
+ #include <string>
+ #include <vector>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
+ 
+ using std::cerr;
+ using std::cout;
+diff --git a/tactical.cc b/tactical.cc
+index d132a46..b0dc8d5 100644
+--- a/tactical.cc
++++ b/tactical.cc
+@@ -44,6 +44,10 @@
+ #include <functional>
+ #include <iostream>
+ #include <vector>
++#include "relit_shim.h"
++#ifdef RELIT_CAPTURE_SHIM
++#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
++#endif
+ 
+ namespace {
+ 	struct Pending_order {    // Read from a save before the NPCs exist.
