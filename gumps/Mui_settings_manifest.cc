@@ -205,6 +205,7 @@ namespace Mui_manifest {
 		{"display/moon_shadows", "graphics/shadows", Cost::cpu, {}},
 		{"display/seasons", "graphics/colour", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/season_strength", "graphics/colour", Cost::cpu, {}},
+		{"display/hires_overlays", "look/hud", Cost::free, {}},
 		{"display/shaded_sun", "graphics/sun", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/shaded_sun_shade", "graphics/sun", Cost::cpu, {}},
 		{"display/shaded_sun_indoor", "graphics/sun", Cost::cpu, {}},

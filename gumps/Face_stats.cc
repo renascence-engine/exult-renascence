@@ -127,6 +127,16 @@ void Stat_bar::double_clicked(int x, int y) {
 void Stat_bar::paint() {
 	Gump_button::paint();
 
+	if (Hires_sink* sink = Hires_sink::current()) {
+		int px = x;
+		int py = y;
+		if (parent) {
+			px += parent->get_x();
+			py += parent->get_y();
+		}
+		sink->stat_bar(colour, val, max_val, px, py, 32, 3);
+		return;
+	}
 	int width = (val * 32) / (max_val ? max_val : 1);
 
 	if (width > 0) {
@@ -283,30 +293,32 @@ void Portrait_button::update_widget() {
 
 void Portrait_button::paint() {
 	Face_button::paint();
-
 	Shape_frame* s = get_shape();
-
 	if (s) {
 		int sx = 0;
 		int sy = 0;
-
 		local_to_screen(sx, sy);
-
+		// A native overlay pass draws the outline itself, from the same sprite as the face.
+		auto outline = [&](Pixel_colors pix) {
+			Hires_sink* sink = Hires_sink::current();
+			if (!sink || !sink->outline(*this, sx, sy, Shape_manager::get_special_pixel(pix))) {
+				sman->paint_outline(sx, sy, s, pix);
+			}
+		};
 		if (hit) {
-			sman->paint_outline(sx, sy, s, HIT_PIXEL);
+			outline(HIT_PIXEL);
 		} else if (charm) {
-			sman->paint_outline(sx, sy, s, CHARMED_PIXEL);
+			outline(CHARMED_PIXEL);
 		} else if (para) {
-			sman->paint_outline(sx, sy, s, PARALYZE_PIXEL);
+			outline(PARALYZE_PIXEL);
 		} else if (prot) {
-			sman->paint_outline(sx, sy, s, PROTECT_PIXEL);
+			outline(PROTECT_PIXEL);
 		} else if (curse) {
-			sman->paint_outline(sx, sy, s, CURSED_PIXEL);
+			outline(CURSED_PIXEL);
 		} else if (pois) {
-			sman->paint_outline(sx, sy, s, POISON_PIXEL);
+			outline(POISON_PIXEL);
 		}
 	}
-
 	if (hp) {
 		hp->paint();
 	}

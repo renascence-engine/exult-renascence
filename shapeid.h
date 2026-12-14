@@ -19,6 +19,7 @@
 #ifndef SHAPEID_H
 #define SHAPEID_H 1
 
+#include "Hires_sink.h"
 #include "endianio.h"
 #include "exult_constants.h"
 #include "fontvga.h"
@@ -369,6 +370,10 @@ public:
 	}
 
 	void paint_shape(int xoff, int yoff, std::optional<bool> force_trans = std::nullopt) const {
+		// A native-resolution overlay pass takes the shape (docs/hires_overlays.md); null otherwise.
+		if (Hires_sink* sink = Hires_sink::current(); sink && sink->shape(*this, xoff, yoff, force_trans.value_or(false))) {
+			return;
+		}
 		auto           cache      = cache_shape();
 		unsigned char* transtable = nullptr;
 		unsigned char  table[256];

@@ -31,6 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
+#include "Hires_overlay.h"
 #include "U7obj.h"
 #include "cheat.h"
 #include "contain.h"
@@ -145,6 +146,7 @@ Gump::~Gump() {
  *  already been torn down at program exit.
  */
 void Gump::free_render_layer() {
+	Hires_overlay::release(this);
 	if (render_layer >= 0 && Game_window::get_instance() == gwin) {
 		gwin->destroy_layer(render_layer);
 	}

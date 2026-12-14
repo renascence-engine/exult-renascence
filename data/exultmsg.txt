@@ -2265,3 +2265,5 @@
 0x1371:When you sleep, the night goes by in view instead of a black screen; a key or click hurries it. The game afterwards is the same as with a black screen.
 0x1372:Sleep length:
 0x1373:How many seconds a night of 8 hours takes to go by when Sleep passes time is on.
+0x1380:Hi-res overlays
+0x1381:Draw the party health display and the shortcut bar sharp at the screen's resolution: smoothed art, and bars drawn at full detail. Enhanced and Modern only; Classic is not changed.

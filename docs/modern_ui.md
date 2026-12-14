@@ -510,3 +510,4 @@ User-visible strings are in data/exultmsg.txt, block 0xC00–0xDFF.
 - A themed gump's skin is repainted with the gump each time it is drawn; only its frame, panel, tab and well are cached.
 ---
 - The key editor cannot bind Escape, Alt-X or Ctrl-Alt-S, does not edit a mod's patchkeys.txt, and does not add new rows for actions that need numbers (they can only be rekeyed where a keys file binds them).
+- The HUD (party health display and shortcut bar) can be painted at the screen's resolution with Hi-res overlays (docs/hires_overlays.md); Classic is not changed.

@@ -148,6 +148,12 @@ libgumps_la_SOURCES = \
 	Gump_manager.h	\
 	Gump_skin.cc	\
 	Gump_skin.h	\
+	Hires_assets.cc	\
+	Hires_assets.h	\
+	Hires_bars.cc	\
+	Hires_bars.h	\
+	Hires_overlay.cc	\
+	Hires_overlay.h	\
 	Face_stats.cc	\
 	Face_stats.h	\
 	Inv_categories.cc \

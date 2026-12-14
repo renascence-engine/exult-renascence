@@ -30,6 +30,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Hires_overlay.h"
 #include "Inv_test.h"
 #include "Mui_book.h"
 #include "Mui_cheats.h"
@@ -1710,6 +1711,9 @@ namespace {
 			}
 			if (key == "config/gameplay/combat/health_bars") {
 				Combat::health_bars = value == "yes";
+			}
+			if (key.rfind("config/video/hires_overlays/", 0) == 0) {
+				Hires_overlay::refresh_config();
 			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.

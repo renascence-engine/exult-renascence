@@ -146,6 +146,7 @@ SI_Game::SI_Game() {
 		add_resource("files/worldmap", gameflx, EXULT_SI_FLX_WORLDMAP_SI_TXT);
 		add_resource("files/worldmap_poi", gameflx, EXULT_SI_FLX_WORLDMAP_POI_SI_TXT);
 		add_resource("files/seasons", gameflx, EXULT_SI_FLX_SEASONS_TXT);
+		add_resource("files/hires_overlays", gameflx, EXULT_SI_FLX_HIRES_OVERLAYS_FLX);
 
 		add_resource("palettes/count", nullptr, 14);
 		add_resource("palettes/0", PALETTES_FLX, 0);

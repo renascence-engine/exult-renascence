@@ -1,0 +1,42 @@
+# Frame timing: the shortcut bar and the party display with hi-res overlays on or off (HIRES yes|no), held, then
+# items given and taken, focus moved and the bar dragged. Needs STYLE, W, H, UI_HOLD, UI_STEPS, HIRES (README.md).
+display ${W} ${H}
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-clear 1
+inv-new sextant 650 0 1 npc:0
+inv-new watch 675 21 1 npc:1
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick yes
+set-config config/video/hires_overlays/enabled ${HIRES}
+key r
+wait 300
+style ${STYLE}
+ui-label ${STYLE}/${W}x${H}/hires-${HIRES}
+ui-phase open
+shortbar update
+wait 500
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+inv-new abacus 675 11 1 npc:0
+ui-hold ${UI_STEPS}
+shortbar focus enter
+ui-hold ${UI_STEPS}
+shortbar focus next
+ui-hold ${UI_STEPS}
+inv-clear 1
+ui-hold ${UI_STEPS}
+shortbar move 20 60
+ui-hold ${UI_STEPS}
+shortbar focus leave
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/quick none
+set-config config/video/hires_overlays/enabled none
+wait 300

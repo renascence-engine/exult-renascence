@@ -471,3 +471,14 @@ Branch `feature/cheat-resurrect`, cut from `sir-integration` 012cb9988 (batch 21
 | exultmsg ids | 0x1390-0x139F | 0x1390 "Resurrect", 0x1391 its help, 0x1392 "%s is alive again", 0x1393 "Not dead", 0x1394 "No body found", 0x1395 key action text "Resurrect target", 0x1396 "That is not an NPC's body", 0x1397 "Resurrect at home", 0x1398 "Cheats are off", 0x1399 "Not an NPC". 0x139A-0x139F free. |
 | Key actions | `RESURRECT_TARGET` (message 0x1395) | cheat keys; default `Alt-R` in `data/si/defaultkeys.txt` and `data/bg/defaultkeys.txt`. |
 | Config keys, patch-folder data files, `flx.in` entries, usecode intrinsics, save files | none | |
+---
+## 31. hires-overlays block (13 Dec 2026, Screens stream)
+Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21; transitional exception: needs shortcut bar v2, the Edition's UI layers and runtime TTF). Card: `.agents/tasks/pm/cards/hires-overlays.md`. Doc: `docs/hires_overlays.md`. Edition T.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1380-0x138F | 0x1380 "Hi-res overlays", 0x1381 its help. 0x1382-0x138F free. |
+| Config keys | `config/video/hires_overlays/enabled` | `no` by default. In `data/mui_config_keys.txt`. Manifest row `display/hires_overlays`. |
+| Patch-folder data files | `hires_overlays.flx` | Replaces the bundled set; read only while the option is on in Enhanced or Modern. Record 0 is the palette, record 1 the manifest. |
+| `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
+| Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | |

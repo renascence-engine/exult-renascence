@@ -16,7 +16,8 @@ libshapes_la_SOURCES = \
 	pngio.cc \
 	pngio.h \
 	vgafile.cc \
-	vgafile.h
+	vgafile.h \
+	Hires_sink.h
 
 if BUILD_SHAPES
 libshapes_la_SOURCES += \

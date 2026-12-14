@@ -1,0 +1,11 @@
+# Source list for the hi-res overlay art (docs/hires_overlays.md). Run make_hires.py.
+# Rows:  <source> <shape> <frame|*>      one shape of a file; * is every frame
+#        shortcut-icons <gump_info.txt>  every icon the shortcut bar can show (shortcutbar_icon section)
+#        paperdol-heads <paperdol_info.txt>  every NPC head frame the party display can show
+#        tools <shortcut_items.txt>      the shapes of the bar's tool buttons
+# Sources: shapes, gumps, paperdol, faces, exult (exult.flx record), shortcut (shortcutbar.vga).
+exult 14 *
+exult 28 *
+shortcut-icons gump_info.txt
+paperdol-heads paperdol_info.txt
+tools shortcut_items.txt
