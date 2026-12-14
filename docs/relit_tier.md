@@ -163,6 +163,28 @@ Metal 3-18 ms. The CPU path draws meanwhile. AMD and Intel are unmeasured.
 - Run: `make check` and `gpuworld_test` (Relit_lamp, Relit_brightness_of) on the Mac. The GPU frame cannot be drawn
   headless on the Mac (SDL offscreen and dummy have no GPU device); James judges it in play.
 
+## Gate 1 fixes, second round (14 Dec)
+James in play: the party under a Fawn street lamp nearly black, each pool ending in a hard ring, walls and kerbs unlit, the
+flash too brief. One cause for the first three: the light only reached the ground.
+- **The light's own box was empty.** `Fill_lights` left the third vec4 of each light (their `half_x, half_y, z_min,
+  z_max`) at 0, so `trace()` skipped nothing. Below a top face the surface plane counts as solid all the way down, so the
+  lamp post's own art stood in for a slab and shaded every ray that came near the lamp: everything but the flat ground
+  near the post was in its shadow, and the pool stopped in a sharp ring (trace.glsl says the same of their own bug). Each
+  light now gets its object's box, as their `collect_lights` gives: half its 3D size plus 1 unit, from 1 unit under its
+  base to 2 units over its top.
+- **People had no Actor flag.** Their pixels were top faces of material Organic, so a figure was a solid column that
+  shaded itself (and leaves let a little through). An NPC's shape (`Shape_info::is_npc`) now gets the Actor flag and the
+  Person material, as their `Object_stamp`; the shaders already treat those as figures.
+- **The flash** on the Relit path is a timed curve from the strike: full for 120 ms, then easing to 0 by 520 ms. The game's
+  own flash, and so the Shaded path's and Britannia Relit's, is one 25-50 ms tick. The frames are repainted while it fades.
+- `EXULT_RELIT_LOG_LIGHTS=N` logs N frames: every light as the GPU gets it (screen and world point, radius, colour, own
+  box) and the surface and normal planes at the Avatar's pixels and at the wall face nearest the first light.
+- Tests (`gpuworld_test`): CPU twins of `falloff()` and of the occlusion trace on a lamp post, a wall and a person.
+  Before: the person and the wall get 0. After: the person gets 1.19, the wall 1.38, and the pool 0.91 next to the post,
+  with no step between neighbouring texels over 0.0154 out to 80 units. The flash stays over half for at least 4 frames
+  at 20 fps, never rises again, and is 0 from 520 ms on. The GPU frame itself is not drawn headless on the Mac (no GPU
+  device without a window).
+
 ## Vulkan and D3D12
 - D3D12 links the vertex and pixel shader signatures by register. The full-screen vertex shader writes `v_color` and `v_uv`;
   three of Relit's pixel shaders read only `v_uv`, so their DXIL put it in register 0 and pipeline creation failed

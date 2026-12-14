@@ -19,12 +19,13 @@
 #include "gpuworld_core.h"
 #include "gpuworld_layout.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <algorithm>
 #include <exception>
 #include <string>
+#include <vector>
 
 // The tests index the uniform blocks with small constants (BLOCK * 4 + lane); no product can overflow an int.
 // NOLINTBEGIN(bugprone-implicit-widening-of-multiplication-result)
@@ -36,6 +37,10 @@ namespace {
 			std::printf("FAIL: %s\n", what);
 			failures++;
 		}
+	}
+
+	void Check(bool ok, const std::string& what) {
+		Check(ok, what.c_str());
 	}
 
 	using namespace Gpu_world_core;
@@ -331,6 +336,118 @@ namespace {
 		// Hidden roofs (the Avatar inside) do not change the bytes: the shader reads the room kind bits of the second byte.
 		Check((tile(1, 0)[1] >> 6) == 0, "room kind bits clear");
 	}
+
+	// Gate 1 (14 Dec): a lamp post 6 lifts tall, a wall north of it and a person south of it, recorded as the recorder
+	// would (a box's top, south and east faces; an upright figure's front), on open ground.  The CPU twin of the
+	// occlusion pass checks the pool fades with no hard ring, and that the wall and the person are lit.
+	struct Lamp_scene {
+		constexpr static int w = 160, h = 160;
+		std::vector<uint8_t> surface = std::vector<uint8_t>(size_t(w) * h * 4), normals = std::vector<uint8_t>(size_t(w) * h * 4);
+
+		void put(int sx, int sy, uint8_t face, int z, const Pixel_info* info = nullptr) {
+			if (sx < 0 || sy < 0 || sx >= w || sy >= h) {
+				return;
+			}
+			const size_t at = (size_t(sy) * w + sx) * 4;
+			Make_pixel(face, uint16_t(z * 4), 128, 128, &surface[at], &normals[at], info);
+		}
+
+		// A box x0..x1, y0..y1 (world units), its base at z 0, its top at z top.
+		void box(int x0, int x1, int y0, int y1, int top) {
+			for (int y = y0; y < y1; y++) {
+				for (int x = x0; x < x1; x++) {
+					put(x - top, y - top, Rec_top, top);
+				}
+			}
+			for (int z = 0; z < top; z++) {
+				for (int x = x0; x < x1; x++) {
+					put(x - z, y1 - z, Rec_south, z);
+				}
+				for (int y = y0; y < y1; y++) {
+					put(x1 - z, y - z, Rec_east, z);
+				}
+			}
+		}
+
+		Lamp_scene(bool actor) {
+			for (int y = 0; y < h; y++) {
+				for (int x = 0; x < w; x++) {
+					put(x, y, Rec_ground, 0);
+				}
+			}
+			box(60, 100, 56, 64, 32);    // The wall.
+			box(76, 84, 76, 84, 24);     // The lamp post.
+			Pixel_info person;
+			person.actor = actor;
+			for (int z = 0; z < 20; z++) {    // Standing at y 92, facing the viewer.
+				for (int dx = -2; dx <= 2; dx++) {
+					put(80 + dx - z, 92 - z, Rec_rounded, z, &person);
+				}
+			}
+		}
+
+		// Light reaching texel (tx, ty), moved along n, from the lamp packed as Fill_lights does: falloff x visibility.
+		float reach(int tx, int ty, const float n[3], bool own_box) const {
+			Light l;
+			l.x = 80 - 24, l.y = 80 - 24, l.z = 24;
+			Relit_lamp(7, 1.0f, 0.77f, 0.5f, l);
+			if (own_box) {    // As relit_show: half the box and a unit, z from under its base to over its top.
+				l.half_x = l.half_y = 5, l.z_min = -1, l.z_max = 26;
+			}
+			Frame_blocks b;
+			Fill_lights({l}, b, true);
+			const float* v  = b.lights.data();
+			const float  z0 = surface[(size_t(ty) * w + tx) * 4];
+			const float  dx = v[0] - (tx + 0.5f + z0 + n[0]), dy = v[1] - (ty + 0.5f + z0 + n[1]), dz = v[2] - (z0 + n[2]);
+			return Falloff(std::sqrt(dx * dx + dy * dy + dz * dz), v[3]) * Light_visibility(surface.data(), w, h, tx, ty, n, v);
+		}
+	};
+
+	void Lamp_heights() {
+		const float      up[3] = {0, 0, 1}, south[3] = {0, 1, 0};
+		const Lamp_scene fixed(true), before(false);
+		// The pool along a line south of the post: lit, and no step between neighbouring texels over 0.03 (the peak is
+		// about 1.2), out to the edge of the scene.
+		float worst = 0, first = fixed.reach(80, 100, up, true);
+		for (int y = 101; y < Lamp_scene::h; y++) {
+			worst = std::max(worst, std::abs(fixed.reach(80, y, up, true) - fixed.reach(80, y - 1, up, true)));
+		}
+		Check(first > 0.3f && worst <= 0.03f, "lamp pool: lit, no hard ring (largest step " + std::to_string(worst) + ")");
+		// Without the light's own box (the gate 1 build) the post's art shades its own pool.
+		Check(before.reach(80, 100, up, false) == 0.0f, "repro: without its own box the post shades its pool");
+		// The person under the lamp (their front, half way up) and the wall's south face, towards the lamp.
+		const float person = fixed.reach(80 - 10, 92 - 10, up, true), wall = fixed.reach(70 - 8, 64 - 8, south, true);
+		Check(person > 0.3f, "person under the lamp lit (" + std::to_string(person) + ")");
+		Check(before.reach(80 - 10, 92 - 10, up, false) == 0.0f, "repro: a person without the Actor flag shades themself");
+		std::printf(
+				"lamp scene: pool %.3f, largest step %.4f; person %.3f (before %.3f); wall %.3f (before %.3f)\n", first, worst,
+				person, before.reach(80 - 10, 92 - 10, up, false), wall, before.reach(70 - 8, 64 - 8, south, false));
+		Check(wall > 0.3f, "wall beside the lamp lit on its lamp side (" + std::to_string(wall) + ")");
+		// Make_pixel: an NPC is Actor and Person; their ground pixels stay ground.
+		uint8_t    sfc[4], nrm[4];
+		Pixel_info npc;
+		npc.actor = true;
+		Make_pixel(Rec_rounded, 40, 128, 128, sfc, nrm, &npc);
+		Check((sfc[2] & Actor) != 0 && sfc[3] == Person, "npc pixel: Actor flag, Person material");
+		Make_pixel(Rec_ground, 0, 128, 128, sfc, nrm, &npc);
+		Check((sfc[2] & Actor) == 0, "npc ground pixel stays ground");
+	}
+
+	void Flash_curve() {
+		// Frames at 20 fps through a strike: off before, full then fading, at least 4 frames over half, then off.
+		Check(Relit_flash(-1) == 0.0f, "flash: off before the strike");
+		int   bright = 0;
+		float last   = 2.0f;
+		bool  falls  = true;
+		for (int f = 0; f < 20; f++) {
+			const float v = Relit_flash(50.0f * f);
+			bright += v >= 0.5f ? 1 : 0;
+			falls = falls && v <= last;
+			last  = v;
+		}
+		Check(bright >= 4 && falls, "flash: " + std::to_string(bright) + " frames over half, never rising again");
+		Check(Relit_flash(flash_end_ms) == 0.0f && Relit_flash(1000) == 0.0f, "flash: back to the night after it ends");
+	}
 	void Relit_defaults() {
 		// Falloff: the soft light as the Shaded path's fit, or untouched with Britannia Relit's.
 		Light l;
@@ -560,6 +677,8 @@ int main() {
 		Hd_lights();
 		Roof_map();
 		Relit_defaults();
+		Lamp_heights();
+		Flash_curve();
 		Lights();
 		Frames();
 		Day();

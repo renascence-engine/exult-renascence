@@ -4798,6 +4798,8 @@ bool Shaded_light::lightning(bool on) {
 		flash_dir[2]               = static_cast<float>(std::sin(elevation)) / params.tiles_per_lift;
 		flash_on                   = true;
 		flash_shown                = false;
+		relit_flash_start          = Clock::now();    // The Relit path's timed flash.
+		relit_flash_live           = true;
 		flash_end_pending          = false;
 		need_full                  = true;
 		Game_window::get_instance()->set_all_dirty();
@@ -7474,6 +7476,7 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 		const Gpu_world_core::Shape_row row = relit_shapes.Find(rec.shape, rec.frame);
 		const int light = rec.shape >= 0 && rec.shape < num ? shapes->get_info(rec.shape).get_object_light(rec.frame) : 0;
 		Gpu_world_core::Apply_shape_row(row, light, info);
+		info.actor     = rec.shape >= 0 && rec.shape < num && shapes->get_info(rec.shape).is_npc();
 		relit_any_glow = relit_any_glow || info.glow > 0;
 	}
 	// Rows in bands on the light pass's workers (each row reads the recorder and writes its own rows of the planes).
@@ -7817,7 +7820,15 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	in.frame.overcast        = params.overcast;
 	in.frame.overcast_soften = params.overcast_soften;
 	in.frame.fog             = params.fog ? std::clamp(params.fog_density * 0.5f, 0.0f, 0.9f) : 0.0f;
-	in.frame.flash           = params.flash;
+	// The flash on a timed curve from the strike (the game's own lasts one 25-50 ms tick: too brief to see); the frames
+	// go on being painted while it fades.
+	in.frame.flash = 0.0f;
+	if (relit_flash_live) {
+		const float ms   = std::chrono::duration<float, std::milli>(Clock::now() - relit_flash_start).count();
+		in.frame.flash   = Gpu_world_core::Relit_flash(ms);
+		relit_flash_live = ms < Gpu_world_core::flash_end_ms;
+		Game_window::get_instance()->set_all_dirty();
+	}
 	relit_load_look();
 	relit_load_shapes();
 	in.frame.look = relit_look;
@@ -7886,12 +7897,22 @@ bool Shaded_light::relit_show(Image_window8& win) {
 			}
 			Gpu_world_core::Relit_lamp(b, rec.red, rec.green, rec.blue, l);
 		}
+		// Its own object's box (their collect_lights: half the box and a unit, from a unit under its base to two over its
+		// top), so the lamp post does not cut its own pool off in a hard ring, nor shade the people and walls round it.
+		if (rec.shape >= 0 && rec.shape < relit_shape_num) {
+			const Shape_info& si = relit_shape_file->get_info(rec.shape);
+			l.half_x             = 0.5f * static_cast<float>(si.get_3d_xtiles(rec.frame)) * params.pixels_per_tile + 1.0f;
+			l.half_y             = 0.5f * static_cast<float>(si.get_3d_ytiles(rec.frame)) * params.pixels_per_tile + 1.0f;
+			l.z_min              = std::max(l.z - static_cast<float>(si.get_3d_height()) * params.pixels_per_lift - 1.0f, -1.0f);
+			l.z_max              = l.z + 2.0f;
+		}
 		if ((rec.flags & (shaded_light_off | shaded_light_directional)) == 0) {
 			in.lights.push_back(l);
 		}
 	}
 	in.lut          = Lut_look::get().get_table();
 	in.lut_strength = Lut_look::get().get_strength();
+	relit_log_frame(in);
 	if (!world->render(in)) {
 		relit_set_route(false, &win, world->error().empty() ? "the GPU refused a frame" : world->error());
 		return false;
@@ -7914,6 +7935,63 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	return true;
 }
 
+/*
+ *  EXULT_RELIT_LOG_LIGHTS=N: for N frames, each light as the GPU gets it (world units: x, y are the screen point plus
+ *  the height, as frame.glsl's world_at) and its own box, and the surface (z out, z in, flags, material) and normal
+ *  planes at the Avatar's pixels and at the nearest wall face to the first light.
+ */
+void Shaded_light::relit_log_frame(const Gpu_world_input& in) {
+	if (relit_log_frames < 0) {
+		const char* env  = std::getenv("EXULT_RELIT_LOG_LIGHTS");
+		relit_log_frames = env && *env ? std::max(std::atoi(env), 0) : 0;
+	}
+	if (relit_log_frames == 0) {
+		return;
+	}
+	relit_log_frames--;
+	std::ostringstream out;
+	auto               plane = [&](const char* what, int x, int y) {
+        if (x < 0 || y < 0 || x >= in.width || y >= in.height) {
+            return;
+        }
+        const size_t   at = (static_cast<size_t>(y) * in.width + x) * 4;
+        const uint8_t* g  = in.surface + at;
+        const uint8_t* n  = in.normals + at;
+        out << "RELIT-LOG " << what << " px " << x << "," << y << " zout " << int(g[0]) << " zin " << int(g[1]) << " flags "
+            << int(g[2]) << " mat " << int(g[3] & 15) << " normal " << int(n[0]) << "," << int(n[1]) << "\n";
+	};
+	out << "RELIT-LOG frame lights " << in.lights.size() << " flash " << in.frame.flash << "\n";
+	for (const Gpu_world_core::Light& l : in.lights) {
+		out << "RELIT-LOG light screen " << l.x << "," << l.y << " world " << l.x + l.z << "," << l.y + l.z << "," << l.z
+			<< " radius " << l.radius << " rgb " << l.r << "," << l.g << "," << l.b << " x" << l.intensity << " box +-" << l.half_x
+			<< "," << l.half_y << " z " << l.z_min << ".." << l.z_max << " flags " << l.flags << "\n";
+	}
+	Game_window* gwin = Game_window::get_instance();
+	if (Main_actor* av = gwin->get_main_actor()) {
+		int ax, ay;
+		gwin->get_shape_location(av, ax, ay);
+		for (int up : {2, 10, 20, 30}) {
+			plane("avatar", ax - 4, ay - up);
+		}
+	}
+	if (!in.lights.empty()) {
+		const int lx = static_cast<int>(in.lights[0].x), ly = static_cast<int>(in.lights[0].y);
+		int       best = -1, bx = 0, by = 0;
+		for (int y = std::max(ly - 48, 0); y < std::min(ly + 48, in.height); y++) {
+			for (int x = std::max(lx - 48, 0); x < std::min(lx + 48, in.width); x++) {
+				const uint8_t* g = in.surface + (static_cast<size_t>(y) * in.width + x) * 4;
+				const int      d = (x - lx) * (x - lx) + (y - ly) * (y - ly);
+				if ((g[2] & 3) != 0 && (g[2] & (Gpu_world_core::Unlit | Gpu_world_core::Actor)) == 0 && (best < 0 || d < best)) {
+					best = d, bx = x, by = y;
+				}
+			}
+		}
+		if (best >= 0) {
+			plane("wall", bx, by);
+		}
+	}
+	std::cout << out.str() << std::flush;
+}
 void Shaded_light::drop_overlay(Image_window8& win) {
 	if (colour_mode) {
 		colour_painted = false;

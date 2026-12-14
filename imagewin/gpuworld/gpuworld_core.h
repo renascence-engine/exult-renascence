@@ -38,7 +38,8 @@ namespace Gpu_world_core {
 		Face_east  = 1,
 		Face_south = 2,
 		Unlit      = 4,
-		Ground     = 8
+		Ground     = 8,
+		Actor      = 16    // A person (their gamerend.cc Object_stamp: Gbuf::Actor, material Person).
 	};
 
 	// Our recorder's faces (shadedlight.h: shaded_face_*).
@@ -98,6 +99,7 @@ namespace Gpu_world_core {
 		uint8_t  flags     = 0;
 		uint8_t  glow      = 0;
 		uint8_t  glow_kind = 0;
+		bool     actor     = false;    // An NPC's shape: the Actor flag and the Person material.
 	};
 
 	// One pixel's recorder values as the surface plane (Z front, Z entry, flags, material, each a byte) and the
@@ -177,6 +179,9 @@ namespace Gpu_world_core {
 		float radius = 0;             // Pixels.
 		float r = 1, g = 1, b = 1, intensity = 1;
 		int   flags = 0;
+		// The light's own object (their Point_light half_x, half_y, z_min, z_max), in world units: shadow rays pass through
+		// it and what is drawn in it, so a lamp post does not shade its own pool.  0 half sizes: no box.
+		float half_x = 0, half_y = 0, z_min = 0, z_max = 0;
 	};
 
 	// Keeps the strongest max lights (intensity * radius^2), in that order; the
@@ -289,6 +294,17 @@ namespace Gpu_world_core {
 	void Relit_lamp(float brightness, float srgb_r, float srgb_g, float srgb_b, Light& l);
 	// The game-scale brightness of a light from our shaded_light.txt brightness (percent; the formula's 50 + 10 b).
 	float Relit_brightness_of(float percent);
+	// The lightning flash on the Relit path, 0-1, ms after the strike: full for flash_hold_ms, then easing to 0 by
+	// flash_end_ms (the game's own flash is one 25-50 ms tick).
+	constexpr float flash_hold_ms = 120.0f;
+	constexpr float flash_end_ms  = 520.0f;
+	float           Relit_flash(float ms);
+	// CPU twins of the shaders, for tests: frame.glsl's falloff(), and occlusion.frag's light_visibility() with
+	// trace.glsl's trace() and solid_in() on a surface plane (w x h texels, Make_pixel's 4 bytes each), for one light
+	// packed by Fill_lights (12 floats).  Leaves out the roof, ceiling, land, leaves, figures and carpets.  The point is
+	// texel (tx, ty) moved 1 unit along the normal n (as occlusion.frag starts its rays).
+	float Falloff(float dist, float radius);
+	float Light_visibility(const uint8_t* surface, int w, int h, int tx, int ty, const float n[3], const float* light);
 
 	// ---- The roof map (Britannia Relit's Light_frame::roof_map, imagewin/lightrender.h).
 	constexpr int roof_map_w     = 192;    // Tiles across and down.  The texture is twice as tall: the lie of the land under.

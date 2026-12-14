@@ -59,6 +59,7 @@
 #include <vector>
 
 class Game_object;
+struct Gpu_world_input;
 class Image_buffer8;
 class Image_window8;
 class Shape_frame;
@@ -1590,6 +1591,9 @@ private:
 	Gpu_world_core::Shape_look relit_shapes;
 	std::string                relit_shapes_game;           // The game it was read for (empty: not yet).
 	bool                       relit_any_glow = false;      // An object of the last conversion glows (the halo passes run).
+	bool                                  relit_flash_live = false;      // A lightning flash is fading on the Relit path...
+	std::chrono::steady_clock::time_point relit_flash_start;             // ...since this strike.
+	int                                   relit_log_frames = -1;    // EXULT_RELIT_LOG_LIGHTS: frames left to log (-1: not read).
 	// The roof map from the environment's shelter (only with config/video/roof_map/weather): rebuilt when the view nears
 	// its edge or the shelter grid is.
 	std::vector<uint8_t> relit_roof;
@@ -1615,6 +1619,7 @@ private:
 	void                                  relit_fill_moons(Gpu_world_core::Frame_params& fp);
 	void                                  relit_record(int y0, int y1, int x0, int x1);
 	bool                                  relit_show(Image_window8& win);
+	void                                  relit_log_frame(const Gpu_world_input& in);
 	void                                  palette_rgb(std::vector<uint8_t>& out);
 	bool                                  screen_dumps  = false;    // EXULT_SHADED_DUMP_SCREEN.
 	int                                   screen_every  = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).

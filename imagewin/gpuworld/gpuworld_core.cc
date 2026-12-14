@@ -90,6 +90,10 @@ namespace Gpu_world_core {
 			if (info->material != Material_default) {
 				mat = info->material;
 			}
+			if (info->actor && (flags & (Unlit | Ground)) == 0) {
+				flags = static_cast<uint8_t>(flags | Actor);
+				mat   = Person;
+			}
 			if (info->raised && flags == Face_top) {
 				mat |= material_raised;
 			}
@@ -126,7 +130,7 @@ namespace Gpu_world_core {
 		if (z >= static_cast<float>(surface[0]) - 0.5f) {
 			return false;
 		}
-		if ((flags & 3) == Face_top) {
+		if ((flags & 3) == Face_top && (flags & Actor) == 0) {
 			return (surface[3] & material_raised) == 0 || z > static_cast<float>(surface[0]) - 2.0f;
 		}
 		return z > static_cast<float>(surface[1]) - 2.0f;
@@ -457,6 +461,10 @@ namespace Gpu_world_core {
 			v[5]     = l.g * gain;
 			v[6]     = l.b * gain;
 			v[7]     = (l.flags & light_glow) != 0 ? -1.0f : 0.0f;    // Steady; -1 - flicker: casts no shadow.
+			v[8]     = l.half_x;
+			v[9]     = l.half_y;
+			v[10]    = l.z_min;
+			v[11]    = l.z_max;
 			n++;
 		}
 	}
@@ -472,6 +480,65 @@ namespace Gpu_world_core {
 
 	float Relit_brightness_of(float percent) {
 		return std::max((percent - 50.0f) / 10.0f, 0.5f);
+	}
+
+	float Relit_flash(float ms) {
+		if (ms < 0.0f || ms >= flash_end_ms) {
+			return 0.0f;
+		}
+		if (ms <= flash_hold_ms) {
+			return 1.0f;
+		}
+		const float t = 1.0f - (ms - flash_hold_ms) / (flash_end_ms - flash_hold_ms);
+		return t * t;
+	}
+
+	float Falloff(float dist, float radius) {
+		const float x      = dist / radius;
+		const float window = std::clamp(1.0f - x * x, 0.0f, 1.0f);
+		const float k      = 0.2f * radius;
+		return window * window * (k * k) / (k * k + dist * dist) * 1.4f;
+	}
+
+	float Light_visibility(const uint8_t* surface, int w, int h, int tx, int ty, const float n[3], const float* light) {
+		const uint8_t* g0   = surface + (static_cast<size_t>(ty) * w + tx) * 4;
+		const float    z0   = static_cast<float>(g0[0]);
+		const float    P[3] = {static_cast<float>(tx) + 0.5f + z0 + n[0], static_cast<float>(ty) + 0.5f + z0 + n[1], z0 + n[2]};
+		float          d[3] = {light[0] - P[0], light[1] - P[1], light[2] - P[2]};
+		const float    dist = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+		if (dist >= light[3] || dist < 0.001f) {
+			return 1.0f;
+		}
+		for (float& c : d) {
+			c /= dist;
+		}
+		const float per_unit = std::max(std::abs(d[0] - d[2]), std::abs(d[1] - d[2]));
+		const float stepd    = per_unit > 0.25f ? 1.0f / per_unit : 4.0f;
+		const int   steps    = static_cast<int>(std::min(dist / stepd, 400.0f));
+		for (int i = 1; i <= steps; i++) {
+			const float Q[3] = {P[0] + d[0] * stepd * i, P[1] + d[1] * stepd * i, P[2] + d[2] * stepd * i};
+			const bool  skip = std::abs(Q[0] - light[0]) < light[8] && std::abs(Q[1] - light[1]) < light[9] && Q[2] > light[10]
+							  && Q[2] < light[11];
+			const int sx = static_cast<int>(std::floor(Q[0] - Q[2])), sy = static_cast<int>(std::floor(Q[1] - Q[2]));
+			if (skip || sx < 0 || sy < 0 || sx >= w || sy >= h) {
+				continue;
+			}
+			const uint8_t* g = surface + (static_cast<size_t>(sy) * w + sx) * 4;
+			if (!Solid_in(g, Q[2])) {
+				continue;
+			}
+			const float hit[3]
+					= {static_cast<float>(sx) + 0.5f + g[0], static_cast<float>(sy) + 0.5f + g[0], static_cast<float>(g[0])};
+			if (light[8] > 0.0f && std::abs(hit[0] - light[0]) < light[8] + 3.0f && std::abs(hit[1] - light[1]) < light[9] + 3.0f
+				&& hit[2] > light[10] + 1.5f && hit[2] < light[11] + 1.0f) {
+				continue;    // The light's own post.
+			}
+			if ((g[2] & Actor) != 0) {
+				continue;    // People shade as capsules (not twinned).
+			}
+			return 0.0f;
+		}
+		return 1.0f;
 	}
 
 	// ---- hd_lights.txt rows.
