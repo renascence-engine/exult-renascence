@@ -1,0 +1,15 @@
+# fight: Six shape-528 hostiles beside the Avatar
+# Phase 1 scene script, dev-script text. The runner (run-scenes.ps1) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@ and joins the
+# lines with ';' into EXULT_DEV_SCRIPT. Blank lines and lines starting with '#' are dropped. Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1 (time queue frozen from the first frame); the runner sets it.
+tp 1040 2214 0
+god on
+time @HOUR@ @MIN@
+# six hostile shape-528 monsters 5 tiles east of the Avatar (the calibration scene); frozen where placed
+spawn 528 6
+# phase 1 leaves water (1) and air (2) out; the reference has the same skippass
+skippass @SKIP@
+wait 1500
+still on
+dump @DUMP@
+quit

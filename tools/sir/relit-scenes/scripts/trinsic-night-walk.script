@@ -1,0 +1,17 @@
+# trinsic-night-walk: Trinsic night, Avatar walking (mid-stride when frozen)
+# Phase 1 scene script, dev-script text. The runner (run-scenes.ps1) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@ and joins the
+# lines with ';' into EXULT_DEV_SCRIPT. Blank lines and lines starting with '#' are dropped. Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1 (time queue frozen from the first frame); the runner sets it.
+tp 1046 2218 0
+god on
+time @HOUR@ @MIN@
+# let the Avatar take a few steps, then freeze. Frame-count dependent: the noise-floor step must show it is stable.
+still off
+walkto 1050 2218 0
+wait 2500
+# phase 1 leaves water (1) and air (2) out; the reference has the same skippass
+skippass @SKIP@
+wait 1500
+still on
+dump @DUMP@
+quit
