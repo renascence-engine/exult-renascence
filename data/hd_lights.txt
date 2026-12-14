@@ -162,6 +162,7 @@ palettes  day=0 lightning=10 replace=0,1,2,4,5,6,7,10,11,12
 shore     sandy=20,15,40 grassy=12,12
 rock_flats 48 12
 star_flat  48 4
+ships      791 1017 700 680 775 199 251 405
 # Candles, candelabras and lanterns.
 light  338  *  4  #ffb868  0.5  0.9     # Candles, candlesticks (the game says 2: dim).
 # Lit street lamps (their light sways and breathes: 'sway' below).

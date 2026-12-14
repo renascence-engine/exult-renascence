@@ -53,6 +53,8 @@ Boston, MA  02111-1307, USA.
 
 struct SDL_Surface;
 struct SDL_IOStream;
+class Light_renderer;
+class Image_buffer8;
 
 /*
  *   Here's the top-level class to use for image buffers.  Image_window
@@ -371,9 +373,18 @@ protected:
 	int display_height;
 	// Guardband around the edge of the draw surface to allow scalers to run
 	// without per pixel bounds checking and to allow rounding up to
-	// multiples of 4. It should  not be less than 4 and there is no reason for
-	// it to be bigger.
-	constexpr static int guard_band = 4;
+	// multiples of 4. It should  not be less than 4.  With the Relit lighting
+	// most of it is a margin the lighting sees but isn't shown, so shadows
+	// cast from just off the screen are there (see BeginPaintMargin).
+	// (Changed from f2fdb21: the band is 4 as in stock, and 4 + light_margin
+	// only for surfaces made while Relit mode is wanted, so the stock
+	// surfaces are unchanged; set in create_surface.)
+	constexpr static int light_margin = 48;
+	static int           guard_band;
+	bool                 margin_paint_active = false;
+	struct Saved_area {
+		int offset_x, offset_y, width, height;
+	} margin_saved[4] = {};
 
 	FillMode fill_mode;
 	int      fill_scaler;
@@ -421,6 +432,29 @@ protected:
 									  // res) - Never null
 	SDL_Surface* inter_surface;    // Post scaled/pre stretch surface  (960x600) - can be null if there is no stretching being dome
 	SDL_Surface* draw_surface;     // Pre scaled surface               (320x200) - Never null
+	// True-colour (Relit) lighting (relit/lightrender.h).  Null when off or
+	// unavailable.
+	static bool     hd_lighting_wanted;
+	Light_renderer* lighting = nullptr;    // Owned; freed with the renderer.
+	// Lighting G-buffer for ibuf: one uint32 per byte of draw_surface.
+	std::vector<uint32> gbuffer_store;
+	ptrdiff_t           gbuffer_origin = 0;    // Offset of screen (0, 0) in draw_surface.
+	// Effects layer: explosions and spells are painted here instead of into
+	// ibuf, with the same layout, so the lighting can blend them in softly.
+	// 255 = nothing.
+	std::vector<unsigned char> fx_store;
+	Image_buffer*              fx_buf = nullptr;    // An Image_buffer8.
+	// Ceiling layer: roofs hidden while the Avatar is inside are "painted"
+	// here (into scratch pixels), so the lighting knows the room is roofed.
+	// Its G-buffer planes have the layout of ibuf's.
+	// Glass layer: glass things are painted here, so what's behind them
+	// stays in ibuf and the lighting can show it through them.  255 = none.
+	std::vector<unsigned char> glass_store;
+	Image_buffer*              glass_buf = nullptr;
+	std::vector<unsigned char> ceiling_pixels;
+	std::vector<uint32>        ceiling_store;    // Surface plane, then a scratch normal plane.
+	Image_buffer*              ceiling_buf = nullptr;
+	void                       alloc_gbuffer();
 
 	// The full-colour light overlay (shaded light): a multiply texture and
 	// an additive texture drawn over the scene after the scaler, so the
@@ -598,6 +632,44 @@ protected:
 	static float nativescale;
 
 public:
+	// Ask for true-colour lighting.  Takes effect when the surfaces are
+	// (re)created, so set it before creating the window.
+	static void set_hd_lighting_wanted(bool w) {
+		hd_lighting_wanted = w;
+	}
+
+	bool has_hd_lighting() const {
+		return lighting != nullptr;
+	}
+
+	// The effects layer (see fx_store), or null when there's no lighting.
+	Image_buffer8* get_fx_buffer();
+	// The ceiling layer (see ceiling_store), or null when there's no lighting.
+	Image_buffer8* get_ceiling_buffer();
+	// The glass layer (see glass_store), or null when there's no lighting.
+	Image_buffer8* get_glass_buffer();
+
+	// Palettes for the lighting: the day palette and the one shown now
+	// (256 RGB triples each), or null if this window doesn't have them.
+	virtual const unsigned char* get_albedo_palette() const {
+		return nullptr;
+	}
+
+	virtual const unsigned char* get_live_palette() const {
+		return nullptr;
+	}
+
+	// With the lighting on, the world is also painted into a margin round
+	// the window that the lighting sees but isn't shown (so shadows cast
+	// from just off the screen are there): its width, or 0.
+	int get_paint_margin();
+	// Let painting reach into the margin, on every side (the buffers and
+	// their layers grow to take it in); the rectangle (game coordinates) is
+	// widened into it where it reaches an edge of the window.
+	// EndPaintMargin puts things back.
+	void BeginPaintMargin(int& x, int& y, int& w, int& h);
+	void EndPaintMargin();
+
 	inline struct SDL_Window* get_screen_window() const {
 		return screen_window;
 	}
@@ -1025,6 +1097,11 @@ public:
 	// Copy within itself.
 	void copy(int srcx, int srcy, int srcw, int srch, int destx, int desty) {
 		ibuf->copy(srcx, srcy, srcw, srch, destx, desty);
+		if (fx_buf) {    // The effects and ceiling layers scroll along.
+			fx_buf->copy(srcx, srcy, srcw, srch, destx, desty);
+			ceiling_buf->copy(srcx, srcy, srcw, srch, destx, desty);
+			glass_buf->copy(srcx, srcy, srcw, srch, destx, desty);
+		}
 	}
 
 	// Get rect. into another buf.

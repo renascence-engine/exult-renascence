@@ -8,6 +8,7 @@
 Copyright (C) 1998 Jeffrey S. Freedman
 Copyright (C) 2000-2022 The Exult Team
 Portions from Quest of the Companions (xcast3d/exult-co-op-mode), GPL-2.0
+Portions from Britannia Relit (britannia-relit/britannia-relit f2fdb21), GPL-2.0-or-later
 
 This library is free software; you can redistribute it and/or
 modify it under the terms of the GNU Library General Public
@@ -43,6 +44,7 @@ Boston, MA  02111-1307, USA.
 #include "manip.h"
 #include "mouse.h"
 #include "perf.h"
+#include "relit/lightrender.h"
 #include "scale_scalefx.h"
 #include "scalefx_gpu.h"
 #include "scalefx_gpu_ui.h"
@@ -81,6 +83,8 @@ using std::exit;
 
 #define SCALE_BIT(factor) (1 << ((factor) - 1))
 
+bool Image_window::hd_lighting_wanted = false;
+int  Image_window::guard_band         = 4;
 const Image_window::ScalerConst Image_window::point("Point");
 const Image_window::ScalerConst Image_window::interlaced("Interlaced");
 const Image_window::ScalerConst Image_window::bilinear("Bilinear");
@@ -573,6 +577,8 @@ Image_window::~Image_window() {
 void Image_window::create_surface(unsigned int w, unsigned int h) {
 	uses_palette = true;
 	free_surface();
+	// (The band only changes with the surfaces: Relit's margin, or stock's 4.)
+	guard_band = hd_lighting_wanted ? 4 + light_margin : 4;
 
 	if (!Scalers[fill_scaler].arb && fill_scaler != SDLScaler) {
 		if (Scalers[scaler].arb || scaler == SDLScaler) {
@@ -608,6 +614,90 @@ void Image_window::create_surface(unsigned int w, unsigned int h) {
 	ibuf->bits     = static_cast<unsigned char*>(draw_surface->pixels) - get_start_x() - get_start_y() * ibuf->line_width;
 	// Scaler guardband is in effect
 	ibuf->bits += guard_band + ibuf->line_width * guard_band;
+	alloc_gbuffer();
+}
+/*
+ *  (Re)allocate the lighting G-buffer to match draw_surface.
+ */
+
+void Image_window::alloc_gbuffer() {
+	if (ibuf->pixel_size != 1) {
+		return;
+	}
+	auto* ib8 = static_cast<Image_buffer8*>(ibuf);
+	delete fx_buf;
+	fx_buf = nullptr;
+	delete ceiling_buf;
+	ceiling_buf = nullptr;
+	delete glass_buf;
+	glass_buf = nullptr;
+	ib8->set_glass_plane(nullptr);
+	if (!hd_lighting_wanted || guard_band != 4 + light_margin || !draw_surface) {
+		ib8->set_gbuffer(nullptr, nullptr);
+		gbuffer_store.clear();
+		fx_store.clear();
+		glass_store.clear();
+		ceiling_pixels.clear();
+		ceiling_store.clear();
+		return;
+	}
+	// Two planes (surface, normals), each one uint32 per draw_surface byte.
+	const size_t plane = size_t(draw_surface->pitch) * draw_surface->h;
+	gbuffer_store.assign(2 * plane, Gbuf::unlit_pixel);
+	std::fill(gbuffer_store.begin() + plane, gbuffer_store.end(), Gbuf::up_normal);
+	gbuffer_origin = ibuf->bits - static_cast<unsigned char*>(draw_surface->pixels);
+	ib8->set_gbuffer(gbuffer_store.data() + gbuffer_origin, gbuffer_store.data() + plane + gbuffer_origin);
+
+	// The effects layer, laid out exactly like ibuf.
+	fx_store.assign(plane, 255);
+	auto* fx       = new Image_buffer8(draw_surface->w, draw_surface->h, draw_surface->pitch, fx_store.data(), guard_band);
+	fx->width      = ibuf->width;
+	fx->height     = ibuf->height;
+	fx->line_width = ibuf->line_width;
+	fx->offset_x   = ibuf->offset_x;
+	fx->offset_y   = ibuf->offset_y;
+	fx->bits       = fx_store.data() + gbuffer_origin;
+	fx->clear_clip();
+	fx_buf = fx;
+
+	// The ceiling layer, likewise.
+	ceiling_pixels.assign(plane, 0);
+	ceiling_store.assign(2 * plane, Gbuf::unlit_pixel);
+	auto* ceil       = new Image_buffer8(draw_surface->w, draw_surface->h, draw_surface->pitch, ceiling_pixels.data(), guard_band);
+	ceil->width      = ibuf->width;
+	ceil->height     = ibuf->height;
+	ceil->line_width = ibuf->line_width;
+	ceil->offset_x   = ibuf->offset_x;
+	ceil->offset_y   = ibuf->offset_y;
+	ceil->bits       = ceiling_pixels.data() + gbuffer_origin;
+	ceil->set_gbuffer(ceiling_store.data() + gbuffer_origin, ceiling_store.data() + plane + gbuffer_origin);
+	ceil->clear_clip();
+	ceiling_buf = ceil;
+
+	// The glass layer, likewise; painting into ibuf clears it.
+	glass_store.assign(plane, 255);
+	auto* glass       = new Image_buffer8(draw_surface->w, draw_surface->h, draw_surface->pitch, glass_store.data(), guard_band);
+	glass->width      = ibuf->width;
+	glass->height     = ibuf->height;
+	glass->line_width = ibuf->line_width;
+	glass->offset_x   = ibuf->offset_x;
+	glass->offset_y   = ibuf->offset_y;
+	glass->bits       = glass_store.data() + gbuffer_origin;
+	glass->clear_clip();
+	glass_buf = glass;
+	ib8->set_glass_plane(glass_store.data() + gbuffer_origin);
+}
+
+Image_buffer8* Image_window::get_glass_buffer() {
+	return lighting ? static_cast<Image_buffer8*>(glass_buf) : nullptr;
+}
+
+Image_buffer8* Image_window::get_fx_buffer() {
+	return lighting ? static_cast<Image_buffer8*>(fx_buf) : nullptr;
+}
+
+Image_buffer8* Image_window::get_ceiling_buffer() {
+	return lighting ? static_cast<Image_buffer8*>(ceiling_buf) : nullptr;
 }
 
 /*
@@ -899,8 +989,22 @@ void Image_window::free_surface() {
 	inter_surface    = nullptr;
 	draw_surface     = nullptr;
 	ibuf->bits       = nullptr;
+	if (ibuf->pixel_size == 1) {
+		static_cast<Image_buffer8*>(ibuf)->set_gbuffer(nullptr, nullptr);
+	}
+	delete fx_buf;
+	fx_buf = nullptr;
+	delete ceiling_buf;
+	ceiling_buf = nullptr;
+	delete glass_buf;
+	glass_buf = nullptr;
+	if (ibuf->pixel_size == 1) {
+		static_cast<Image_buffer8*>(ibuf)->set_glass_plane(nullptr);
+	}
 	free_layer_textures();
 	free_light_texture();
+	delete lighting;    // Uses the renderer's GPU device.
+	lighting = nullptr;
 	if (screen_renderer != nullptr) {
 		SDL_DestroyRenderer(screen_renderer);
 	}
@@ -1305,6 +1409,60 @@ void Image_window::BeginPaintIntoGuardBand(int* x, int* y, int* w, int* h) {
 	}
 }
 
+int Image_window::get_paint_margin() {
+	return lighting && Light_frame::get().enabled && !gbuffer_store.empty() && !scene_mode && ibuf->pixel_size == 1
+				   ? light_margin
+				   : 0;
+}
+
+void Image_window::BeginPaintMargin(int& x, int& y, int& w, int& h) {
+	const int m = get_paint_margin();
+	if (m == 0 || margin_paint_active) {
+		return;
+	}
+	// Reaching (or past) an edge of the window: on to the margin's edge.
+	const int x0 = get_start_x();
+	const int y0 = get_start_y();
+	const int x1 = get_end_x();
+	const int y1 = get_end_y();
+	const int ax = x <= x0 ? x0 - m : x;
+	const int ay = y <= y0 ? y0 - m : y;
+	const int bx = x + w >= x1 ? x1 + m : x + w;
+	const int by = y + h >= y1 ? y1 + m : y + h;
+	// (And no further than the margin's edge.)
+	x = std::max(ax, x0 - m);
+	y = std::max(ay, y0 - m);
+	w = std::max(std::min(bx, x1 + m) - x, 0);
+	h = std::max(std::min(by, y1 + m) - y, 0);
+	// The buffers (and the lighting's layers, which match) take in the margin.
+	Image_buffer* bufs[4] = {ibuf, fx_buf, ceiling_buf, glass_buf};
+	for (int i = 0; i < 4; i++) {
+		if (Image_buffer* b = bufs[i]) {
+			margin_saved[i] = {b->offset_x, b->offset_y, b->width, b->height};
+			b->offset_x += m;
+			b->offset_y += m;
+			b->width += 2 * m;
+			b->height += 2 * m;
+		}
+	}
+	margin_paint_active = true;
+}
+
+void Image_window::EndPaintMargin() {
+	if (!margin_paint_active) {
+		return;
+	}
+	Image_buffer* bufs[4] = {ibuf, fx_buf, ceiling_buf, glass_buf};
+	for (int i = 0; i < 4; i++) {
+		if (Image_buffer* b = bufs[i]) {
+			b->offset_x = margin_saved[i].offset_x;
+			b->offset_y = margin_saved[i].offset_y;
+			b->width    = margin_saved[i].width;
+			b->height   = margin_saved[i].height;
+		}
+	}
+	margin_paint_active = false;
+}
 void Image_window::EndPaintIntoGuardBand() {
 	if (!guardband_paint_active) {
 		return;
@@ -1385,7 +1543,8 @@ bool Image_window::screenshot(SDL_IOStream* dst, bool paletted) {
 			SDL_ClearError();
 			return false;
 		}
-		bool res = SaveIMG_RW(surf, dst, true, guard_band);
+		// (Of the guard band, only the scalers' part shows round the window.)
+		bool res = SaveIMG_RW(surf, dst, true, guard_band > light_margin ? guard_band - light_margin : guard_band);
 		SDL_DestroySurface(surf);
 		return res;
 	}

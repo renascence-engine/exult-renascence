@@ -100,6 +100,9 @@ private:
 	std::vector<Object_client*> clients;      // Notify when deleted.
 public:
 	uint32 render_seq = 0;    // Render sequence #.
+	// For the painter's ordering in that render (Game_render::paint_object, Relit mode only).
+	uint32 order_index = 0;
+	uint32 order_low   = 0;
 	friend class T_Object_list<Game_object>;
 	friend class T_Object_iterator<Game_object>;
 	friend class T_Flat_object_iterator<Game_object, Map_chunk*>;
@@ -301,6 +304,9 @@ public:
 	void         paint_bbox(int pix);
 	// Make this class abstract.
 	virtual void paint_terrain() = 0;
+	// Keep an animated object's animator (and its sound) running when the Relit lighting draws it in its own way
+	// instead of calling paint().
+	virtual void keep_animating() {}
 
 	// Can this be clicked on?
 	virtual bool is_findable() {

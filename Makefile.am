@@ -118,8 +118,12 @@ EXULTSOURCES =	\
 	seasons_core.cc	\
 	seasons_core.h	\
 	relit_data.cc	\
+	relit_stamp.cc	\
+	relit_stamp.h	\
+	relit_terrain.h	\
 	relit_data.h	\
 	relit_data_game.cc	\
+	relit_frame.cc	\
 	party.cc	\
 	party.h		\
 	perf.cc		\
@@ -235,10 +239,12 @@ endif
 # Unit tests (make check). serial-tests avoids needing automake's test-driver.
 AUTOMAKE_OPTIONS = serial-tests
 # The larger rain and snow pass and the palette rules parser are pure logic; the tests build their sources directly.
-check_PROGRAMS = weatherdrops_test palette_rules_test sun_tint_test lut_test moons_test seasons_test smoothzoom_test npcextra_test environment_test shaded_speed_test npc_slot_test relit_data_test
-TESTS = weatherdrops_test palette_rules_test sun_tint_test lut_test moons_test seasons_test smoothzoom_test npcextra_test environment_test shaded_speed_test npc_slot_test relit_data_test
+check_PROGRAMS = weatherdrops_test palette_rules_test sun_tint_test lut_test moons_test seasons_test smoothzoom_test npcextra_test environment_test shaded_speed_test npc_slot_test relit_data_test relit_stamp_test
+TESTS = weatherdrops_test palette_rules_test sun_tint_test lut_test moons_test seasons_test smoothzoom_test npcextra_test environment_test shaded_speed_test npc_slot_test relit_data_test relit_stamp_test
 relit_data_test_SOURCES = relit_data.cc relit_data.h relit_data_test.cc
 relit_data_test_CPPFLAGS = $(AM_CPPFLAGS)
+relit_stamp_test_SOURCES = relit_stamp_test.cc imagewin/relit/gbuffer.h
+relit_stamp_test_CPPFLAGS = $(AM_CPPFLAGS)
 weatherdrops_test_SOURCES = weatherdrops_test.cc weatherdrops.cc weatherdrops.h
 weatherdrops_test_CPPFLAGS = $(AM_CPPFLAGS)
 palette_rules_test_SOURCES = palette_rules.cc palette_rules.h palette_rules_test.cc

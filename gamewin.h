@@ -121,6 +121,20 @@ class Game_window {
 	bool focus;                 // Do we have focus?
 	bool ice_dungeon;           // true if inside ice dungeon
 	bool painted;               // true if we updated image buffer.
+	// True-colour (Relit) lighting (imagewin/relit/lightrender.h), if the window has it.
+public:
+	bool hd_lighting = true;
+
+	bool is_hd_lighting_on() const {
+		return hd_lighting && win->has_hd_lighting();
+	}
+
+	// Does the lighting draw the rain and snow (instead of the sprites)?
+	bool shows_hd_weather() const;
+	// Once a frame: bring the lighting renderer's frame up to date (relit_frame.cc).
+	void update_lighting();
+
+private:
 	bool ambient_light;         // Permanent version of special_light.
 	bool infravision_active;    // Infravision flag.
 	// Set by write_map(); write_gwin() then leaves the weather out.
@@ -1073,6 +1087,15 @@ public:
 
 	inline int get_scrollty_lo() const {
 		return scrollty_lo;
+	}
+
+	// The view's top-left corner in world pixels (scrolled part way into a tile with smooth walking).
+	int get_view_px() const {
+		return scrolltx * c_tilesize + scrolltx_lo;
+	}
+
+	int get_view_py() const {
+		return scrollty * c_tilesize + scrollty_lo;
 	}
 
 	int is_lerping_enabled() const {

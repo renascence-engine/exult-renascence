@@ -41,6 +41,7 @@
  *    shore     sandy=20,15,40 grassy=12,12
  *    rock_flats <shape> ...        (solid rock, drawn black)
  *    star_flat  <shape> <frames>   (night sky: frames below <frames> show stars)
+ *    ships      <shape> ...        (the shapes whose barges are ships, which float)
  */
 class Relit_data {
 public:
@@ -97,6 +98,7 @@ public:
 	std::vector<int> rock_flats = {48, 12};
 	int              star_shape = 48;
 	int              star_frames = 4;
+	std::vector<int> ship_shapes = {791, 1017, 700, 680, 775, 199, 251, 405};
 
 	// The rows of 'section' ("[bg]" or "[si]") from the text of an hd_lights.txt. Problems go to 'log', one line each,
 	// named 'name'. Rows other than the ones above are not this file's business and are ignored without a message.

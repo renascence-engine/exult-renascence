@@ -23,6 +23,10 @@
 #define GAMEREND_H 1
 
 class Game_object;
+struct Gbuf_stamp;
+#include <cstddef>
+#include <set>
+#include <vector>
 
 /*
  *  A helper-class for rendering.
@@ -32,6 +36,12 @@ class Game_render {
 	int           skip       = 31;    // Set for each render.  We skip
 									  //   painting at or above this.
 	int bbox_palindex = -1;
+	// Those being ordered by relit_paint_object, and how many it has come to in this render.
+	std::vector<Game_object*> order_stack;
+	unsigned int              order_next = 0;
+	// Put order_stack's objects from 'first' on, each of which is to be painted before another of them, in the order
+	// to paint them.
+	void relit_paint_group(std::size_t first);
 
 public:
 	void paint_terrain_only(int start_chunkx, int start_chunky, int stop_chunkx, int stop_chunky);
@@ -52,7 +62,36 @@ public:
 	void paint_blackness(int start_chunkx, int start_chunky, int stop_chunkx, int stop_chunky, int index = 0);
 	int  get_light_strength(const Game_object* obj, const Game_object* av) const;
 
+	// For the dev script ('ordercheck'): if set, everything painted is noted here, in the order it's painted.
+	static std::vector<Game_object*>* paint_log;
+	// Likewise: how many groups ordered round in a circle were painted (since set to 0), and the most things in one.
+	static int circles;
+	static int biggest_circle;
+	// (For 'ordercmp': circles cut wherever the painter comes into them, as Exult did.)
+	static bool plain_order;
 	void increment_bbox_index();
+	// Relit lighting (relit_stamp.cc, relit_collect.cc): the same paint steps, recording what is painted in the
+	// G-buffer.  Used only while Relit mode is on.
+	void relit_paint_chunk_flats(int cx, int cy, int xoff, int yoff);
+	void relit_paint_chunk_flat_rles(int cx, int cy, int xoff, int yoff);
+	void relit_paint_one(Game_object* obj);
+	// Relit's painter order: objects are put in order by circles of dependencies, not by where the painter comes
+	// into them (Game_object::order_index).
+	void relit_paint_object(Game_object* obj);
+	// Windows glowing tonight (someone's home and has a light lit).
+	std::set<const Game_object*> lit_windows;
+	bool is_window_lit(const Game_object* obj) const {
+		return lit_windows.count(obj) != 0;
+	}
+
+	// Give a G-buffer stamp the glow of a magical shape (hd_lights.txt).  Output: false if the shape isn't magical.
+	static bool apply_magic_glow(Gbuf_stamp& s, int shape);
+	// Give a G-buffer stamp an enchantment's glow of the given hue (0-1).
+	static void apply_aura(Gbuf_stamp& s, float hue, int glow);
+	// The hue (0-1) of the enchantment shown on an actor, or < 0 if none.
+	static float enchantment_hue(const Game_object* actor);
+	// Is this object part of a ship (on a barge that floats)?
+	bool is_ship_part(const Game_object* obj) const;
 
 	void set_bbox_index(int index) {
 		bbox_palindex = index;

@@ -72,7 +72,7 @@ namespace {
 
 bool Relit_data::is_row(const std::string& cmd) {
 	return cmd == "calendar" || cmd == "moons" || cmd == "sky" || cmd == "palettes" || cmd == "shore" || cmd == "rock_flats"
-		   || cmd == "star_flat";
+		   || cmd == "star_flat" || cmd == "ships";
 }
 
 bool Relit_data::is_rock(int shape) const {
@@ -105,15 +105,16 @@ void Relit_data::load(std::istream& in, const std::string& section, std::ostream
 		bool                ok   = true;
 		std::vector<double> v;
 		std::string         word;
-		if (cmd == "rock_flats") {
-			next.rock_flats.clear();
+		if (cmd == "rock_flats" || cmd == "ships") {
+			std::vector<int>& list = cmd == "ships" ? next.ship_shapes : next.rock_flats;
+			list.clear();
 			while (ok && (ls >> word)) {
 				char* end = nullptr;
 				const long n = std::strtol(word.c_str(), &end, 10);
 				ok           = *end == '\0' && n >= 0;
-				next.rock_flats.push_back(int(n));
+				list.push_back(int(n));
 			}
-			ok = ok && !next.rock_flats.empty();
+			ok = ok && !list.empty();
 		} else if (cmd == "star_flat") {
 			long shape = -1;
 			long count = -1;

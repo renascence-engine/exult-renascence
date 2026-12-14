@@ -21,6 +21,7 @@
 #ifndef EFFECTS_H
 #define EFFECTS_H 1
 
+#include "ignore_unused_variable_warning.h"
 #include "rect.h"
 #include "shapeid.h"
 #include "singles.h"
@@ -40,6 +41,7 @@ class PathFinder;
 class Game_object;
 class Game_window;
 class Image_window8;
+class Image_buffer8;
 class Shape_frame;
 class Actor;
 class Special_effect;
@@ -104,7 +106,16 @@ public:
 	bool has_weather_num(int num);       // Is a numbered weather (1, 2, 4, 5, 6) running?
 	bool has_active_sprites() const;     // Any sprite anims playing?
 	void set_sprites_always(bool tf);    // Set/clear 'always' on sprites.
-	void paint();                        // Draw all sprites/proj./weather.
+	// Draw all sprites/proj./weather.  Explosions and the like go into 'layer' if given (the Relit lighting's
+	// effects layer).
+	void paint(Image_buffer8* layer = nullptr);
+
+	template <class F>
+	void for_each_effect(F&& f) const {
+		for (const auto& effect : effects) {
+			f(*effect);
+		}
+	}
 	void paint_text();                   // Draw text.
 };
 
@@ -120,6 +131,39 @@ public:
 	~Special_effect() override;
 	// Render.
 	virtual void paint();
+
+	// Painted on the lighting's effects layer (explosions, missiles, spells), rather than into the world image like
+	// weather?
+	virtual bool on_effects_layer() const {
+		return false;
+	}
+
+	// For the lighting: 1 if this is rain, 2 if snow, else 0; 'amount' is how heavy (0-1).
+	virtual int precipitation(float& amount) const {
+		amount = 0;
+		return 0;
+	}
+
+	// For the lighting: how hard the wind blows (0-1: a gale; with snow, a blizzard).
+	virtual float gale() const {
+		return 0;
+	}
+
+	// Drifting cloud shadows?  Fog?
+	virtual bool is_clouds() const {
+		return false;
+	}
+
+	virtual bool is_fog() const {
+		return false;
+	}
+
+	// For the lighting: the sprite shown now, the screen spot it's painted at, and the lift it's at.  False if no
+	// sprite is showing.
+	virtual bool get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const {
+		ignore_unused_variable_warning(spr, x, y, lift);
+		return false;
+	}
 
 	virtual bool is_weather() const {    // Need to distinguish weather.
 		return false;
@@ -159,6 +203,11 @@ public:
 	void handle_event(unsigned long time, uintptr udata) override;
 	// Render.
 	void paint() override;
+	bool on_effects_layer() const override {
+		return true;
+	}
+
+	bool get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const override;
 
 	bool is_sprite() const override {
 		return true;
@@ -218,6 +267,11 @@ public:
 	void handle_event(unsigned long time, uintptr udata) override;
 	// Render.
 	void paint() override;
+	bool on_effects_layer() const override {
+		return true;
+	}
+
+	bool get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const override;
 
 	void set_speed(int s) {
 		speed = s;
@@ -252,6 +306,11 @@ public:
 	void handle_event(unsigned long time, uintptr udata) override;
 	// Render.
 	void paint() override;
+	bool on_effects_layer() const override {
+		return true;
+	}
+
+	bool get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const override;
 };
 
 /*

@@ -41,6 +41,8 @@ class GammaTable;
  */
 class Image_window8 : public Image_window {
 	unsigned char  colors[768];    // Palette.
+	unsigned char  albedo[768];    // Day palette, for the lighting.
+	bool           have_albedo = false;
 	Image_buffer8* ib8;            // Cast to 8-bit buffer.
 
 	static GammaTable<unsigned char> GammaRed;
@@ -81,6 +83,18 @@ public:
 
 	// Get palette.
 	virtual const unsigned char* get_palette() const {
+		return colors;
+	}
+
+	// Set the day palette the lighting colours pixels with (converted like
+	// set_palette).  It is colour-cycled along with the live palette.
+	void set_albedo_palette(const unsigned char* rgbs, int maxval, int brightness);
+
+	const unsigned char* get_albedo_palette() const override {
+		return have_albedo ? albedo : nullptr;
+	}
+
+	const unsigned char* get_live_palette() const override {
 		return colors;
 	}
 

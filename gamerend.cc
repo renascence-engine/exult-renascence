@@ -36,9 +36,11 @@
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
 #include "objiter.h"
 #include "perf.h"
+#include "relit/gbuffer.h"
 #include "shadedlight.h"
 #include "ui_frame_timing.h"
 
@@ -199,6 +201,8 @@ int Game_render::paint_map(
 	Game_map*      map  = gwin->map;
 	Shape_manager* sman = gwin->shape_man;
 	render_seq++;    // Increment sequence #.
+	order_next = 0;
+	order_stack.clear();
 	gwin->painted = true;
 
 	const int scrolltx      = gwin->scrolltx;
@@ -337,7 +341,9 @@ void Game_window::paint(
 		return;
 	}
 	const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::paint);
-	if (main_actor && Shaded_light::get().prepare_paint()) {
+	// Relit mode (its G-buffer is allocated) and shaded light are never both used.
+	const bool relit = win->get_ib8()->get_gbuffer() != nullptr;
+	if (main_actor && !relit && Shaded_light::get().prepare_paint()) {
 		// The lighting changed, so the whole game area is painted again.
 		const int x1 = std::max(x + w, get_width());
 		const int y1 = std::max(y + h, get_height());
@@ -346,65 +352,105 @@ void Game_window::paint(
 		w            = x1 - x;
 		h            = y1 - y;
 	}
-	if (main_actor) {
+	if (main_actor && !relit) {
 		// Shadows reach past the rectangle of what moved.
 		Shaded_light::get().widen_paint(x, y, w, h);
 	}
 	// This will adjust and clip the rectangle as appropriate, it may end up
-	// bigger or smaller
-	win->BeginPaintIntoGuardBand(&x, &y, &w, &h);
+	// bigger or smaller.  (With the Relit lighting, the world's also painted
+	// into a margin round the window that isn't shown, for shadows cast from
+	// just off the screen.)
+	const int margin = win->get_paint_margin();
+	if (margin) {
+		win->BeginPaintMargin(x, y, w, h);
+	} else {
+		win->BeginPaintIntoGuardBand(&x, &y, &w, &h);
+	}
 	int gx = x;
 	int gy = y;
 	int gw = w;
 	int gh = h;
-	if (gx < 0) {
-		gw += x;
-		gx = 0;
-	}
-	if ((gx + gw) > get_width()) {
-		gw = get_width() - gx;
-	}
-	if (gy < 0) {
-		gh += gy;
-		gy = 0;
-	}
-	if ((gy + gh) > get_height()) {
-		gh = get_height() - gy;
+	if (!margin) {    // (With the margin, the rectangle's already fitted.)
+		if (gx < 0) {
+			gw += x;
+			gx = 0;
+		}
+		if ((gx + gw) > get_width()) {
+			gw = get_width() - gx;
+		}
+		if (gy < 0) {
+			gh += gy;
+			gy = 0;
+		}
+		if ((gy + gh) > get_height()) {
+			gh = get_height() - gy;
+		}
 	}
 	win->set_clip(gx, gy, gw, gh);    // Clip to this area.
 
 	int        light_sources = 0;
 	const bool full_paint    = !gx && !gy && gw == get_width() && gh == get_height();
 
+	// With the Relit lighting, roofs hidden while inside go on the ceiling
+	// layer, cleared here like the area being repainted.
+	if (Image_buffer8* ceil = win->get_ceiling_buffer()) {
+		ceil->set_clip(gx, gy, gw, gh);
+		ceil->set_gstamp(Gbuf_stamp::constant(Gbuf::unlit_pixel));
+		ceil->fill8(0, gw, gh, gx, gy);
+	}
+	// Glass things go on the glass layer; clear it like the area repainted.
+	if (Image_buffer8* glass = win->get_glass_buffer()) {
+		glass->set_clip(gx, gy, gw, gh);
+		glass->fill8(255, gw, gh, gx, gy);
+	}
 	if (main_actor) {
-		Shaded_light::get().begin_paint(*win, full_paint);
+		if (!relit) {
+			Shaded_light::get().begin_paint(*win, full_paint);
+		}
 		light_sources = render->paint_map(gx, gy, gw, gh);
-		Shaded_light::get().end_paint(*win, full_paint);
+		if (!relit) {
+			Shaded_light::get().end_paint(*win, full_paint);
+		}
 	} else {
 		win->fill8(0);
-		Shaded_light::get().drop_overlay(*win);
+		if (!relit) {
+			Shaded_light::get().drop_overlay(*win);
+		}
 	}
 
-	effects->paint();    // Draw sprites.
-	if (main_actor) {
+	// Draw sprites.  With the Relit lighting, explosions and spells go on
+	// its effects layer, cleared here like the area being repainted.
+	Image_buffer8* fx = win->get_fx_buffer();
+	if (fx) {
+		fx->set_clip(gx, gy, gw, gh);
+		fx->fill8(255, gw, gh, gx, gy);
+	}
+	effects->paint(fx);
+	if (main_actor && !relit) {
 		Shaded_light::get().finish_paint(*win, full_paint);
 	}
+	// (The margin's only for the world: the rest is painted in the window.)
+	win->EndPaintMargin();
 
 	win->set_clip(x, y, w, h);    // Clip to this area.
-	// Fill black into unpainted regions
-	if (y < 0) {
-		win->fill8(pal->get_border_index(), w, -y, x, y);    // Region above window
-	}
-	if (x < 0) {
-		win->fill8(pal->get_border_index(), -x, get_height(), x,
-				   0);    // Region left of window
-	}
-	if ((x + w) > get_width()) {
-		win->fill8(pal->get_border_index(), (x + w) - get_width(), get_height(), get_width(), 0);    // Region right of window
-	}
-	if ((y + h) > get_height()) {
-		win->fill8(pal->get_border_index(), w, (y + h) - get_height(), x,
-				   get_height());    // below window
+	// Fill black into unpainted regions.  (With the Relit margin the world's
+	// painted there, so it scrolls whole; the borders are covered on the
+	// screen instead.)
+	if (!margin) {
+		if (y < 0) {
+			win->fill8(pal->get_border_index(), w, -y, x, y);    // Region above window
+		}
+		if (x < 0) {
+			win->fill8(pal->get_border_index(), -x, get_height(), x,
+					   0);    // Region left of window
+		}
+		if ((x + w) > get_width()) {
+			win->fill8(pal->get_border_index(), (x + w) - get_width(), get_height(), get_width(), 0);    // Region right of window
+		}
+		if ((y + h) > get_height()) {
+			win->fill8(pal->get_border_index(), w, (y + h) - get_height(), x,
+					   get_height());    // below window
+		}
 	}
 
 	gump_man->paint(false);
@@ -415,7 +461,8 @@ void Game_window::paint(
 	gump_man->paint(true);
 
 	// Complete repaint?
-	if (!gx && !gy && gw == get_width() && gh == get_height() && main_actor) {
+	const bool whole = margin ? gx <= 0 && gy <= 0 && gx + gw >= get_width() && gy + gh >= get_height() : full_paint;
+	if (whole && main_actor) {
 		// Look for lights.
 		Actor*    party[9];    // Get party, including Avatar.
 		const int cnt           = get_party(party, 1);
@@ -432,10 +479,10 @@ void Game_window::paint(
 		}
 		// Set palette for lights.  Shaded light lights the world itself, so
 		// the clock picks palettes with the lamps ignored.
-		clock->set_light_source(Shaded_light::get().lighting_enabled() ? 0 : carried_light + light_sources, in_dungeon);
+		clock->set_light_source(!relit && Shaded_light::get().lighting_enabled() ? 0 : carried_light + light_sources, in_dungeon);
 	}
 
-	if (main_actor) {
+	if (main_actor && !relit) {
 		// Gumps and text stay unlit under the full-colour light overlay.
 		Shaded_light::get().finish_overlay(*win);
 	}
@@ -551,8 +598,12 @@ void Game_render::paint_chunk_flats(
 		int cx, int cy,       // Chunk coords (0 - 12*16).
 		int xoff, int yoff    // Pixel offset of top-of-screen.
 ) {
-	Game_window* gwin  = Game_window::get_instance();
-	Map_chunk*   olist = gwin->map->get_chunk(cx, cy);
+	Game_window* gwin = Game_window::get_instance();
+	if (gwin->win->get_ib8()->get_gbuffer()) {    // Relit mode: recorded in its G-buffer (relit_stamp.cc).
+		relit_paint_chunk_flats(cx, cy, xoff, yoff);
+		return;
+	}
+	Map_chunk* olist = gwin->map->get_chunk(cx, cy);
 	// Paint flat tiles.
 	Image_buffer8* cflats = olist->get_rendered_flats();
 	if (cflats) {
@@ -572,7 +623,11 @@ void Game_render::paint_chunk_flat_rles(
 		int xoff, int yoff    // Pixel offset of top-of-screen.
 ) {
 	ignore_unused_variable_warning(xoff, yoff);
-	Game_window*         gwin  = Game_window::get_instance();
+	Game_window* gwin = Game_window::get_instance();
+	if (gwin->win->get_ib8()->get_gbuffer()) {    // Relit mode (relit_stamp.cc).
+		relit_paint_chunk_flat_rles(cx, cy, xoff, yoff);
+		return;
+	}
 	Map_chunk*           olist = gwin->map->get_chunk(cx, cy);
 	Flat_object_iterator next(olist);    // Do flat RLE objects.
 	Game_object*         obj;
@@ -632,6 +687,11 @@ int Game_render::paint_chunk_objects(
  */
 
 void Game_render::paint_object(Game_object* obj) {
+	if (Game_window::get_instance()->get_win()->get_ib8()->get_gbuffer()) {
+		// Relit mode: its own painter order, recording each object in the G-buffer (relit_stamp.cc).
+		relit_paint_object(obj);
+		return;
+	}
 	const int lift = obj->get_lift();
 	if (lift >= skip) {
 		return;

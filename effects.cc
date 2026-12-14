@@ -444,9 +444,15 @@ Special_effect::~Special_effect() {
  *  Paint them all.
  */
 
-void Effects_manager::paint() {
+void Effects_manager::paint(Image_buffer8* layer) {
 	for (auto& effect : effects) {
-		effect->paint();
+		if (layer && effect->on_effects_layer()) {
+			Image_buffer8* prev = gwin->push_render_target(layer);
+			effect->paint();
+			gwin->pop_render_target(prev);
+		} else {
+			effect->paint();
+		}
 	}
 }
 
@@ -634,6 +640,19 @@ void Sprites_effect::paint() {
 	sprite.paint_shape(
 			xoff + (pos.tx - lp - gwin->get_scrolltx()) * c_tilesize - gwin->get_scrolltx_lo(),
 			yoff + (pos.ty - lp - gwin->get_scrollty()) * c_tilesize - gwin->get_scrolltx_lo());
+}
+
+bool Sprites_effect::get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const {
+	if (sprite.get_framenum() >= frames) {
+		return false;
+	}
+	// As in paint().
+	const int lp = pos.tz / 2;
+	spr          = sprite;
+	x            = xoff + (pos.tx - lp - gwin->get_scrolltx()) * c_tilesize - gwin->get_scrolltx_lo();
+	y            = yoff + (pos.ty - lp - gwin->get_scrollty()) * c_tilesize - gwin->get_scrolltx_lo();
+	lift         = pos.tz;
+	return true;
 }
 
 static inline int get_explosion_shape(int weap, int proj) {
@@ -1040,6 +1059,19 @@ void Projectile_effect::paint() {
 			(pos.ty - gwin->get_scrollty()) * c_tilesize - liftpix - gwin->get_scrollty_lo());
 }
 
+bool Projectile_effect::get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const {
+	if (skip_render) {
+		return false;
+	}
+	// As in paint().
+	const int liftpix = pos.tz * c_tilesize / 2;
+	spr               = sprite;
+	x                 = (pos.tx - gwin->get_scrolltx()) * c_tilesize - liftpix - gwin->get_scrolltx_lo();
+	y                 = (pos.ty - gwin->get_scrollty()) * c_tilesize - liftpix - gwin->get_scrollty_lo();
+	lift              = pos.tz;
+	return true;
+}
+
 /**
  *  Create a 'death vortex' or an 'energy mist'.
  */
@@ -1178,6 +1210,16 @@ void Homing_projectile::paint() {
 	sprite.paint_shape(
 			(pos.tx - gwin->get_scrolltx()) * c_tilesize - liftpix - gwin->get_scrolltx_lo(),
 			(pos.ty - gwin->get_scrollty()) * c_tilesize - liftpix - gwin->get_scrollty_lo());
+}
+
+bool Homing_projectile::get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const {
+	// As in paint().
+	const int liftpix = pos.tz * c_tilesize / 2;
+	spr               = sprite;
+	x                 = (pos.tx - gwin->get_scrolltx()) * c_tilesize - liftpix - gwin->get_scrolltx_lo();
+	y                 = (pos.ty - gwin->get_scrollty()) * c_tilesize - liftpix - gwin->get_scrollty_lo();
+	lift              = pos.tz;
+	return true;
 }
 
 /**

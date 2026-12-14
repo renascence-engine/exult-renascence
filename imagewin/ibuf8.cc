@@ -3,6 +3,7 @@
  *
  *  Copyright (C) 1998-1999  Jeffrey S. Freedman
  *  Copyright (C) 2000-2022  The Exult Team
+ *  Modified 2026 for the Britannia Relit fork (HD lighting, smooth walking).
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -59,11 +60,18 @@ void Image_buffer8::copy(
 	}
 	unsigned char* to   = bits + yto * line_width + destx;
 	unsigned char* from = bits + yfrom * line_width + srcx;
+	// The G-buffer moves with the pixels.  Its Z values don't depend on the
+	// screen position, so they stay valid.
+	const int to_offset   = yto * line_width + destx;
+	const int from_offset = yfrom * line_width + srcx;
 	// Go through lines.
-	while (srch--) {
-		std::memmove(to, from, srcw);
-		to += ynext;
-		from += ynext;
+	for (int line = 0; line < srch; line++) {
+		const int delta = line * ynext;
+		std::memmove(to + delta, from + delta, srcw);
+		if (gbits) {
+			std::memmove(gbits + to_offset + delta, gbits + from_offset + delta, srcw * sizeof(uint32));
+			std::memmove(nbits + to_offset + delta, nbits + from_offset + delta, srcw * sizeof(uint32));
+		}
 	}
 }
 
@@ -143,6 +151,11 @@ void Image_buffer8::fill8(unsigned char pix) {
 	for (int i = 0; i < cnt; i++) {
 		Write1(pixels, pix);
 	}
+	if (gbits) {
+		for (int y = 0; y < height; y++) {
+			gspan(-offset_x, y - offset_y, line_width);
+		}
+	}
 }
 
 /*
@@ -163,6 +176,7 @@ void Image_buffer8::fill8(unsigned char pix, int srcw, int srch, int destx, int 
 			Write1(pixels, pix);
 		}
 		pixels += to_next;    // Get to start of next line.
+		gspan(destx, desty++, srcw);
 	}
 }
 
@@ -178,6 +192,7 @@ void Image_buffer8::fill_hline8(unsigned char pix, int srcw, int destx, int dest
 	}
 	unsigned char* pixels = bits + desty * line_width + destx;
 	std::memset(pixels, pix, srcw);
+	gspan(destx, desty, srcw);
 }
 
 // this function is used to clip a line so dimension 0 is clipped to range
@@ -380,6 +395,7 @@ void Image_buffer8::copy8(
 		std::memcpy(to, from, srcw);
 		from += src_width;
 		to += line_width;
+		gspan(destx, desty++, srcw);
 	}
 }
 
@@ -399,6 +415,7 @@ void Image_buffer8::copy_hline8(
 	unsigned char*       to   = bits + desty * line_width + destx;
 	const unsigned char* from = src_pixels + srcx;
 	std::memcpy(to, from, srcw);
+	gspan(destx, desty, srcw);
 }
 
 /*
@@ -422,12 +439,16 @@ void Image_buffer8::copy_hline_translucent8(
 	}
 	unsigned char*       to   = bits + desty * line_width + destx;
 	const unsigned char* from = src_pixels + srcx;
-	for (int i = srcw; i; i--) {
+	for (int i = 0; i < srcw; i++) {
 		// Get char., and transform.
 		unsigned char c = Read1(from);
 		if (c >= first_translucent && c <= last_translucent) {
-			// Use table to shift existing pixel.
+			// Use table to shift existing pixel.  (It keeps the surface
+			// data of whatever is behind it.)
 			c = xforms[c - first_translucent][*to];
+			gpane(destx + i, desty, 1);
+		} else {
+			gspan(destx + i, desty, 1);
 		}
 		Write1(to, c);
 	}
@@ -449,6 +470,7 @@ void Image_buffer8::fill_hline_translucent8(
 		return;
 	}
 	unsigned char* pixels = bits + desty * line_width + destx;
+	gpane(destx, desty, srcw);
 	while (srcw--) {
 		*pixels = xform[*pixels];
 		pixels++;
@@ -501,14 +523,16 @@ void Image_buffer8::copy_transparent8(
 	const int            to_next   = line_width - srcw;    // # pixels to next line.
 	const int            from_next = src_width - srcw;
 	while (srch--) {    // Do each line.
-		for (int cnt = srcw; cnt; cnt--, to++) {
+		for (int cnt = 0; cnt < srcw; cnt++, to++) {
 			const int chr = Read1(from);
 			if (chr) {
 				*to = chr;
+				gspan(destx + cnt, desty, 1);
 			}
 		}
 		to += to_next;
 		from += from_next;
+		desty++;
 	}
 }
 
@@ -551,6 +575,7 @@ void Image_buffer8::paint_rle(int xoff, int yoff, const unsigned char* inptr) {
 
 				// Is there anything to put on the screen?
 				if (skip < scanlen) {
+					gspan(scanx, scany, scanlen - skip);
 					unsigned char*       dest = bits + scany * line_width + scanx;
 					const unsigned char* end  = in + scanlen - skip;
 					while (in < end) {
@@ -591,6 +616,7 @@ void Image_buffer8::paint_rle(int xoff, int yoff, const unsigned char* inptr) {
 
 						// Is there anything to put on the screen?
 						if (skip < bcnt) {
+							gspan(scanx, scany, bcnt - skip);
 							const unsigned char col = Read1(in);
 							unsigned char*      end = dest + bcnt - skip;
 							while (dest < end) {
@@ -630,6 +656,7 @@ void Image_buffer8::paint_rle(int xoff, int yoff, const unsigned char* inptr) {
 
 						// Is there anything to put on the screen?
 						if (skip < bcnt) {
+							gspan(scanx, scany, bcnt - skip);
 							unsigned char* end = dest + bcnt - skip;
 							while (dest < end) {
 								Write1(dest, Read1(in));
@@ -707,6 +734,7 @@ void Image_buffer8::paint_rle_remapped(int xoff, int yoff, const unsigned char* 
 
 				// Is there anything to put on the screen?
 				if (skip < scanlen) {
+					gspan(scanx, scany, scanlen - skip);
 					unsigned char*       dest = bits + scany * line_width + scanx;
 					const unsigned char* end  = in + scanlen - skip;
 					while (in < end) {
@@ -747,6 +775,7 @@ void Image_buffer8::paint_rle_remapped(int xoff, int yoff, const unsigned char* 
 
 						// Is there anything to put on the screen?
 						if (skip < bcnt) {
+							gspan(scanx, scany, bcnt - skip);
 							const unsigned char col = Read1(in);
 							unsigned char*      end = dest + bcnt - skip;
 							while (dest < end) {
@@ -786,6 +815,7 @@ void Image_buffer8::paint_rle_remapped(int xoff, int yoff, const unsigned char* 
 
 						// Is there anything to put on the screen?
 						if (skip < bcnt) {
+							gspan(scanx, scany, bcnt - skip);
 							unsigned char* end = dest + bcnt - skip;
 							while (dest < end) {
 								Write1(dest, trans[Read1(in)]);
