@@ -309,6 +309,7 @@ namespace {
 		return k + 2 < t.size() && t[k] == '\xE2' && t[k + 1] == '\x80'
 			   && (t[k + 2] == '\xA6' || t[k + 2] == '\x93' || t[k + 2] == '\x94');
 	}
+
 	// The end of the word that starts at i: letters and digits, an apostrophe
 	// inside the word ("o'er") and one in front of it ("'tis").
 	size_t word_end(const std::string& t, size_t i) {
@@ -331,11 +332,13 @@ namespace {
 		}
 		return j;
 	}
+
 	// "'Twas" said as "It was": the capital of the written word goes on the spoken form.
 	std::string with_case(const std::string& written, std::string spoken) {
 		for (const char c : written) {
 			if (std::isalpha(static_cast<unsigned char>(c))) {
-				if (std::isupper(static_cast<unsigned char>(c)) && !spoken.empty() && std::islower(static_cast<unsigned char>(spoken[0]))) {
+				if (std::isupper(static_cast<unsigned char>(c)) && !spoken.empty()
+					&& std::islower(static_cast<unsigned char>(spoken[0]))) {
 					spoken[0] = char(std::toupper(static_cast<unsigned char>(spoken[0])));
 				}
 				break;
@@ -343,6 +346,7 @@ namespace {
 		}
 		return spoken;
 	}
+
 	bool entry_word(const std::string& w) {
 		if (w.empty()) {
 			return false;
@@ -359,6 +363,7 @@ namespace {
 		return letters;
 	}
 }    // namespace
+
 size_t Speech_text::Pronounce::parse(const std::string& file_text) {
 	size_t start = 0;
 	while (start < file_text.size()) {
@@ -383,8 +388,8 @@ size_t Speech_text::Pronounce::parse(const std::string& file_text) {
 		}
 		Entry e;
 		if (lower_ascii(spoken.substr(0, 4)) == "ipa:") {
-			std::string ph  = spoken.substr(4);
-			std::string alt;
+			std::string  ph = spoken.substr(4);
+			std::string  alt;
 			const size_t bar = ph.find('|');
 			if (bar != std::string::npos) {
 				alt = trim(ph.substr(bar + 1));
@@ -406,14 +411,16 @@ size_t Speech_text::Pronounce::parse(const std::string& file_text) {
 	}
 	return words.size();
 }
+
 const Speech_text::Pronounce::Entry* Speech_text::Pronounce::find(const std::string& lower_word) const {
 	const auto it = std::find_if(words.cbegin(), words.cend(), [&](const auto& w) {
 		return w.first == lower_word;
 	});
 	return it != words.cend() ? &it->second : nullptr;
 }
+
 const Speech_text::Pronounce::Entry* Speech_text::Pronounce::find_word(const std::string& word, size_t& lead, size_t& tail) const {
-	lead = tail = 0;
+	lead = tail   = 0;
 	std::string w = lower_ascii(word);
 	if (const Entry* e = find(w)) {
 		return e;
@@ -432,6 +439,7 @@ const Speech_text::Pronounce::Entry* Speech_text::Pronounce::find_word(const std
 	}
 	return e;
 }
+
 std::string Speech_text::Pronounce::apply(const std::string& text) const {
 	if (words.empty()) {
 		return text;
@@ -460,6 +468,7 @@ std::string Speech_text::Pronounce::apply(const std::string& text) const {
 	}
 	return out;
 }
+
 /*
  *  Voice choice.
  */
@@ -646,6 +655,7 @@ std::vector<uint8_t> Speech_to_wav(const Speech_pcm& pcm) {
 	}
 	return wav;
 }
+
 /*
  *  Voice per character.
  */
@@ -654,6 +664,7 @@ namespace {
 		const size_t e = name.find_first_of(" (-");
 		return lower_ascii(e == std::string::npos ? name : name.substr(0, e));
 	}
+
 	bool name_in(const std::string& n, const char* const* list, size_t count) {
 		for (size_t i = 0; i < count; i++) {
 			if (n == list[i]) {
@@ -662,6 +673,7 @@ namespace {
 		}
 		return false;
 	}
+
 	// Language tag as lower case: "en-GB" -> language "en", region "gb".
 	void split_language(const std::string& tag, std::string& lang, std::string& region) {
 		std::string t = lower_ascii(tag);
@@ -674,12 +686,14 @@ namespace {
 		lang              = dash == std::string::npos ? t : t.substr(0, dash);
 		region            = dash == std::string::npos ? std::string() : t.substr(dash + 1);
 	}
+
 	bool language_matches(const Speech_voice& v, const std::string& lang) {
 		std::string vl;
 		std::string region;
 		split_language(v.language, vl, region);
 		return vl == lang;
 	}
+
 	// Accent order: en-GB, en-AU, en-US, the rest; other languages: the language's own country first.
 	int accent_rank(const Speech_voice& v, const std::string& lang) {
 		std::string vl;
@@ -690,6 +704,7 @@ namespace {
 		}
 		return region == lang ? 0 : 1;
 	}
+
 	uint32_t finalize_hash(uint32_t x) {
 		x ^= x >> 16;
 		x *= 0x85EBCA6BU;
@@ -698,6 +713,7 @@ namespace {
 		x ^= x >> 16;
 		return x;
 	}
+
 	// A voice by identifier or by name (any case), the best quality of that name.
 	const Speech_voice* find_voice(const std::vector<Speech_voice>& voices, const std::string& wanted, const std::string& lang) {
 		const Speech_voice* best = nullptr;
@@ -719,17 +735,19 @@ namespace {
 		return best;
 	}
 }    // namespace
+
 int Speech_voice_gender(const Speech_voice& voice) {
 	if (voice.gender == 0 || voice.gender == 1) {
 		return voice.gender;
 	}
-	static const char* const male[] = {"alex", "aaron", "albert", "arthur", "daniel", "david", "eddy", "evan", "fred", "george",
-									   "gordon", "grandpa", "guy", "james", "jamie", "lee", "mark", "nathan", "oliver", "ralph",
-									   "ravi", "reed", "richard", "rishi", "rocko", "ryan", "sean", "thomas", "tom", "gerard"};
-	static const char* const female[] = {"allison", "amelie", "ava", "catherine", "eva", "fiona", "flo", "grandma", "hazel",
-										 "heera", "isha", "joelle", "karen", "kate", "kathy", "linda", "martha", "matilda",
-										 "moira", "nicky", "samantha", "sandy", "serena", "shelley", "stephanie", "susan",
-										 "tessa", "tracy", "veena", "victoria", "zira", "zoe"};
+	static const char* const male[]
+			= {"alex",   "aaron",   "albert",  "arthur", "daniel", "david", "eddy", "evan",   "fred",   "george",
+			   "gordon", "grandpa", "guy",     "james",  "jamie",  "lee",   "mark", "nathan", "oliver", "ralph",
+			   "ravi",   "reed",    "richard", "rishi",  "rocko",  "ryan",  "sean", "thomas", "tom",    "gerard"};
+	static const char* const female[] = {"allison",   "amelie",  "ava",   "catherine", "eva",      "fiona",    "flo",    "grandma",
+										 "hazel",     "heera",   "isha",  "joelle",    "karen",    "kate",     "kathy",  "linda",
+										 "martha",    "matilda", "moira", "nicky",     "samantha", "sandy",    "serena", "shelley",
+										 "stephanie", "susan",   "tessa", "tracy",     "veena",    "victoria", "zira",   "zoe"};
 	const std::string        n        = first_word_lower(voice.name);
 	if (name_in(n, male, sizeof male / sizeof *male)) {
 		return 0;
@@ -739,6 +757,7 @@ int Speech_voice_gender(const Speech_voice& voice) {
 	}
 	return -1;
 }
+
 size_t Speech_cast::parse(const std::string& file_text) {
 	size_t start = 0;
 	size_t count = 0;
@@ -808,8 +827,19 @@ size_t Speech_cast::parse(const std::string& file_text) {
 				break;
 			}
 			const std::string key = opt.substr(0, e2);
-			char*             tail = nullptr;
-			const float       val  = std::strtof(opt.c_str() + e2 + 1, &tail);
+			if (key == "sex") {
+				const std::string v = opt.substr(e2 + 1);
+				if (v == "f" || v == "female" || v == "w") {
+					e.sex = 1;
+				} else if (v == "m" || v == "male") {
+					e.sex = 0;
+				} else {
+					ok = false;
+				}
+				continue;
+			}
+			char*       tail = nullptr;
+			const float val  = std::strtof(opt.c_str() + e2 + 1, &tail);
 			if (!tail || *tail != '\0' || tail == opt.c_str() + e2 + 1 || !(val >= 0.5f && val <= 2.0f)) {
 				ok = false;
 			} else if (key == "pitch") {
@@ -841,10 +871,140 @@ size_t Speech_cast::parse(const std::string& file_text) {
 	}
 	return count;
 }
+
 const Speech_cast_entry* Speech_cast::find(int npc, const std::string& name) const {
+	return find(npc, 0, name);
+}
+
+const Speech_cast_entry* Speech_cast::generic(int sex) const {
+	return (sex == 0 || sex == 1) && generic_row[sex].first ? &generic_row[sex].second : nullptr;
+}
+
+size_t Speech_cast::parse_tsv(const std::string& file_text) {
+	auto split = [](const std::string& line) {
+		std::vector<std::string> out;
+		size_t                   at = 0;
+		for (;;) {
+			const size_t tab = line.find('\t', at);
+			out.push_back(trim(line.substr(at, tab == std::string::npos ? std::string::npos : tab - at)));
+			if (tab == std::string::npos) {
+				break;
+			}
+			at = tab + 1;
+		}
+		return out;
+	};
+	// A number from 1 to 99999, or -1 for an empty or bad field (-2 is "not a number": empty is fine, junk is not).
+	auto number = [](const std::string& f) {
+		if (f.empty()) {
+			return -1;
+		}
+		if (f.size() > 5 || f.find_first_not_of("0123456789") != std::string::npos || std::atoi(f.c_str()) <= 0) {
+			return -2;
+		}
+		return std::atoi(f.c_str());
+	};
+	// A factor 0.5 to 2: 0 for empty, -1 for a bad field.
+	auto factor = [](const std::string& f) {
+		if (f.empty()) {
+			return 0.0f;
+		}
+		char*       tail = nullptr;
+		const float v    = std::strtof(f.c_str(), &tail);
+		return (tail && *tail == '\0' && v >= 0.5f && v <= 2.0f) ? v : -1.0f;
+	};
+	std::vector<std::string> head;
+	size_t                   start = 0;
+	size_t                   count = 0;
+	while (start < file_text.size()) {
+		size_t end = file_text.find('\n', start);
+		if (end == std::string::npos) {
+			end = file_text.size();
+		}
+		const std::string line = trim(file_text.substr(start, end - start));
+		start                  = end + 1;
+		if (line.empty() || line[0] == '#') {
+			continue;
+		}
+		const std::vector<std::string> f = split(line);
+		if (head.empty()) {    // The first line that is not a comment is the header.
+			for (const auto& h : f) {
+				head.push_back(lower_ascii(h));
+			}
+			auto has = [&](const char* n) {
+				return std::find(head.begin(), head.end(), n) != head.end();
+			};
+			if (!has("id") || !(has("npc") || has("face"))) {
+				bad++;
+				return 0;
+			}
+			continue;
+		}
+		auto col = [&](const char* n) -> std::string {
+			const auto   it = std::find(head.begin(), head.end(), n);
+			const size_t i  = size_t(it - head.begin());
+			return it != head.end() && i < f.size() ? f[i] : std::string();
+		};
+		const std::string id         = lower_ascii(col("id"));
+		const int         npc        = number(col("npc"));
+		const int         face       = number(col("face"));
+		const float       pitch      = factor(col("tts_pitch"));
+		const float       rate       = factor(col("tts_rate"));
+		const bool        generic_id = id.compare(0, 8, "generic-") == 0;
+		if (id.empty() || npc == -2 || face == -2 || pitch < 0 || rate < 0 || (!generic_id && npc < 0 && face < 0)) {
+			bad++;
+			continue;
+		}
+		Speech_cast_entry e;
+		e.pitch              = pitch;
+		e.rate               = rate;
+		const std::string sx = lower_ascii(col("sex"));
+		e.sex                = sx == "m" ? 0 : (sx == "f" ? 1 : -1);
+		const std::string v  = lower_ascii(col("tts_voice"));
+		if (v == "none") {
+			e.silent = true;
+		} else if (v == "auto-male") {
+			e.sex = 0;
+		} else if (v == "auto-female") {
+			e.sex = 1;
+		} else if (!v.empty() && v != "auto") {
+			e.voice = col("tts_voice");    // A system voice id, as written.
+		}
+		if (generic_id) {    // generic-m0, generic-f0: the fallback of a sex; the first of each is used.
+			const int gs = id.size() > 8 && id[8] == 'm' ? 0 : (id.size() > 8 && id[8] == 'f' ? 1 : -1);
+			if (gs < 0) {
+				bad++;
+				continue;
+			}
+			e.sex = gs;
+			if (!generic_row[gs].first) {
+				generic_row[gs] = {true, e};
+				count++;
+			}
+			continue;
+		}
+		if (npc > 0) {
+			by_num.emplace_back(npc, e);
+		}
+		if (face > 0) {
+			by_face.emplace_back(face, e);
+		}
+		count++;
+	}
+	return count;
+}
+
+const Speech_cast_entry* Speech_cast::find(int npc, int face, const std::string& name) const {
 	if (npc > 0) {
 		for (const auto& n : by_num) {
 			if (n.first == npc) {
+				return &n.second;
+			}
+		}
+	}
+	if (face > 0) {
+		for (const auto& n : by_face) {
+			if (n.first == face) {
 				return &n.second;
 			}
 		}
@@ -891,6 +1051,39 @@ const Speech_cast_entry* Speech_cast::find(int npc, const std::string& name) con
 	}
 	return nullptr;
 }
+
+int Speech_guess_sex(const std::string& description) {
+	static const char* const female[]
+			= {"woman",    "women",   "wench",   "lady",   "girl",      "queen",       "priestess", "mistress", "maid",
+			   "matron",   "wife",    "widow",   "mother", "sorceress", "enchantress", "witch",     "princess", "duchess",
+			   "waitress", "barmaid", "hostess", "nun",    "goddess",   "grandmother", "daughter",  "sister",   "female"};
+	static const char* const male[] = {"man",    "men",    "townsman",    "gentleman", "king",    "lord",      "boy",
+									   "prince", "priest", "father",      "husband",   "brother", "son",       "duke",
+									   "squire", "sir",    "grandfather", "waiter",    "barkeep", "gentlemen", "male"};
+	std::string              word;
+	int                      found = -1;
+	auto                     flush = [&] {
+        if (word.empty()) {
+            return;
+        }
+        if (name_in(word, female, sizeof female / sizeof *female)) {
+            found = 1;
+        } else if (found < 0 && name_in(word, male, sizeof male / sizeof *male)) {
+            found = 0;
+        }
+        word.clear();
+	};
+	for (const char c : description) {
+		if (std::isalpha(static_cast<unsigned char>(c))) {
+			word += char(std::tolower(static_cast<unsigned char>(c)));
+		} else {
+			flush();
+		}
+	}
+	flush();
+	return found;
+}
+
 uint32_t Speech_speaker_hash(const Speech_speaker& who) {
 	if (who.npc > 0) {
 		return finalize_hash(uint32_t(who.npc) * 0x9E3779B9U);
@@ -901,6 +1094,7 @@ uint32_t Speech_speaker_hash(const Speech_speaker& who) {
 	}
 	return finalize_hash(h);
 }
+
 std::vector<Speech_voice> Speech_voice_pool(
 		const std::vector<Speech_voice>& voices, const std::string& language, int sex, size_t min_size) {
 	std::string lang;
@@ -954,6 +1148,7 @@ std::vector<Speech_voice> Speech_voice_pool(
 	}
 	return pool;
 }
+
 Speech_voice_choice Speech_choose_voice(
 		const std::vector<Speech_voice>& voices, const std::string& language, const Speech_speaker& who, const Speech_cast* cast,
 		const Speech_cast_settings& settings) {
@@ -972,7 +1167,7 @@ Speech_voice_choice Speech_choose_voice(
 		c.how    = "avatar";
 		return c;
 	}
-	const Speech_cast_entry* e = cast ? cast->find(who.npc, who.name) : nullptr;
+	const Speech_cast_entry* e = cast ? cast->find(who.npc, who.face, who.name) : nullptr;
 	if (e && e->silent) {
 		c.silent = true;
 		c.how    = "cast";
@@ -1012,14 +1207,43 @@ Speech_voice_choice Speech_choose_voice(
 		}
 		// Missing on this machine: the pool, keeping its pitch and rate.
 	}
-	const bool anonymous = who.npc <= 0 && who.name.empty();
-	if (!e && (anonymous || !settings.per_character || named_fixed)) {
+	const bool anonymous = who.npc <= 0 && who.face <= 0 && who.name.empty();
+	// A row that names no voice does not override the narrator setting (everyone has a row in voice_cast.tsv).
+	if ((!e || e->voice.empty()) && (anonymous || !settings.per_character || named_fixed)) {
 		narrator(anonymous ? "narrator" : "fixed");
 		return c;
 	}
-	const uint32_t h   = Speech_speaker_hash(who);
-	const int      sex = who.sex == 0 || who.sex == 1 ? who.sex : int((h >> 20) & 1);
-	const auto     pool = Speech_voice_pool(voices, lang, sex);
+	const uint32_t h = Speech_speaker_hash(who);
+	// The sex: the cast file, the game's data (female), a word in the shape's name, else half and half by the hash.
+	int sex = e ? e->sex : -1;
+	if (sex < 0 && (who.sex == 0 || who.sex == 1)) {
+		sex = who.sex;
+	}
+	if (sex < 0) {
+		sex = Speech_guess_sex(who.desc);
+	}
+	if (sex < 0) {
+		// The game's data marks women only, and some women are unmarked: a numbered NPC with no sign of a woman is
+		// read as a man (the cast file's sex=f fixes the rest). A speaker known by name only is split by the hash.
+		sex = who.npc > 0 ? 0 : int((h >> 20) & 1);
+	}
+	// No row for this speaker: the generic row of its sex (voice_cast.tsv), if the file has one.
+	const Speech_cast_entry* g = e ? nullptr : (cast ? cast->generic(sex) : nullptr);
+	if (g && g->silent) {
+		c.silent = true;
+		c.how    = "cast";
+		return c;
+	}
+	if (g && !g->voice.empty()) {
+		if (const Speech_voice* v = find_voice(voices, g->voice, lang)) {
+			use(*v, "cast");
+			c.pitch = g->pitch > 0 ? g->pitch : 1.0f;
+			c.rate  = g->rate > 0 ? g->rate : 1.0f;
+			return c;
+		}
+	}
+	const Speech_cast_entry* row  = e ? e : g;
+	const auto               pool = Speech_voice_pool(voices, lang, sex);
 	if (pool.empty()) {
 		narrator("narrator");
 		return c;
@@ -1030,17 +1254,18 @@ Speech_voice_choice Speech_choose_voice(
 	}
 	c.pitch = 1.0f + float(int((h >> 8) % 9) - 4) * 0.02f;
 	c.rate  = 1.0f + float(int((h >> 16) % 7) - 3) * 0.02f;
-	if (e && e->pitch > 0) {
-		c.pitch = e->pitch;
+	if (row && row->pitch > 0) {
+		c.pitch = row->pitch;
 	}
-	if (e && e->rate > 0) {
-		c.rate = e->rate;
+	if (row && row->rate > 0) {
+		c.rate = row->rate;
 	}
 	if (e && e->voice.empty()) {
 		c.how = "pool";
 	}
 	return c;
 }
+
 /*
  *  SSML.
  */
@@ -1066,6 +1291,7 @@ namespace {
 			out += c;
 		}
 	}
+
 	std::string xml_escape(const std::string& s) {
 		std::string out;
 		for (const char c : s) {
@@ -1073,10 +1299,12 @@ namespace {
 		}
 		return out;
 	}
+
 	bool is_closer(char c) {
 		return c == '"' || c == '\'' || c == ')';
 	}
 }    // namespace
+
 std::string Speech_ssml_build(
 		const std::string& text, const Speech_text::Pronounce* pron, const Speech_pacing& pacing, const std::string& language) {
 	std::string out = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\"";
@@ -1090,7 +1318,8 @@ std::string Speech_ssml_build(
 	if (prosody) {
 		const int pitch_pct = std::clamp(int(std::lround((pacing.pitch - 1.0f) * 150.0f)), -50, 100);
 		const int rate_pct  = std::clamp(int(std::lround(100.0f + (pacing.rate - 1.0f) * 200.0f)), 40, 250);
-		out += "<prosody pitch=\"" + std::string(pitch_pct >= 0 ? "+" : "") + std::to_string(pitch_pct) + "%\" rate=\"" + std::to_string(rate_pct) + "%\">";
+		out += "<prosody pitch=\"" + std::string(pitch_pct >= 0 ? "+" : "") + std::to_string(pitch_pct) + "%\" rate=\""
+			   + std::to_string(rate_pct) + "%\">";
 	}
 	size_t last_break_end = std::string::npos;    // out.size() right after the last <break/>.
 	size_t last_break_len = 0;
@@ -1149,11 +1378,14 @@ std::string Speech_ssml_build(
 			continue;
 		}
 		const bool uni_dash = text.compare(i, 3, "\xE2\x80\x94") == 0 || text.compare(i, 3, "\xE2\x80\x93") == 0;
-		const bool ascii_dash =
-				c == '-' && ((i + 1 < n && text[i + 1] == '-') || (i > 0 && text[i - 1] == ' ' && i + 1 < n && text[i + 1] == ' '));
+		const bool ascii_dash
+				= c == '-'
+				  && ((i + 1 < n && text[i + 1] == '-') || (i > 0 && text[i - 1] == ' ' && i + 1 < n && text[i + 1] == ' '));
 		if (uni_dash || ascii_dash) {
 			trim_out_space();
-			while (i < n && (text[i] == '-' || text[i] == ' ' || text.compare(i, 3, "\xE2\x80\x94") == 0 || text.compare(i, 3, "\xE2\x80\x93") == 0)) {
+			while (i < n
+				   && (text[i] == '-' || text[i] == ' ' || text.compare(i, 3, "\xE2\x80\x94") == 0
+					   || text.compare(i, 3, "\xE2\x80\x93") == 0)) {
 				i += text[i] == '-' || text[i] == ' ' ? 1 : 3;
 			}
 			pause(pacing.dash_ms);
@@ -1189,16 +1421,16 @@ std::string Speech_ssml_build(
 							|| (c == '\'' && (i == 0 || !word_byte(static_cast<unsigned char>(text[i - 1]))) && i + 1 < n
 								&& word_byte(static_cast<unsigned char>(text[i + 1])));
 		if (starts) {
-			const size_t                        j    = word_end(text, i);
-			const std::string                   word = text.substr(i, j - i);
-			size_t                              lead = 0;
-			size_t                              tail = 0;
-			const Speech_text::Pronounce::Entry* e    = pron ? pron->find_word(word, lead, tail) : nullptr;
-			const std::string                   shown = word.substr(lead, word.size() - lead - tail);
+			const size_t                         j     = word_end(text, i);
+			const std::string                    word  = text.substr(i, j - i);
+			size_t                               lead  = 0;
+			size_t                               tail  = 0;
+			const Speech_text::Pronounce::Entry* e     = pron ? pron->find_word(word, lead, tail) : nullptr;
+			const std::string                    shown = word.substr(lead, word.size() - lead - tail);
 			out += xml_escape(word.substr(0, lead));
 			if (e && !e->ipa.empty()) {
-				out += "<phoneme alphabet=\"ipa\" ph=\"" + xml_escape(e->ipa) + "\">" + xml_escape(e->respelling.empty() ? shown : with_case(shown, e->respelling))
-					   + "</phoneme>";
+				out += "<phoneme alphabet=\"ipa\" ph=\"" + xml_escape(e->ipa) + "\">"
+					   + xml_escape(e->respelling.empty() ? shown : with_case(shown, e->respelling)) + "</phoneme>";
 			} else if (e && !e->respelling.empty()) {
 				out += xml_escape(with_case(shown, e->respelling));
 			} else {

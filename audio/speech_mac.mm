@@ -78,6 +78,7 @@ namespace {
 			}
 			return false;
 		}
+
 		std::vector<Speech_voice> voices() const override {
 			std::vector<Speech_voice> out;
 			@autoreleasepool {
@@ -95,7 +96,9 @@ namespace {
 					}
 					// Male or female, where the system says (macOS 14); else Speech_voice_gender guesses from the name.
 					if (@available(macOS 14.0, iOS 17.0, *)) {
-						sv.gender = v.gender == AVSpeechSynthesisVoiceGenderMale ? 0 : v.gender == AVSpeechSynthesisVoiceGenderFemale ? 1 : -1;
+						sv.gender = v.gender == AVSpeechSynthesisVoiceGenderMale     ? 0
+									: v.gender == AVSpeechSynthesisVoiceGenderFemale ? 1
+																					 : -1;
 					}
 					out.push_back(std::move(sv));
 				}
@@ -117,7 +120,10 @@ namespace {
 			const float       pitch      = req.pitch;
 			const float       volume     = req.volume;
 			const bool        direct     = req.play_direct;
-			NSString*         ssml = req.ssml.empty() ? nil : [[NSString alloc] initWithBytes:req.ssml.data() length:req.ssml.size() encoding:NSUTF8StringEncoding];
+			NSString*         ssml       = req.ssml.empty() ? nil
+															: [[NSString alloc] initWithBytes:req.ssml.data()
+                                                                         length:req.ssml.size()
+                                                                       encoding:NSUTF8StringEncoding];
 			dispatch_async(queue, ^{
 			  if (active.load() != generation) {    // Stopped before it started.
 				  return;
@@ -137,7 +143,7 @@ namespace {
 			  if (!utt) {
 				  utt = [AVSpeechUtterance speechUtteranceWithString:text];
 			  }
-			  NSString*          voice_id = voice.empty() ? nil : [NSString stringWithUTF8String:voice.c_str()];
+			  NSString* voice_id = voice.empty() ? nil : [NSString stringWithUTF8String:voice.c_str()];
 			  if (voice_id) {
 				  AVSpeechSynthesisVoice* v = [AVSpeechSynthesisVoice voiceWithIdentifier:voice_id];
 				  if (v) {
