@@ -1254,7 +1254,8 @@ void Game_window::add_dirty_apart(const TileRect& r0) {
 	}
 #if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
 	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
-	if (trace && (r0.w > 100 || r0.h > 100)) {
+	static const bool all = trace && SDL_strcmp(SDL_getenv("EXULT_TRACE_DIRTY"), "all") == 0;
+	if (trace && (all || r0.w > 100 || r0.h > 100)) {
 		const auto at = reinterpret_cast<uintptr_t>(__builtin_return_address(0)) - reinterpret_cast<uintptr_t>(&__ImageBase)
 						+ uintptr_t(0x140000000);
 		std::cout << "[dirtyadd] " << SDL_GetTicks() << " " << r0.x << "," << r0.y << " " << r0.w << "x" << r0.h << " from 0x"
