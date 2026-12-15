@@ -165,11 +165,12 @@ protected:
 	// (Test build: the reference's smooth-walking step timing, so the walking scene's people step when they do there.
 	// Changed from f2fdb21 actors.h: only the step timing and the sideways flag, not the glide.)
 	// Its last step was straight left (-1) or right (1) on screen (the party only), and how many steps it has made.
-	int           relit_walk_side = 0;
-	unsigned      relit_steps     = 0;
+	int      relit_walk_side = 0;
+	unsigned relit_steps     = 0;
 	// When its next step was due (the time queue's events come up to a frame
 	// late; timed from when they were due, its pace keeps steady).
 	unsigned long step_due = 0;
+
 	// Queue its next step 'delay' ms after this one was due (or after now,
 	// if it's fallen well behind or wasn't due).
 	unsigned long next_step_time(unsigned long curtime, int delay) {

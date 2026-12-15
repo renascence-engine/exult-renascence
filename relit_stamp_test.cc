@@ -41,7 +41,7 @@ static void stamp1(const Gbuf_stamp& s, int x, int y, uint32& g, uint32& n) {
 	s.stamp(&g, &n, x, y, 1);
 }
 
-static constexpr uint32 normal(unsigned r, unsigned g) {
+constexpr static uint32 normal(unsigned r, unsigned g) {
 	return r | (g << 8);
 }
 
@@ -74,7 +74,7 @@ int main() {
 	CHECK(g == Gbuf::pack(5, 0, Gbuf::Face_south, Gbuf::Solid));
 	CHECK(n == normal(128, 255));
 	// Joined east (a floor laid in pieces): no east face, the top runs on.
-	Gbuf_stamp floor = box;
+	Gbuf_stamp floor  = box;
 	floor.joined_east = true;
 	stamp1(floor, 95, 90, g, n);
 	CHECK(g == Gbuf::pack(8, 0, Gbuf::Face_top, Gbuf::Solid));

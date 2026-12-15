@@ -75,6 +75,7 @@ class Palette {
 	int lighting_number() const {
 		return palette >= 0 ? palette : lighting_palette;
 	}
+
 	// The colours to display for src: buf filled by shaded light, or src.
 	const unsigned char* shaded_colours(const unsigned char* src, unsigned char* buf) const;
 	// pal1 with the border colour, through shaded_colours.

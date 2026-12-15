@@ -80,21 +80,21 @@ namespace Gbuf {
 	};
 
 	enum Material : uint8 {
-		Solid   = 0,    // Walls, furniture, most things.
-		Organic = 1,    // Trees, bushes, rocks: rounded.
-		Roof    = 2,
-		Person  = 3,
-		Water   = 4,
-		Swamp   = 5,    // Boggy ground with pools of murky water.
-		Forest  = 6,    // Trees: rounded, and mist gathers where they're dense.
-		Grass   = 7,    // Grassy ground: blades of grass grow from it.
-		Sand    = 8,    // Sand, dirt, mud: takes footprints, kicks up dust.
-		Void    = 9,    // The starry void of the ether: stars shine by themselves.
-		Polished = 10,  // Polished floors: lights are mirrored in them.
-		Cave     = 11,  // A cave's rock walls: water seeps down them, crystals glint in them.
-		Track    = 12,  // A road's ruts: as sand, and puddles freeze in them.
-		Stone    = 13   // Rocks, boulders, mountains: rounded, as Organic, but
-						// solid: their shadows aren't dappled, as leaves' are.
+		Solid    = 0,    // Walls, furniture, most things.
+		Organic  = 1,    // Trees, bushes, rocks: rounded.
+		Roof     = 2,
+		Person   = 3,
+		Water    = 4,
+		Swamp    = 5,     // Boggy ground with pools of murky water.
+		Forest   = 6,     // Trees: rounded, and mist gathers where they're dense.
+		Grass    = 7,     // Grassy ground: blades of grass grow from it.
+		Sand     = 8,     // Sand, dirt, mud: takes footprints, kicks up dust.
+		Void     = 9,     // The starry void of the ether: stars shine by themselves.
+		Polished = 10,    // Polished floors: lights are mirrored in them.
+		Cave     = 11,    // A cave's rock walls: water seeps down them, crystals glint in them.
+		Track    = 12,    // A road's ruts: as sand, and puddles freeze in them.
+		Stone    = 13     // Rocks, boulders, mountains: rounded, as Organic, but
+						  // solid: their shadows aren't dappled, as leaves' are.
 	};
 
 	constexpr uint32 pack(int zfront, int zback, uint8 flags, uint8 material) {
@@ -122,8 +122,8 @@ namespace Gbuf {
 	// lattice roof on posts, an awning): in the shadow trace it's solid only
 	// through its own thickness, the air under it open (a top is otherwise
 	// solid all the way down, as a thing standing on the ground is).
-	constexpr uint8 Raised = 0x10;
-	constexpr uint32 up_normal    = 128u | (128u << 8);
+	constexpr uint8  Raised    = 0x10;
+	constexpr uint32 up_normal = 128u | (128u << 8);
 }    // namespace Gbuf
 
 /*
@@ -160,7 +160,7 @@ struct Gbuf_stamp {
 	bool shoulder_east  = false;
 	bool shoulder_south = false;
 	// Glow for the normal plane (see above).
-	uint8 glow = 0;
+	uint8 glow      = 0;
 	uint8 glow_kind = 0;    // (See above.)
 	// Only pixels at least this far up and to the left of the box's
 	// south-east corner (screen pixels across plus down) glow: the tip of a
@@ -265,11 +265,10 @@ struct Gbuf_stamp {
 				face = Gbuf::Face_south;
 			}
 			// Sprite art often reaches outside the box; keep it on the box.
-			tf     = std::clamp(tf, za, zb);
-			int tb = std::max({xa - sx, tn, za});
-			tb     = std::clamp(tb, za, tf);
-			const uint32 glow_bits
-					= (xb - sx) + ts >= glow_min_e ? (uint32(glow) << 16) | (uint32(glow_kind) << 24) : 0;
+			tf                     = std::clamp(tf, za, zb);
+			int tb                 = std::max({xa - sx, tn, za});
+			tb                     = std::clamp(tb, za, tf);
+			const uint32 glow_bits = (xb - sx) + ts >= glow_min_e ? (uint32(glow) << 16) | (uint32(glow_kind) << 24) : 0;
 			if (snap_top > 0 && (face == Gbuf::Face_top || zb - tf < snap_top)) {
 				// (A roof: all its top, level, so where pieces meet there's no
 				// groove, nor edges turned away, shaded at dusk.)
@@ -281,8 +280,8 @@ struct Gbuf_stamp {
 					// south side counts as east, and along the range's edge,
 					// where the next piece goes on east, each piece came out
 					// a wedge.)
-					const float h = float(std::max(zb - za, 1));
-					auto slope    = [h](bool on, int depth) {
+					const float h     = float(std::max(zb - za, 1));
+					auto        slope = [h](bool on, int depth) {
                         return on ? std::tan(1.1f * std::sqrt(std::clamp(float(depth), 0.0f, h) / h)) : 0.0f;
 					};
 					const float ex = slope(shoulder_east, zb - (xb - sx));

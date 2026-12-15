@@ -23,8 +23,8 @@
 #ifndef INCL_IBUF8
 #define INCL_IBUF8 1
 
-#include "relit/gbuffer.h"   // (changed from f2fdb21: include path)
 #include "imagebuf.h"
+#include "relit/gbuffer.h"    // (changed from f2fdb21: include path)
 
 #include <cstring>
 
@@ -35,8 +35,8 @@ class Image_buffer8 : public Image_buffer {
 	bool bits_owned;
 	// Optional lighting G-buffer planes with the same layout as 'bits' (see
 	// gbuffer.h).  Everything painted also records 'gstamp' here.
-	uint32*    gbits = nullptr;    // Surface plane.
-	uint32*    nbits = nullptr;    // Normal plane.
+	uint32* gbits = nullptr;    // Surface plane.
+	uint32* nbits = nullptr;    // Normal plane.
 	// The glass layer (laid out the same): whatever is painted here hides
 	// the glass painted there earlier, so it's cleared.
 	unsigned char* glass_bits = nullptr;

@@ -23,6 +23,7 @@
 #endif
 
 #include "actors.h"
+#include "aniinf.h"
 #include "chunks.h"
 #include "effects.h"
 #include "game.h"
@@ -38,7 +39,6 @@
 #include "relit_solids.h"
 #include "relit_terrain.h"
 #include "shapeinf.h"
-#include "aniinf.h"
 
 #include <algorithm>
 #include <cmath>
@@ -64,24 +64,23 @@ namespace {
 	// stays independent of sprites, bridges and the visible shoreline, so
 	// currents don't change direction when an actor or the camera moves.
 	void Update_river_flow(Light_frame& frame, int map_num, int scroll_x, int scroll_y) {
-		constexpr int W = Light_frame::river_map_size;
-		const int tx = (scroll_x / 16) * 16 - 24;
-		const int ty = (scroll_y / 16) * 16 - 24;
-		const int game = Game::get_game_type();
-		if (frame.river_tx == tx && frame.river_ty == ty
-			&& frame.river_map_num == map_num && frame.river_game == game) {
+		constexpr int W    = Light_frame::river_map_size;
+		const int     tx   = (scroll_x / 16) * 16 - 24;
+		const int     ty   = (scroll_y / 16) * 16 - 24;
+		const int     game = Game::get_game_type();
+		if (frame.river_tx == tx && frame.river_ty == ty && frame.river_map_num == map_num && frame.river_game == game) {
 			return;
 		}
-		frame.river_tx = tx;
-		frame.river_ty = ty;
+		frame.river_tx      = tx;
+		frame.river_ty      = ty;
 		frame.river_map_num = map_num;
-		frame.river_game = game;
+		frame.river_game    = game;
 		frame.river_map.assign(W * W * 4, 0);
 		std::vector<float> nearest(W * W, 1.0f);
-		bool flowing = false;
-		auto unit = [](float x, float y) {
-			const float len = std::max(std::hypot(x, y), 0.001f);
-			return std::pair<float, float>{x / len, y / len};
+		bool               flowing = false;
+		auto               unit    = [](float x, float y) {
+            const float len = std::max(std::hypot(x, y), 0.001f);
+            return std::pair<float, float>{x / len, y / len};
 		};
 		for (const Hd_river& river : Hd_object_table::get().river_paths()) {
 			if (river.map != map_num) {
@@ -89,46 +88,46 @@ namespace {
 			}
 			const auto& p = river.points;
 			for (size_t k = 1; k < p.size(); ++k) {
-				const auto a = p[k - 1], b = p[k];
+				const auto  a = p[k - 1], b = p[k];
 				const float dx = b.first - a.first, dy = b.second - a.second;
 				const float len2 = dx * dx + dy * dy;
 				if (len2 < 0.01f) {
 					continue;
 				}
-				const auto dir = unit(dx, dy);
-				const auto prev = k > 1 ? unit(a.first - p[k - 2].first, a.second - p[k - 2].second) : dir;
-				const auto next = k + 1 < p.size() ? unit(p[k + 1].first - b.first, p[k + 1].second - b.second) : dir;
-				const auto da = unit(prev.first + dir.first, prev.second + dir.second);
-				const auto db = unit(next.first + dir.first, next.second + dir.second);
+				const auto  dir    = unit(dx, dy);
+				const auto  prev   = k > 1 ? unit(a.first - p[k - 2].first, a.second - p[k - 2].second) : dir;
+				const auto  next   = k + 1 < p.size() ? unit(p[k + 1].first - b.first, p[k + 1].second - b.second) : dir;
+				const auto  da     = unit(prev.first + dir.first, prev.second + dir.second);
+				const auto  db     = unit(next.first + dir.first, next.second + dir.second);
 				const float radius = river.radius;
-				const int x0 = std::max(0, int(std::floor((std::min(a.first, b.first) - radius - tx) / 2)));
-				const int y0 = std::max(0, int(std::floor((std::min(a.second, b.second) - radius - ty) / 2)));
-				const int x1 = std::min(W, int(std::ceil((std::max(a.first, b.first) + radius - tx) / 2)));
-				const int y1 = std::min(W, int(std::ceil((std::max(a.second, b.second) + radius - ty) / 2)));
+				const int   x0     = std::max(0, int(std::floor((std::min(a.first, b.first) - radius - tx) / 2)));
+				const int   y0     = std::max(0, int(std::floor((std::min(a.second, b.second) - radius - ty) / 2)));
+				const int   x1     = std::min(W, int(std::ceil((std::max(a.first, b.first) + radius - tx) / 2)));
+				const int   y1     = std::min(W, int(std::ceil((std::max(a.second, b.second) + radius - ty) / 2)));
 				for (int y = y0; y < y1; ++y) {
 					for (int x = x0; x < x1; ++x) {
 						const float px = tx + x * 2 + 1 - a.first, py = ty + y * 2 + 1 - a.second;
-						const float t = std::clamp((px * dx + py * dy) / len2, 0.0f, 1.0f);
+						const float t  = std::clamp((px * dx + py * dy) / len2, 0.0f, 1.0f);
 						const float ex = px - t * dx, ey = py - t * dy;
 						const float d2 = (ex * ex + ey * ey) / (radius * radius);
-						const int i = y * W + x;
+						const int   i  = y * W + x;
 						if (d2 >= nearest[i]) {
 							continue;
 						}
-						nearest[i] = d2;
-						const auto v = unit(da.first * (1 - t) + db.first * t, da.second * (1 - t) + db.second * t);
-						const float fade = std::clamp((std::sqrt(d2) - 0.65f) / 0.35f, 0.0f, 1.0f);
-						float cover = 1 - fade * fade * (3 - 2 * fade);
+						nearest[i]        = d2;
+						const auto  v     = unit(da.first * (1 - t) + db.first * t, da.second * (1 - t) + db.second * t);
+						const float fade  = std::clamp((std::sqrt(d2) - 0.65f) / 0.35f, 0.0f, 1.0f);
+						float       cover = 1 - fade * fade * (3 - 2 * fade);
 						if (k == 1) {
 							cover *= std::clamp(t * std::sqrt(len2) / 4, 0.0f, 1.0f);
 						}
 						if (k + 1 == p.size()) {
 							cover *= std::clamp((1 - t) * std::sqrt(len2) / 8, 0.0f, 1.0f);
 						}
-						frame.river_map[i * 4] = uint8(std::clamp(128 + v.first * 127, 0.0f, 255.0f));
+						frame.river_map[i * 4]     = uint8(std::clamp(128 + v.first * 127, 0.0f, 255.0f));
 						frame.river_map[i * 4 + 1] = uint8(std::clamp(128 + v.second * 127, 0.0f, 255.0f));
 						frame.river_map[i * 4 + 2] = uint8(cover * 255);
-						flowing = flowing || frame.river_map[i * 4 + 2] != 0;
+						flowing                    = flowing || frame.river_map[i * 4 + 2] != 0;
 						frame.river_map[i * 4 + 3] = uint8(river.speed / 12 * 255);
 					}
 				}
@@ -153,8 +152,8 @@ void Game_window::update_lighting() {
 	}
 	// (With the ticks, so the sun moves on smoothly: by whole minutes, the
 	// shadows it casts from high up, like the trees' overhead, jump.)
-	frame.hour        = clock->get_hour() + (clock->get_minute() + clock->get_ticks() / float(ticks_per_minute)) / 60.0f;
-	frame.cloud_time  = 0;    // (Changed from f2fdb21: no sleep's time-lapse in phase 1, which is when they race by.)
+	frame.hour       = clock->get_hour() + (clock->get_minute() + clock->get_ticks() / float(ticks_per_minute)) / 60.0f;
+	frame.cloud_time = 0;    // (Changed from f2fdb21: no sleep's time-lapse in phase 1, which is when they race by.)
 	// Short winter days and long summer ones, with Britannia's seasons.
 	if (Climate::active()) {
 		Climate::sun_for(clock->get_total_minutes(), frame.day_length, frame.sun_peak);
@@ -164,10 +163,10 @@ void Game_window::update_lighting() {
 	}
 	// Trammel and Felucca, each in its phase (with the ticks, so they move
 	// on smoothly too).
-	Climate::moons_for(clock->get_total_minutes() + clock->get_ticks() / double(ticks_per_minute), frame.moon_phase,
-					   frame.lunar_day_held);
-	frame.world_x     = float(scrolltx * c_tilesize + get_scrolltx_lo());
-	frame.world_y     = float(scrollty * c_tilesize + get_scrollty_lo());
+	Climate::moons_for(
+			clock->get_total_minutes() + clock->get_ticks() / double(ticks_per_minute), frame.moon_phase, frame.lunar_day_held);
+	frame.world_x = float(scrolltx * c_tilesize + get_scrolltx_lo());
+	frame.world_y = float(scrollty * c_tilesize + get_scrollty_lo());
 	if (frame.hd_water && !in_dungeon) {
 		Update_river_flow(frame, map->get_num(), scrolltx, scrollty);
 	}
@@ -175,14 +174,14 @@ void Game_window::update_lighting() {
 	// into it), rebuilt when the Avatar's floor changes, and a few rows each
 	// frame redone for doors and the like.
 	{
-		constexpr int margin = 24;
-		const int     W      = Light_frame::roof_map_w;
-		const int     H      = Light_frame::roof_map_h;
-		const int     ox     = scrolltx - margin;
-		const int     oy     = scrollty - margin;
-		const int     lift   = main_actor->get_lift();
-		constexpr int B      = Light_frame::roof_map_bytes;
-		const Uint64  now    = SDL_GetTicks();
+		constexpr int margin    = 24;
+		const int     W         = Light_frame::roof_map_w;
+		const int     H         = Light_frame::roof_map_h;
+		const int     ox        = scrolltx - margin;
+		const int     oy        = scrollty - margin;
+		const int     lift      = main_actor->get_lift();
+		constexpr int B         = Light_frame::roof_map_bytes;
+		const Uint64  now       = SDL_GetTicks();
 		const int     skip_lift = get_render_skip_lift();
 		static int    next_row  = 0;
 		if (chunk_solids.size() > 800) {
@@ -227,8 +226,8 @@ void Game_window::update_lighting() {
 						if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
 							const int up = int(std::lround(
 									terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
-							r0 = r0 == 255 ? r0 : std::min(r0 + up, 254);
-							r1 = r1 == 255 ? r1 : std::min(r1 + up, 63);
+							r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
+							r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
 						}
 					}
 					if (cy * c_num_chunks + cx != sol_key) {
@@ -236,15 +235,15 @@ void Game_window::update_lighting() {
 						sol     = &Solids_of(map, cx, cy, now, skip_lift);
 					}
 					const uint16 bits = frame.off_view_solids == 2 ? 0xffff
-										: frame.off_view_solids ? sol->lifts[size_t(iy * c_tiles_per_chunk + ix)]
-																: 0;
+										: frame.off_view_solids    ? sol->lifts[size_t(iy * c_tiles_per_chunk + ix)]
+																   : 0;
 					uint8*       cell = &frame.roof_map[size_t(B * (j * W + i))];
 					cell[0]           = uint8(r0);
 					cell[1]           = uint8(r1);
 					cell[2]           = uint8(bits & 0xff);
 					cell[3]           = uint8(bits >> 8);
-					frame.leaf_map[size_t(j * W + i)] =
-							frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy * c_tiles_per_chunk + ix)]) : 0;
+					frame.leaf_map[size_t(j * W + i)]
+							= frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy * c_tiles_per_chunk + ix)]) : 0;
 				}
 			}
 		};
@@ -252,8 +251,8 @@ void Game_window::update_lighting() {
 		int dy = oy - frame.roof_ty;
 		dx     = (dx + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
 		dy     = (dy + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
-		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W * H) || lift != frame.avatar_lift || std::abs(dx) >= W / 2 || std::abs(dy) >= H / 2
-			|| newly_read) {
+		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W * H) || lift != frame.avatar_lift || std::abs(dx) >= W / 2
+			|| std::abs(dy) >= H / 2 || newly_read) {
 			frame.roof_map.assign(size_t(B * W * H), 255);
 			frame.leaf_map.assign(size_t(W * H), 0);
 			fill_rect(0, 0, W, H);
@@ -299,8 +298,8 @@ void Game_window::update_lighting() {
 		frame.roof_ty     = oy;
 		frame.avatar_lift = lift;
 		// (Its floor, as the lighting sees heights: over the land.)
-		frame.avatar_floor = lift
-							 + (Terrain::get().active() ? int(std::lround(Terrain::get().under_object(main_actor) / 4.0f)) : 0);
+		frame.avatar_floor
+				= lift + (Terrain::get().active() ? int(std::lround(Terrain::get().under_object(main_actor) / 4.0f)) : 0);
 		// The lie of the land at the map's tile corners (terrain.h).
 		frame.terrain_raised = Terrain::get().raised();
 		if (Terrain& terrain = Terrain::get(); terrain.active()) {
@@ -328,8 +327,9 @@ void Game_window::update_lighting() {
 		const int rh  = get_height() / c_tilesize + 16;
 		if (!frame.inside || in_dungeon || lift + 3 >= 16) {
 			rooms.clear();
-		} else if (rooms.empty() || rx0 != room_tx || ry0 != room_ty || rw != room_w || rh != room_h || lift != room_lift
-				   || now > room_time + 300 || newly_read) {
+		} else if (
+				rooms.empty() || rx0 != room_tx || ry0 != room_ty || rw != room_w || rh != room_h || lift != room_lift
+				|| now > room_time + 300 || newly_read) {
 			room_tx   = rx0;
 			room_ty   = ry0;
 			room_w    = rw;
@@ -339,11 +339,11 @@ void Game_window::update_lighting() {
 			// Each tile out as far as a room's walls are looked for: 1
 			// roofed, 2 a wall (blocked from just over the floor to well
 			// up, as the game has it: a tree only where its trunk is).
-			constexpr int reach = 14;
-			const int     gx0   = rx0 - reach - 1;
-			const int     gy0   = ry0 - reach - 1;
-			const int     gw    = rw + 2 * reach + 2;
-			const int     gh    = rh + 2 * reach + 2;
+			constexpr int      reach = 14;
+			const int          gx0   = rx0 - reach - 1;
+			const int          gy0   = ry0 - reach - 1;
+			const int          gw    = rw + 2 * reach + 2;
+			const int          gh    = rh + 2 * reach + 2;
 			std::vector<uint8> kind(size_t(gw * gh), 0);
 			for (int j = 0; j < gh; j++) {
 				for (int i = 0; i < gw; i++) {
@@ -373,8 +373,17 @@ void Game_window::update_lighting() {
 				if (at(i, j) != 1) {
 					return -1;
 				}
-				static constexpr int dirs[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-				int                  shut       = 0;
+				constexpr static int dirs[8][2] = {
+						{ 1,  0},
+                        {-1,  0},
+                        { 0,  1},
+                        { 0, -1},
+                        { 1,  1},
+                        { 1, -1},
+                        {-1,  1},
+                        {-1, -1}
+                };
+				int shut = 0;
 				for (const auto& d : dirs) {
 					int s = 1;
 					for (; s <= reach; s++) {
@@ -398,7 +407,7 @@ void Game_window::update_lighting() {
 			std::vector<int>  todo;
 			for (int j = 0; j < qh; j++) {
 				for (int i = 0; i < qw; i++) {
-					const int k = j * qw + i;
+					const int k     = j * qw + i;
 					shut[size_t(k)] = walled_in(i + reach, j + reach);
 					if (shut[size_t(k)] >= 6) {
 						room[size_t(k)] = true;
@@ -456,8 +465,8 @@ void Game_window::update_lighting() {
 	{
 		int               stars = 0;
 		const Relit_data& star  = Relit_data::get();
-		const int cx0   = scrolltx / c_tiles_per_chunk;
-		const int cy0   = scrollty / c_tiles_per_chunk;
+		const int         cx0   = scrolltx / c_tiles_per_chunk;
+		const int         cy0   = scrollty / c_tiles_per_chunk;
 		for (int j = 0; j <= get_height() / c_chunksize + 1 && !in_dungeon; j++) {
 			for (int i = 0; i <= get_width() / c_chunksize + 1; i++) {
 				Map_chunk* chunk = map->get_chunk((cx0 + i) % c_num_chunks, (cy0 + j) % c_num_chunks);
@@ -469,15 +478,15 @@ void Game_window::update_lighting() {
 		}
 		frame.ether += (std::min(stars / 12.0f, 1.0f) - frame.ether) * 0.1f;
 	}
-	frame.dungeon     = in_dungeon != 0;
+	frame.dungeon = in_dungeon != 0;
 	// A cave's ceiling is where the rock hidden above the Avatar starts.
-	const int skip    = get_render_skip_lift();
-	frame.ceiling     = frame.dungeon && skip < 31 ? 4.0f * skip : 1000.0f;
+	const int skip = get_render_skip_lift();
+	frame.ceiling  = frame.dungeon && skip < 31 ? 4.0f * skip : 1000.0f;
 	// (Eased, so clouds coming over and clearing don't switch at once.)
 	static Uint64 cloud_ticks = SDL_GetTicks();
 	const float   cloud_dt    = std::min(float(SDL_GetTicks() - cloud_ticks) / 1000.0f, 0.5f);
 	cloud_ticks               = SDL_GetTicks();
-	const float   ease        = 1.0f - std::exp(-cloud_dt / 6.0f);
+	const float ease          = 1.0f - std::exp(-cloud_dt / 6.0f);
 	// Britannia's own weather and seasons (climate.h), where the Avatar is.
 	Climate&   climate = Climate::get();
 	const bool seasons = Climate::active() && main_actor;
@@ -485,8 +494,8 @@ void Game_window::update_lighting() {
 		const Tile_coord at = main_actor->get_tile();
 		climate.update(at.tx, at.ty, clock->get_total_minutes() + clock->get_ticks() / double(ticks_per_minute));
 	}
-	const Climate::Sky& sky   = climate.now();
-	const float         grey  = seasons ? std::clamp((sky.cloud - 0.55f) / 0.35f, 0.0f, 1.0f) : 0.0f;
+	const Climate::Sky& sky  = climate.now();
+	const float         grey = seasons ? std::clamp((sky.cloud - 0.55f) / 0.35f, 0.0f, 1.0f) : 0.0f;
 	frame.overcast += (std::max(clock->is_overcast() ? 1.0f : 0.0f, grey * grey * (3 - 2 * grey)) - frame.overcast) * ease;
 	if (frame.overcast_held >= 0) {
 		frame.overcast = frame.overcast_held;
@@ -505,9 +514,9 @@ void Game_window::update_lighting() {
 		clouds = clouds || effect.is_clouds();
 		fog    = fog || effect.is_fog();
 		gale   = std::max(gale, effect.gale());
-		float      amount;
-		const int  kind = effect.precipitation(amount);
-		float&     dest = kind == 1 ? rain : snow;
+		float     amount;
+		const int kind = effect.precipitation(amount);
+		float&    dest = kind == 1 ? rain : snow;
 		if (kind != 0) {
 			dest = std::max(dest, amount);
 		}
@@ -564,7 +573,7 @@ void Game_window::update_lighting() {
 	if (!frame.ground_held) {
 		frame.fx_wetness    = std::clamp(frame.fx_wetness + dt * (fall_rain > 0.05f ? 0.25f * fall_rain : -0.01f), 0.0f, 1.0f);
 		frame.fx_snow_cover = std::clamp(frame.fx_snow_cover + dt * (fall_snow > 0.05f ? 0.03f * fall_snow : -0.006f), 0.0f, 1.0f);
-		const float k = 1.0f - std::exp(-dt / 1.5f);
+		const float k       = 1.0f - std::exp(-dt / 1.5f);
 		if (seasons) {    // The ground as the days' weather has left it; eased, for going somewhere else.
 			frame.wetness += (std::max(frame.fx_wetness, climate.ground().wet) - frame.wetness) * k;
 			frame.snow_cover += (std::max(frame.fx_snow_cover, climate.ground().snow) - frame.snow_cover) * k;

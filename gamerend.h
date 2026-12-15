@@ -84,6 +84,7 @@ public:
 	void relit_paint_object(Game_object* obj);
 	// Windows glowing tonight (someone's home and has a light lit).
 	std::set<const Game_object*> lit_windows;
+
 	bool is_window_lit(const Game_object* obj) const {
 		return lit_windows.count(obj) != 0;
 	}

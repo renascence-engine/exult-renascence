@@ -47,7 +47,7 @@ static Relit_data parse(const std::string& text, const std::string& section, std
 }
 
 int main() {
-	std::string log;
+	std::string      log;
 	const Relit_data stock;
 	// No rows: the reference values.
 	{
@@ -64,16 +64,16 @@ int main() {
 	}
 	// The bundled [bg] rows equal the defaults (checked here against the same text the data file carries).
 	{
-		const std::string text =
-				"[bg]\n"
-				"calendar  season_days=10 year_days=40 start_day=17 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375\n"
-				"moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7\n"
-				"sky       day=0.20,0.235,0.31 sun_gain=2.6 moon_peak=60,46 moon_gain=0.24,0.12\n"
-				"sky       moon_colour0=0.55,0.68,1.0 moon_colour1=1.0,0.82,0.60 still_moon=0.13,0.17,0.30\n"
-				"palettes  day=0 lightning=10 replace=0,1,2,4,5,6,7,10,11,12\n"
-				"shore     sandy=20,15,40 grassy=12,12\n"
-				"rock_flats 48 12\n"
-				"star_flat  48 4\n";
+		const std::string text
+				= "[bg]\n"
+				  "calendar  season_days=10 year_days=40 start_day=17 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375\n"
+				  "moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7\n"
+				  "sky       day=0.20,0.235,0.31 sun_gain=2.6 moon_peak=60,46 moon_gain=0.24,0.12\n"
+				  "sky       moon_colour0=0.55,0.68,1.0 moon_colour1=1.0,0.82,0.60 still_moon=0.13,0.17,0.30\n"
+				  "palettes  day=0 lightning=10 replace=0,1,2,4,5,6,7,10,11,12\n"
+				  "shore     sandy=20,15,40 grassy=12,12\n"
+				  "rock_flats 48 12\n"
+				  "star_flat  48 4\n";
 		const Relit_data d = parse(text, "[bg]", log);
 		CHECK(log.empty());
 		CHECK(d.sky.day.r == stock.sky.day.r && d.sky.day.g == stock.sky.day.g && d.sky.day.b == stock.sky.day.b);

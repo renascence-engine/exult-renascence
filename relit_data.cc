@@ -36,7 +36,9 @@ namespace {
 	}
 
 	std::string lower(std::string s) {
-		std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+		std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+			return char(std::tolower(c));
+		});
 		return s;
 	}
 
@@ -86,6 +88,7 @@ bool Relit_data::is_street_light(int shape) const {
 bool Relit_data::is_unlit(int shape) const {
 	return std::find(unlit.begin(), unlit.end(), shape) != unlit.end();
 }
+
 bool Relit_data::replaces_palette(int id) const {
 	return std::find(palettes.replace.begin(), palettes.replace.end(), id) != palettes.replace.end();
 }
@@ -106,7 +109,7 @@ bool Relit_data::has_section(std::istream& in) {
 }
 
 void Relit_data::load(std::istream& in, const std::string& section, std::ostream& log, const std::string& name) {
-	*this = Relit_data();
+	*this            = Relit_data();
 	bool        ours = false;
 	std::string line;
 	for (int lineno = 1; std::getline(in, line); lineno++) {
@@ -129,28 +132,28 @@ void Relit_data::load(std::istream& in, const std::string& section, std::ostream
 		std::string         word;
 		if (cmd == "rock_flats" || cmd == "ships" || cmd == "street_lights" || cmd == "unlit") {
 			std::vector<int>& list = cmd == "ships"           ? next.ship_shapes
-									: cmd == "street_lights" ? next.street_lights
-									: cmd == "unlit"         ? next.unlit
-															 : next.rock_flats;
+									 : cmd == "street_lights" ? next.street_lights
+									 : cmd == "unlit"         ? next.unlit
+															  : next.rock_flats;
 			list.clear();
 			while (ok && (ls >> word)) {
-				char* end = nullptr;
-				const long n = std::strtol(word.c_str(), &end, 10);
-				ok           = *end == '\0' && n >= 0;
+				char*      end = nullptr;
+				const long n   = std::strtol(word.c_str(), &end, 10);
+				ok             = *end == '\0' && n >= 0;
 				list.push_back(int(n));
 			}
 			ok = ok && !list.empty();
 		} else if (cmd == "star_flat") {
-			long shape = -1;
-			long count = -1;
-			ok         = bool(ls >> shape >> count) && shape >= 0 && count >= 0 && !(ls >> word);
+			long shape       = -1;
+			long count       = -1;
+			ok               = bool(ls >> shape >> count) && shape >= 0 && count >= 0 && !(ls >> word);
 			next.star_shape  = int(shape);
 			next.star_frames = int(count);
 		} else {
 			bool any = false;
 			while (ok && (ls >> word)) {
 				any                     = true;
-				const size_t eq         = word.find('=');
+				const size_t      eq    = word.find('=');
 				const std::string key   = word.substr(0, eq);
 				const std::string value = eq == std::string::npos ? "" : word.substr(eq + 1);
 				if (eq == std::string::npos) {

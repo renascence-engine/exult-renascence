@@ -38,11 +38,11 @@ namespace {
 
 // (Changed from f2fdb21: the constants are hd_lights.txt rows, relit_data.h.)
 void Climate::sun_for(double minutes, float& day_length, float& peak) {
-	const Relit_data::Calendar& c   = Relit_data::get().calendar;
-	const double                doy = std::fmod(minutes / (60.0 * 24) + c.start_day, double(c.year_days));
+	const Relit_data::Calendar& c      = Relit_data::get().calendar;
+	const double                doy    = std::fmod(minutes / (60.0 * 24) + c.start_day, double(c.year_days));
 	const float                 summer = float(std::cos(tau * (doy / c.year_days - c.summer_phase)));
-	day_length = c.day_mid + c.day_amp * summer;    // 4:15-21:45 at midsummer, 8:30-17:30 at midwinter.
-	peak       = c.peak_mid + c.peak_amp * summer;
+	day_length                         = c.day_mid + c.day_amp * summer;    // 4:15-21:45 at midsummer, 8:30-17:30 at midwinter.
+	peak                               = c.peak_mid + c.peak_amp * summer;
 }
 
 int Climate::lunar_day(int day) {

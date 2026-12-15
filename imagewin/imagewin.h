@@ -382,6 +382,7 @@ protected:
 	constexpr static int light_margin = 48;
 	static int           guard_band;
 	bool                 margin_paint_active = false;
+
 	struct Saved_area {
 		int offset_x, offset_y, width, height;
 	} margin_saved[4] = {};

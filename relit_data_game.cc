@@ -21,9 +21,8 @@
 #	include <config.h>
 #endif
 
-#include "relit_data.h"
-
 #include "game.h"
+#include "relit_data.h"
 #include "utils.h"
 
 #include <fstream>
@@ -34,12 +33,13 @@ namespace {
 		static Relit_data data;
 		return data;
 	}
+
 	int loaded_game = -1;
 }    // namespace
 
 void Relit_data::reload() {
-	loaded_game               = int(Game::get_game_type());
-	const std::string path    = get_data_file_path("hd_lights.txt");
+	loaded_game            = int(Game::get_game_type());
+	const std::string path = get_data_file_path("hd_lights.txt");
 	std::ifstream     in(path);
 	if (!in) {
 		std::cerr << "Lighting: can't read '" << path << "'; using default numbers" << std::endl;

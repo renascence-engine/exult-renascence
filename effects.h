@@ -203,6 +203,7 @@ public:
 	void handle_event(unsigned long time, uintptr udata) override;
 	// Render.
 	void paint() override;
+
 	bool on_effects_layer() const override {
 		return true;
 	}
@@ -267,6 +268,7 @@ public:
 	void handle_event(unsigned long time, uintptr udata) override;
 	// Render.
 	void paint() override;
+
 	bool on_effects_layer() const override {
 		return true;
 	}
@@ -306,6 +308,7 @@ public:
 	void handle_event(unsigned long time, uintptr udata) override;
 	// Render.
 	void paint() override;
+
 	bool on_effects_layer() const override {
 		return true;
 	}

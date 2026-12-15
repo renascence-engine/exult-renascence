@@ -53,6 +53,7 @@ public:
 		float g = 0;
 		float b = 0;
 	};
+
 	struct Calendar {
 		int   season_days  = 10;
 		int   year_days    = 40;
@@ -63,45 +64,53 @@ public:
 		float peak_amp     = 17;
 		float summer_phase = 0.375f;
 	};
+
 	struct Moons {
-		int                lunar_days  = 28;
-		int                lunar_start = 4;
-		int                trammel[3]  = {9, 8, 1};    // phase = max(0, (dom + [1]) % [0] - [2]).
-		std::array<int, 14> felucca    = {0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7};
+		int                 lunar_days  = 28;
+		int                 lunar_start = 4;
+		int                 trammel[3]  = {9, 8, 1};    // phase = max(0, (dom + [1]) % [0] - [2]).
+		std::array<int, 14> felucca     = {0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7};
 	};
+
 	struct Sky {
-		Rgb   day          = {0.20f, 0.235f, 0.31f};
-		Rgb   night        = {0.070f, 0.085f, 0.16f};
-		Rgb   bounce_day   = {0.10f, 0.085f, 0.06f};
-		Rgb   bounce_night = {0.015f, 0.015f, 0.03f};
-		Rgb   sun_noon     = {1.00f, 0.95f, 0.86f};
-		Rgb   sun_sunset   = {1.00f, 0.48f, 0.20f};
-		float sun_gain     = 2.6f;
-		float moon_peak[2] = {60.0f, 46.0f};
-		float moon_gain[2] = {0.24f, 0.12f};
-		Rgb   moon_colour[2] = {{0.55f, 0.68f, 1.0f}, {1.0f, 0.82f, 0.60f}};
-		Rgb   still_moon   = {0.13f, 0.17f, 0.30f};
+		Rgb   day            = {0.20f, 0.235f, 0.31f};
+		Rgb   night          = {0.070f, 0.085f, 0.16f};
+		Rgb   bounce_day     = {0.10f, 0.085f, 0.06f};
+		Rgb   bounce_night   = {0.015f, 0.015f, 0.03f};
+		Rgb   sun_noon       = {1.00f, 0.95f, 0.86f};
+		Rgb   sun_sunset     = {1.00f, 0.48f, 0.20f};
+		float sun_gain       = 2.6f;
+		float moon_peak[2]   = {60.0f, 46.0f};
+		float moon_gain[2]   = {0.24f, 0.12f};
+		Rgb   moon_colour[2] = {
+                {0.55f, 0.68f,  1.0f},
+                { 1.0f, 0.82f, 0.60f}
+        };
+		Rgb still_moon = {0.13f, 0.17f, 0.30f};
 	};
+
 	struct Palettes {
 		int              day       = 0;
 		int              lightning = 10;
 		std::vector<int> replace   = {0, 1, 2, 4, 5, 6, 7, 10, 11, 12};
 	};
+
 	struct Shore {
 		// A palette entry is sand if r >= g + sandy[0], g >= b + sandy[1] and r >= sandy[2]; grass if g >= r + grassy[0]
 		// and g >= b + grassy[1].
 		int sandy[3]  = {20, 15, 40};
 		int grassy[2] = {12, 12};
 	};
+
 	Calendar         calendar;
 	Moons            moons;
 	Sky              sky;
 	Palettes         palettes;
 	Shore            shore;
-	std::vector<int> rock_flats = {48, 12};
-	int              star_shape = 48;
-	int              star_frames = 4;
-	std::vector<int> ship_shapes = {791, 1017, 700, 680, 775, 199, 251, 405};
+	std::vector<int> rock_flats    = {48, 12};
+	int              star_shape    = 48;
+	int              star_frames   = 4;
+	std::vector<int> ship_shapes   = {791, 1017, 700, 680, 775, 199, 251, 405};
 	std::vector<int> street_lights = {526, 739, 825};
 	std::vector<int> unlit;    // (None unless a row lists them.)
 

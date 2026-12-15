@@ -51,6 +51,7 @@
 #	include <iostream>
 #	include <string>
 #	include <vector>
+
 namespace Relit_shim {
 	struct Entry {
 		std::string name;
@@ -59,17 +60,19 @@ namespace Relit_shim {
 		std::string format;
 		uint64_t    hash = 0;
 	};
+
 	struct State {
-		Uint64             clock_ms = 10000;
-		unsigned           seed     = 12345;
-		bool               still    = false;
-		bool               dumping  = false;
+		Uint64             clock_ms        = 10000;
+		unsigned           seed            = 12345;
+		bool               still           = false;
+		bool               dumping         = false;
 		bool               wildlife_was_on = true;
 		bool               wildlife_held   = false;    // (Wildlife was switched off by 'still'.)
 		Uint64             step_ms         = 0;        // (EXULT_SHIM_STEP_MS; 0: real time.)
 		Uint64             steps           = 0;        // Main-loop passes so far.
 		std::string        dir;
 		std::vector<Entry> entries;
+
 		State() {
 			if (const char* c = SDL_getenv("EXULT_SHIM_CLOCK_MS")) {
 				clock_ms = Uint64(std::strtoull(c, nullptr, 10));
@@ -83,45 +86,56 @@ namespace Relit_shim {
 			}
 		}
 	};
+
 	// The reference's per-frame timers (dev command 'track', bench-5080.sh), microseconds; and where the camera
 	// and the Avatar were when last painted.
 	struct Prof {
 		int logic = 0, paint = 0, lights = 0, present = 0;
 		int cam_x = 0, cam_y = 0, av_x = 0, av_y = 0;
 	};
+
 	inline Prof& prof() {
 		static Prof p;
 		return p;
 	}
+
 	inline int micros_since(Uint64 t0) {
 		return int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
 	}
+
 	inline State& state() {
 		static State s;
 		return s;
 	}
+
 	// The held clock, in place of SDL_GetTicks.
 	inline Uint64 ticks() {
 		return state().clock_ms;
 	}
+
 	// The game's own clock, in place of SDL_GetTicks where the game is driven
 	// from (EXULT_SHIM_STEP_MS): from a fixed start, step_ms per main-loop pass.
 	inline Uint64 game_ticks() {
 		const State& s = state();
 		return s.step_ms ? 100000 + s.steps * s.step_ms : SDL_GetTicks();
 	}
+
 	inline void step() {    // Once per main-loop pass.
 		state().steps++;
 	}
+
 	inline unsigned seed(unsigned) {
 		return state().seed;
 	}
+
 	inline bool still() {
 		return state().still;
 	}
+
 	inline bool dumping() {
 		return state().dumping;
 	}
+
 	inline uint64_t fnv1a64(const void* data, size_t n) {
 		uint64_t h = 1469598103934665603ull;
 		auto*    p = static_cast<const unsigned char*>(data);
@@ -130,6 +144,7 @@ namespace Relit_shim {
 		}
 		return h;
 	}
+
 	inline bool begin_dump(const std::string& dir) {
 		State& s = state();
 		if (!SDL_CreateDirectory(dir.c_str())) {
@@ -141,6 +156,7 @@ namespace Relit_shim {
 		s.entries.clear();
 		return true;
 	}
+
 	// One raw file <dir>/<name>.bin and a manifest row.
 	inline void dump_bytes(const char* name, const void* data, size_t bytes, int w = 0, int h = 0, const char* format = "") {
 		State& s = state();
@@ -151,18 +167,23 @@ namespace Relit_shim {
 		out.write(static_cast<const char*>(data), std::streamsize(bytes));
 		s.entries.push_back({name, bytes, w, h, format, fnv1a64(data, bytes)});
 	}
+
 	// Rows of row_bytes, pitch apart, packed tight.
 	inline void dump_rows(
-			const char* name, const unsigned char* data, size_t row_bytes, int rows, size_t pitch, int w, int h, const char* format) {
+			const char* name, const unsigned char* data, size_t row_bytes, int rows, size_t pitch, int w, int h,
+			const char* format) {
 		if (!state().dumping || !data) {
 			return;
 		}
 		std::vector<unsigned char> packed(row_bytes * size_t(rows));
 		for (int y = 0; y < rows; y++) {
-			std::copy(data + size_t(y) * pitch, data + size_t(y) * pitch + row_bytes, packed.begin() + std::ptrdiff_t(size_t(y) * row_bytes));
+			std::copy(
+					data + size_t(y) * pitch, data + size_t(y) * pitch + row_bytes,
+					packed.begin() + std::ptrdiff_t(size_t(y) * row_bytes));
 		}
 		dump_bytes(name, packed.data(), packed.size(), w, h, format);
 	}
+
 	// The current render target, read back.
 	inline void dump_target(SDL_Renderer* renderer, const char* name) {
 		if (!state().dumping) {
@@ -179,6 +200,7 @@ namespace Relit_shim {
 				surf->w, surf->h, SDL_GetPixelFormatName(surf->format));
 		SDL_DestroySurface(surf);
 	}
+
 	// Adds a file written by someone else (the presented frame) to the manifest.
 	inline void note_file(const char* name, const std::string& path) {
 		State&        s = state();
@@ -189,6 +211,7 @@ namespace Relit_shim {
 		std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 		s.entries.push_back({name, bytes.size(), 0, 0, "png", fnv1a64(bytes.data(), bytes.size())});
 	}
+
 	inline void end_dump() {
 		State& s = state();
 		if (!s.dumping) {
@@ -203,8 +226,8 @@ namespace Relit_shim {
 		for (const Entry& e : s.entries) {
 			char hex[17];
 			std::snprintf(hex, sizeof(hex), "%016llx", static_cast<unsigned long long>(e.hash));
-			out << e.name << "\t" << e.name << (e.format == "png" ? ".png" : ".bin") << "\t" << e.bytes << "\t" << e.w << "\t" << e.h
-				<< "\t" << e.format << "\t" << hex << "\n";
+			out << e.name << "\t" << e.name << (e.format == "png" ? ".png" : ".bin") << "\t" << e.bytes << "\t" << e.w << "\t"
+				<< e.h << "\t" << e.format << "\t" << hex << "\n";
 		}
 		std::cout << "[shim] dumped " << s.entries.size() << " files to " << s.dir << std::endl;
 	}
@@ -212,9 +235,11 @@ namespace Relit_shim {
 #else
 namespace Relit_shim {
 	inline void step() {}
+
 	constexpr bool still() {
 		return false;
 	}
+
 	constexpr unsigned seed(unsigned fallback) {
 		return fallback;
 	}

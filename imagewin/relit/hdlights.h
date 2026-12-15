@@ -25,8 +25,8 @@
 #include "common_types.h"
 #include "gbuffer.h"
 
-#include <utility>
 #include <map>
+#include <utility>
 #include <vector>
 
 /*
@@ -42,8 +42,9 @@ struct Hd_magic {
 		Sleep,     // Sleep field: slow violet haze.
 		Rift       // The Black Gate: veins of dark energy crawling through black.
 	};
+
 	Style style = Aura;
-	bool  own   = false;    // Its own colours rather than r, g, b.
+	bool  own   = false;                   // Its own colours rather than r, g, b.
 	float r = 0.5f, g = 0.7f, b = 1.0f;    // sRGB, 0-1.
 	int   strength = 2;
 };
@@ -52,7 +53,7 @@ struct Hd_magic {
  *  How an object shines.
  */
 struct Hd_light {
-	int   brightness = -1;    // Game scale (candle 1, torch 5); < 0 = the game's.
+	int   brightness = -1;                // Game scale (candle 1, torch 5); < 0 = the game's.
 	float r = 1, g = 0.58f, b = 0.28f;    // Linear colour.
 	float flicker = 1;
 	float height  = 0.8f;    // Within the object, 0 = bottom, 1 = top.
@@ -61,8 +62,8 @@ struct Hd_light {
 // River centreline, ordered downstream. Tile coordinates; radius in tiles,
 // speed in world pixels/second. Kept separate from the animated water art.
 struct Hd_river {
-	int map = 0;
-	float speed = 6, radius = 12;
+	int                                  map   = 0;
+	float                                speed = 6, radius = 12;
 	std::vector<std::pair<float, float>> points;
 };
 
@@ -130,7 +131,7 @@ public:
 	// open than its box), or -1: as tall as its box.
 	int lit_height(int shape);
 	// Coastal surf whose boundary is animated by the water shader.
-	bool is_surf(int shape);
+	bool                         is_surf(int shape);
 	const std::vector<Hd_river>& river_paths();
 	// Is this shape only dusted with snow (weeds, stones, small things)?
 	bool is_dusted(int shape);
@@ -180,17 +181,17 @@ private:
 	std::vector<int>                      lit_heights;         // By shape (-1: its box's).
 	std::vector<bool>                     surf;                // By shape.
 	std::vector<Hd_river>                 rivers;
-	std::vector<bool>                     dusted;              // By shape.
-	std::vector<bool>                     laden;               // By shape.
-	std::vector<bool>                     glass;               // By shape.
-	std::vector<bool>                     gold;                // By shape.
-	std::vector<bool>                     daylight;            // By shape.
-	std::vector<bool>                     shut;                // By shape.
-	std::vector<bool>                     smoke;               // By shape.
-	std::vector<bool>                     hearth;              // By shape.
-	std::vector<bool>                     open_fire;           // By shape.
+	std::vector<bool>                     dusted;       // By shape.
+	std::vector<bool>                     laden;        // By shape.
+	std::vector<bool>                     glass;        // By shape.
+	std::vector<bool>                     gold;         // By shape.
+	std::vector<bool>                     daylight;     // By shape.
+	std::vector<bool>                     shut;         // By shape.
+	std::vector<bool>                     smoke;        // By shape.
+	std::vector<bool>                     hearth;       // By shape.
+	std::vector<bool>                     open_fire;    // By shape.
 	std::vector<int>                      spell_sprites;
-	std::vector<std::pair<int, Hd_magic>> magics;              // (shape, look).
+	std::vector<std::pair<int, Hd_magic>> magics;    // (shape, look).
 };
 
 #endif

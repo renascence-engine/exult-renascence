@@ -84,8 +84,8 @@ using std::exit;
 
 #define SCALE_BIT(factor) (1 << ((factor) - 1))
 
-bool Image_window::hd_lighting_wanted = false;
-int  Image_window::guard_band         = 4;
+bool                            Image_window::hd_lighting_wanted = false;
+int                             Image_window::guard_band         = 4;
 const Image_window::ScalerConst Image_window::point("Point");
 const Image_window::ScalerConst Image_window::interlaced("Interlaced");
 const Image_window::ScalerConst Image_window::bilinear("Bilinear");
@@ -617,6 +617,7 @@ void Image_window::create_surface(unsigned int w, unsigned int h) {
 	ibuf->bits += guard_band + ibuf->line_width * guard_band;
 	alloc_gbuffer();
 }
+
 /*
  *  (Re)allocate the lighting G-buffer to match draw_surface.
  */
@@ -1428,9 +1429,8 @@ void Image_window::BeginPaintIntoGuardBand(int* x, int* y, int* w, int* h) {
 }
 
 int Image_window::get_paint_margin() {
-	return lighting && Light_frame::get().enabled && !gbuffer_store.empty() && !scene_mode && ibuf->pixel_size == 1
-				   ? light_margin
-				   : 0;
+	return lighting && Light_frame::get().enabled && !gbuffer_store.empty() && !scene_mode && ibuf->pixel_size == 1 ? light_margin
+																													: 0;
 }
 
 void Image_window::BeginPaintMargin(int& x, int& y, int& w, int& h) {
@@ -2738,15 +2738,14 @@ bool Image_window::prepare_lit() {
 		return false;
 	}
 	const size_t    plane = gbuffer_store.size() / 2;
-	const SDL_FRect view
-			= {float(guard_band), float(guard_band), float(draw_surface->w - 2 * guard_band),
-			   float(draw_surface->h - 2 * guard_band)};
+	const SDL_FRect view  = {
+            float(guard_band), float(guard_band), float(draw_surface->w - 2 * guard_band), float(draw_surface->h - 2 * guard_band)};
 	// (The origin isn't taken from ibuf, which points at a layer while one
 	// is being painted.)
 	return lighting->prepare(
 			draw_surface, gbuffer_store.data(), gbuffer_store.data() + plane, ceiling_store.data(), fx_store.data(),
-			glass_store.data(), albedo, live, frame,
-			int(gbuffer_origin % draw_surface->pitch), int(gbuffer_origin / draw_surface->pitch), view);
+			glass_store.data(), albedo, live, frame, int(gbuffer_origin % draw_surface->pitch),
+			int(gbuffer_origin / draw_surface->pitch), view);
 }
 
 /*
@@ -2762,25 +2761,25 @@ void Image_window::cover_borders() {
 	if (fw <= 0 || fh <= 0 || (gw >= fw && gh >= fh)) {
 		return;
 	}
-	int ow = 0;
-	int oh = 0;
+	int                             ow = 0;
+	int                             oh = 0;
 	SDL_RendererLogicalPresentation mode;
 	SDL_GetRenderLogicalPresentation(screen_renderer, &ow, &oh, &mode);
 	if (ow <= 0 || oh <= 0) {
 		SDL_GetCurrentRenderOutputSize(screen_renderer, &ow, &oh);
 	}
 	// The game area within the window, in output pixels.
-	const float sx = float(ow) / float(fw);
-	const float sy = float(oh) / float(fh);
-	const float gx = float(-get_start_x()) * sx;
-	const float gy = float(-get_start_y()) * sy;
-	const float gwo = float(gw) * sx;
-	const float gho = float(gh) * sy;
+	const float     sx      = float(ow) / float(fw);
+	const float     sy      = float(oh) / float(fh);
+	const float     gx      = float(-get_start_x()) * sx;
+	const float     gy      = float(-get_start_y()) * sy;
+	const float     gwo     = float(gw) * sx;
+	const float     gho     = float(gh) * sy;
 	const SDL_FRect bars[4] = {
-			{0, 0, float(ow), gy},
-			{0, gy + gho, float(ow), float(oh) - gy - gho},
-			{0, gy, gx, gho},
-			{gx + gwo, gy, float(ow) - gx - gwo, gho}
+			{       0,        0,            float(ow),                   gy},
+			{       0, gy + gho,            float(ow), float(oh) - gy - gho},
+			{       0,       gy,                   gx,                  gho},
+			{gx + gwo,       gy, float(ow) - gx - gwo,                  gho}
     };
 	Uint8 r;
 	Uint8 g;

@@ -125,7 +125,7 @@ class Game_window {
 	bool focus;                 // Do we have focus?
 	bool ice_dungeon;           // true if inside ice dungeon
 	bool painted;               // true if we updated image buffer.
-	// True-colour (Relit) lighting (imagewin/relit/lightrender.h), if the window has it.
+								// True-colour (Relit) lighting (imagewin/relit/lightrender.h), if the window has it.
 public:
 	bool hd_lighting = true;
 
@@ -176,11 +176,11 @@ private:
 #ifdef RELIT_CAPTURE_SHIM
 	void trace_dirty_obj(const Game_object* obj, const TileRect& r) const;
 #endif
-	void                  collapse_dirty() {    // (After a scroll shifted the union.)
-        dirty_rects.clear();
-        if (dirty.w > 0 && dirty.h > 0) {
-            dirty_rects.push_back(dirty);
-        }
+	void collapse_dirty() {    // (After a scroll shifted the union.)
+		dirty_rects.clear();
+		if (dirty.w > 0 && dirty.h > 0) {
+			dirty_rects.push_back(dirty);
+		}
 	}
 	// Savegames:
 	std::array<std::string, 10> save_names;    // Names of saved games.
@@ -810,8 +810,8 @@ public:
 #endif
 		update_lighting();    // (Relit mode; nothing without it.)
 #ifdef RELIT_CAPTURE_SHIM
-		const Uint64 prof_t1          = SDL_GetPerformanceCounter();
-		Relit_shim::prof().lights     = Relit_shim::micros_since(prof_t0);
+		const Uint64 prof_t1      = SDL_GetPerformanceCounter();
+		Relit_shim::prof().lights = Relit_shim::micros_since(prof_t0);
 		Relit_dev_script_tick();    // (Test build: after the lighting's caught up with the view, for screenshots.)
 #endif
 		// Lit frames animate (flickering flames), so keep presenting them (Relit mode).
@@ -831,6 +831,7 @@ public:
 		dirty.w = 0;
 		dirty_rects.clear();
 	}
+
 	bool dirty_apart = false;    // Relit mode: paint the dirty areas one by one (set in the constructor).
 
 	bool is_dirty() const {

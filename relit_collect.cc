@@ -22,6 +22,8 @@
 #	include <config.h>
 #endif
 
+#include "relit_collect.h"
+
 #include "actors.h"
 #include "barge.h"
 #include "chunks.h"
@@ -35,7 +37,6 @@
 #include "relit/hdlights.h"
 #include "relit/lightrender.h"
 #include "relit_climate.h"
-#include "relit_collect.h"
 #include "relit_data.h"
 #include "relit_shim.h"
 #include "relit_solids.h"
@@ -76,6 +77,7 @@ static Point_light Light_for(const Hd_light& kind, int brightness) {
 	l.flicker = kind.flicker;
 	return l;
 }
+
 /*
  *  The light an effect sprite's frame gives off, worked out from its bright
  *  pixels: how many there are and their average colour.  Cached.
@@ -83,15 +85,15 @@ static Point_light Light_for(const Hd_light& kind, int brightness) {
 
 namespace {
 	struct Sprite_glow {
-		int   pixels = 0;    // Bright pixels.
+		int   pixels = 0;             // Bright pixels.
 		float r = 0, g = 0, b = 0;    // Their average colour, linear, max 1.
 	};
 }    // namespace
 
 static const Sprite_glow& Glow_of(const ShapeID& sprite) {
 	static std::map<std::pair<int, int>, Sprite_glow> cache;
-	const auto key = std::make_pair(sprite.get_shapenum(), sprite.get_framenum());
-	auto       it  = cache.find(key);
+	const auto                                        key = std::make_pair(sprite.get_shapenum(), sprite.get_framenum());
+	auto                                              it  = cache.find(key);
 	if (it != cache.end()) {
 		return it->second;
 	}
@@ -129,6 +131,7 @@ static const Sprite_glow& Glow_of(const ShapeID& sprite) {
 	}
 	return cache.emplace(key, glow).first->second;
 }
+
 /*
  *  The colours of a window's glass, in three parts along its length (linear
  *  RGB, average of its coloured pixels; white-ish for clear glass).  Cached.
@@ -143,8 +146,8 @@ namespace {
 
 static const Glass_colours& Glass_of(const Game_object* win) {
 	static std::map<std::pair<int, int>, Glass_colours> cache;
-	const auto key = std::make_pair(win->get_shapenum(), win->get_framenum());
-	auto       it  = cache.find(key);
+	const auto                                          key = std::make_pair(win->get_shapenum(), win->get_framenum());
+	auto                                                it  = cache.find(key);
 	if (it != cache.end()) {
 		return it->second;
 	}
@@ -190,10 +193,12 @@ static const Glass_colours& Glass_of(const Game_object* win) {
 	}
 	return cache.emplace(key, g).first->second;
 }
+
 static float smoothstep_f(float e0, float e1, float x) {
 	const float t = std::clamp((x - e0) / (e1 - e0), 0.0f, 1.0f);
 	return t * t * (3 - 2 * t);
 }
+
 /*
  *  What's solid on each tile of a chunk, for shadows cast from off the
  *  screen, as the lighting sees things on the screen: a bit per lift
@@ -310,7 +315,7 @@ const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int ski
 					const int           zb    = 4 * (lift + height);
 					// (Mountain ranges and pieced things are lit level-topped,
 					// their whole height: Object_stamp's snap_top.)
-					const bool level = table.is_joined(obj->get_shapenum()) || table.is_flat(obj->get_shapenum());
+					const bool level       = table.is_joined(obj->get_shapenum()) || table.is_flat(obj->get_shapenum());
 					const bool solid_shade = table.is_solid_shade(obj->get_shapenum(), frame);
 					for (int z = lift; z < std::min(lift + height, 16); z++) {
 						const int shift = 4 * z + 2;
@@ -319,9 +324,10 @@ const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int ski
 								if (!cells.on[size_t(j * cells.w + i)]) {
 									continue;
 								}
-								const int sx    = hx + (cells.x0 + i) * 8 + 4;    // (On the screen, at lift 0.)
-								const int sy    = hy + (cells.y0 + j) * 8 + 4;
-								const int front = level ? zb : std::clamp(std::min({zb, (ex + 1) * 8 - sx, (ey + 1) * 8 - sy}), za, zb);
+								const int sx = hx + (cells.x0 + i) * 8 + 4;    // (On the screen, at lift 0.)
+								const int sy = hy + (cells.y0 + j) * 8 + 4;
+								const int front
+										= level ? zb : std::clamp(std::min({zb, (ex + 1) * 8 - sx, (ey + 1) * 8 - sy}), za, zb);
 								if (shift > front) {
 									continue;
 								}
@@ -423,8 +429,8 @@ static float Floor_under(const Tile_coord& t) {
  */
 static const std::array<float, 4>& Autumn_of(Shape_frame* frame, int shape, int framenum) {
 	static std::map<std::pair<int, int>, std::array<float, 4>> cache;
-	const auto key = std::make_pair(shape, framenum);
-	auto       it  = cache.find(key);
+	const auto                                                 key = std::make_pair(shape, framenum);
+	auto                                                       it  = cache.find(key);
 	if (it != cache.end()) {
 		return it->second;
 	}
@@ -474,8 +480,8 @@ static const std::array<float, 4>& Autumn_of(Shape_frame* frame, int shape, int 
  */
 static const std::array<float, 3>& Water_of(Shape_frame* frame, int shape, int framenum) {
 	static std::map<std::pair<int, int>, std::array<float, 3>> cache;
-	const auto key = std::make_pair(shape, framenum);
-	auto       it  = cache.find(key);
+	const auto                                                 key = std::make_pair(shape, framenum);
+	auto                                                       it  = cache.find(key);
 	if (it != cache.end()) {
 		return it->second;
 	}
@@ -508,6 +514,7 @@ static const std::array<float, 3>& Water_of(Shape_frame* frame, int shape, int f
 	}
 	return cache.emplace(key, w).first->second;
 }
+
 /*
  *  A dragon's head and fire (changed from f2fdb21: moved here from gamerend.cc, text unchanged; the head-finding comment is above
  *  the reference's Dragon_head).
@@ -523,8 +530,8 @@ namespace {
 
 static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
 	static std::map<std::pair<int, int>, Dragon_head> cache;
-	const auto key = std::make_pair(id.get_shapenum(), id.get_framenum());
-	auto       it  = cache.find(key);
+	const auto                                        key = std::make_pair(id.get_shapenum(), id.get_framenum());
+	auto                                              it  = cache.find(key);
 	if (it != cache.end()) {
 		return it->second;
 	}
@@ -602,8 +609,8 @@ namespace {
 	};
 }    // namespace
 
-static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y, std::vector<Point_light>& lights,
-						   Light_frame& frame_out) {
+static void Dragon_fire_of(
+		const Actor* act, const Gbuf_stamp& box, int x, int y, std::vector<Point_light>& lights, Light_frame& frame_out) {
 	static std::map<const Actor*, Dragon_state> states;
 	const Uint64                                now = SDL_GetTicks();
 	if (states.size() > 16) {    // (Ones not seen for a while: gone, or far off.)
@@ -616,8 +623,8 @@ static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y
 		st.seed  = float((states.size() * 7919 + now) % 1000) / 1000.0f;
 		st.phase = st.seed * 6.2832f;
 	}
-	const float dt = st.seen_ms ? std::min(float(now - st.seen_ms) / 1000.0f, 0.25f) : 0.0f;
-	st.seen_ms     = now;
+	const float dt      = st.seen_ms ? std::min(float(now - st.seen_ms) / 1000.0f, 0.25f) : 0.0f;
+	st.seen_ms          = now;
 	const int  pose     = act->get_framenum() & 15;
 	const bool asleep   = pose == Actor::sleep_frame;
 	const bool striking = pose >= Actor::raise1_frame && pose <= Actor::strike2_frame;
@@ -625,11 +632,12 @@ static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y
 		st.flare_ms = now;
 	}
 	// (A slow breath asleep.)
-	st.phase = std::fmod(st.phase + dt * (asleep ? 0.6f : 1.1f), 6.2832f);
-	float flare = striking ? 1.0f : st.flare_ms ? std::max(0.0f, 1.0f - float(now - st.flare_ms) / 1800.0f) : 0.0f;
-	flare       = flare * flare * (3.0f - 2.0f * flare);
-	const Dragon_head& head = Dragon_head_of(ShapeID(act->get_shapenum(), act->get_framenum(), act->get_shapefile()),
-											 Hd_object_table::get().dragon_kind(act->get_shapenum()));
+	st.phase                = std::fmod(st.phase + dt * (asleep ? 0.6f : 1.1f), 6.2832f);
+	float flare             = striking ? 1.0f : st.flare_ms ? std::max(0.0f, 1.0f - float(now - st.flare_ms) / 1800.0f) : 0.0f;
+	flare                   = flare * flare * (3.0f - 2.0f * flare);
+	const Dragon_head& head = Dragon_head_of(
+			ShapeID(act->get_shapenum(), act->get_framenum(), act->get_shapefile()),
+			Hd_object_table::get().dragon_kind(act->get_shapenum()));
 	// The mouth: over its own art (at the top of its box), so what rises
 	// from it isn't hidden behind its head.
 	const float z  = float(box.zb);
@@ -639,10 +647,10 @@ static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y
 	// (Flicker 0.9 and over: embers drift up from it and the air over it
 	// shimmers; over 1.1 it throws sparks.)
 	Hd_light ember;
-	ember.r       = 1.0f;
-	ember.g       = 0.40f;
-	ember.b       = 0.10f;
-	ember.flicker = asleep ? 0.95f : 1.0f + 0.2f * flare;
+	ember.r                 = 1.0f;
+	ember.g                 = 0.40f;
+	ember.b                 = 0.10f;
+	ember.flicker           = asleep ? 0.95f : 1.0f + 0.2f * flare;
 	Point_light       l     = Light_for(ember, asleep ? 1 : 2);
 	const Point_light blaze = Light_for(ember, 5);
 	l.radius                = l.radius + (blaze.radius - l.radius) * flare;
@@ -661,11 +669,11 @@ static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y
 	// The furnace behind the belly plates, swelling and ebbing with its
 	// breath: a warm light under it, on the ground about.
 	Hd_light furnace;
-	furnace.r       = 1.0f;
-	furnace.g       = 0.42f;
-	furnace.b       = 0.10f;
-	furnace.flicker = 0.2f;
-	Point_light b   = Light_for(furnace, 2);
+	furnace.r          = 1.0f;
+	furnace.g          = 0.42f;
+	furnace.b          = 0.10f;
+	furnace.flicker    = 0.2f;
+	Point_light b      = Light_for(furnace, 2);
 	const float breath = 0.5f + 0.5f * std::sin(st.phase);
 	const float glow   = ((asleep ? 0.3f : 0.45f) + 0.45f * breath) * (1.0f + 1.5f * flare) * 0.6f;
 	b.r *= glow;
@@ -682,11 +690,12 @@ static void Dragon_fire_of(const Actor* act, const Gbuf_stamp& box, int x, int y
 	// Which way the snout points on the screen: lying asleep, to the left;
 	// facing south, down and to the left; else (north) to the left and a
 	// little down.
-	const bool south = (act->get_framenum() & 16) != 0;
-	Dragon_fire d{wx, wy, z, flare, asleep ? -1.0f : south ? -0.6f : -0.95f, asleep ? 0.1f : south ? 0.8f : 0.3f,
+	const bool  south = (act->get_framenum() & 16) != 0;
+	Dragon_fire d{wx,     wy,      z,       flare, asleep ? -1.0f : south ? -0.6f : -0.95f, asleep ? 0.1f : south ? 0.8f : 0.3f,
 				  asleep, st.seed, st.phase};
 	frame_out.dragons.push_back(d);
 }
+
 namespace {
 	// How each person near the view has been moving (changed from f2fdb21: no breath or footprint fields).
 	struct Walk_track {
@@ -696,13 +705,17 @@ namespace {
 		float  side = 1;
 		Uint64 seen = 0;
 	};
+
 	std::map<const void*, Walk_track> walk_tracks;
+
 	// Footsteps on sand and dirt (for the dust they kick up), in world pixels, with when they were made.
 	struct Print_record {
 		float  x, y, angle, side;
 		Uint64 when;
 	};
+
 	std::deque<Print_record> print_records;
+
 	uint32 Hash32(uint32 x) {
 		x ^= x >> 16;
 		x *= 0x7feb352du;
@@ -715,6 +728,7 @@ namespace {
 	uint32 Hash_tile(int tx, int ty, uint32 salt) {
 		return Hash32(uint32(tx) * 73856093u ^ uint32(ty) * 19349663u ^ salt);
 	}
+
 	float Unit(uint32 h) {
 		return float(h % 10000) / 10000.0f;
 	}
@@ -771,7 +785,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	frame_out.footprints.clear();
 	frame_out.impacts.clear();
 	frame_out.carpets.clear();
-	frame_out.gold = 0;
+	frame_out.gold    = 0;
 	Game_window* gwin = Game_window::get_instance();
 	Main_actor*  av   = gwin->get_main_actor();
 	if (!av) {
@@ -780,60 +794,60 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	// 'forward' moves the light out in front of the object, towards the
 	// viewer (a torch held out, lighting its carrier's front).
 	auto add = [&](const Game_object* obj, int brightness, const Hd_light& kind, float height, bool forward = false) {
-        int x;
-        int y;
-        gwin->get_shape_location(obj, x, y);
-        const Gbuf_stamp box = Object_stamp(obj, x, y);
-        Point_light      l   = Light_for(kind, brightness);
-        l.x                  = (box.xa + box.xb) * 0.5f + (forward ? 0.6f * (box.xb - box.xa) : 0.0f);
-        l.y                  = (box.ya + box.yb) * 0.5f + (forward ? 0.6f * (box.yb - box.ya) : 0.0f);
-        l.z                  = box.za + height * (box.zb - box.za) + 1.0f;
-        // A tall, thin light (a candlestick, a torch on a stand) is often
-        // drawn much taller than the game's box for it: the light's at the
-        // flame, at the tip of the sprite, up and to the left.
-        if (box.glow_min_e > -(1 << 19)) {
-            if (const Shape_frame* fr = obj->get_shape()) {
-                l.z = std::max(l.z, box.za - 3.0f + 0.5f * float(fr->get_xleft() + fr->get_yabove()) - 2.0f);
-            }
-        }
-        // A light on a wall (a sconce, a torch in a bracket): a small thing
-        // off the floor with nothing under it, beside a wall; or set in the
-        // wall's own tile (some are), the wall above and below it.
-        const Tile_coord t        = obj->get_tile();
-        const bool       small    = box.xb - box.xa <= c_tilesize && box.yb - box.ya <= c_tilesize;
-        const int        land     = Terrain::get().under_object(obj);    // (The box is over the land: terrain.h.)
-        const int        top_lift = (box.zb - land + 3) / 4;    // The first lift above it (the game's).
-        const bool       held_up  = t.tz <= 0 || Tile_occupied(t.tx, t.ty, t.tz - 1);
-        const bool       in_wall  = small && t.tz > 0 && held_up && Tile_occupied(t.tx, t.ty, top_lift);
-        bool             on_wall  = false;
-        if (small && !held_up) {
-            for (int k = 0; k < 4 && !on_wall; k++) {
-                on_wall = Tile_occupied(t.tx + (k == 0 ? 1 : k == 1 ? -1 : 0), t.ty + (k == 2 ? 1 : k == 3 ? -1 : 0), t.tz);
-            }
-        }
-        // (Not up in the ceiling over it: a sconce up a wall reaches the
-        // floor of the storey above, and a light in there lit nothing, every
-        // shadow ray to it ending in the floor.  Kept 4 under it: the hidden
-        // ceiling counts as solid a little below its underside, trace.glsl.)
-        const int ceiling = Ceiling_lift(t, top_lift, in_wall);
-        if (ceiling != 255) {
-            l.z = std::max(std::min(l.z, 4.0f * ceiling - 4.0f + float(land)), box.za + 1.0f);
-        }
-        l.half_x             = 0.5f * (box.xb - box.xa) + 1.0f;
-        l.half_y             = 0.5f * (box.yb - box.ya) + 1.0f;
-        l.z_min              = box.za - 1.0f;
-        l.z_max              = std::max(box.zb + 2.0f, l.z + 1.0f);
-        // A light on a wall is drawn on the wall, and lights both sides of it
-        // in the game, as it did without shadows: the wall's a tile thick,
-        // and which side it's on is the map's business, not the player's.
-        // So its own box, which its shadow rays pass through, takes in the
-        // wall tiles beside it (or round it), down to the floor.
-        if (on_wall || in_wall) {
-            l.half_x += float(c_tilesize);
-            l.half_y += float(c_tilesize);
-            l.z_min = std::min(l.z_min, Floor_under(t) - 1.0f);
-        }
-        lights.push_back(l);
+		int x;
+		int y;
+		gwin->get_shape_location(obj, x, y);
+		const Gbuf_stamp box = Object_stamp(obj, x, y);
+		Point_light      l   = Light_for(kind, brightness);
+		l.x                  = (box.xa + box.xb) * 0.5f + (forward ? 0.6f * (box.xb - box.xa) : 0.0f);
+		l.y                  = (box.ya + box.yb) * 0.5f + (forward ? 0.6f * (box.yb - box.ya) : 0.0f);
+		l.z                  = box.za + height * (box.zb - box.za) + 1.0f;
+		// A tall, thin light (a candlestick, a torch on a stand) is often
+		// drawn much taller than the game's box for it: the light's at the
+		// flame, at the tip of the sprite, up and to the left.
+		if (box.glow_min_e > -(1 << 19)) {
+			if (const Shape_frame* fr = obj->get_shape()) {
+				l.z = std::max(l.z, box.za - 3.0f + 0.5f * float(fr->get_xleft() + fr->get_yabove()) - 2.0f);
+			}
+		}
+		// A light on a wall (a sconce, a torch in a bracket): a small thing
+		// off the floor with nothing under it, beside a wall; or set in the
+		// wall's own tile (some are), the wall above and below it.
+		const Tile_coord t        = obj->get_tile();
+		const bool       small    = box.xb - box.xa <= c_tilesize && box.yb - box.ya <= c_tilesize;
+		const int        land     = Terrain::get().under_object(obj);    // (The box is over the land: terrain.h.)
+		const int        top_lift = (box.zb - land + 3) / 4;             // The first lift above it (the game's).
+		const bool       held_up  = t.tz <= 0 || Tile_occupied(t.tx, t.ty, t.tz - 1);
+		const bool       in_wall  = small && t.tz > 0 && held_up && Tile_occupied(t.tx, t.ty, top_lift);
+		bool             on_wall  = false;
+		if (small && !held_up) {
+			for (int k = 0; k < 4 && !on_wall; k++) {
+				on_wall = Tile_occupied(t.tx + (k == 0 ? 1 : k == 1 ? -1 : 0), t.ty + (k == 2 ? 1 : k == 3 ? -1 : 0), t.tz);
+			}
+		}
+		// (Not up in the ceiling over it: a sconce up a wall reaches the
+		// floor of the storey above, and a light in there lit nothing, every
+		// shadow ray to it ending in the floor.  Kept 4 under it: the hidden
+		// ceiling counts as solid a little below its underside, trace.glsl.)
+		const int ceiling = Ceiling_lift(t, top_lift, in_wall);
+		if (ceiling != 255) {
+			l.z = std::max(std::min(l.z, 4.0f * ceiling - 4.0f + float(land)), box.za + 1.0f);
+		}
+		l.half_x = 0.5f * (box.xb - box.xa) + 1.0f;
+		l.half_y = 0.5f * (box.yb - box.ya) + 1.0f;
+		l.z_min  = box.za - 1.0f;
+		l.z_max  = std::max(box.zb + 2.0f, l.z + 1.0f);
+		// A light on a wall is drawn on the wall, and lights both sides of it
+		// in the game, as it did without shadows: the wall's a tile thick,
+		// and which side it's on is the map's business, not the player's.
+		// So its own box, which its shadow rays pass through, takes in the
+		// wall tiles beside it (or round it), down to the floor.
+		if (on_wall || in_wall) {
+			l.half_x += float(c_tilesize);
+			l.half_y += float(c_tilesize);
+			l.z_min = std::min(l.z_min, Floor_under(t) - 1.0f);
+		}
+		lights.push_back(l);
 	};
 	// A chunk past the screen on every side, so lights just off it still
 	// reach onto it.
@@ -844,27 +858,27 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	const bool dungeon  = gwin->is_in_dungeon() != 0;
 	// Windows, and lights that mean someone's home (not street lamps or
 	// campfires), for lighting windows at night.
-	std::vector<const Game_object*> windows;
-	std::vector<const Game_object*> daylight_objs;    // Let daylight into rooms.
-	int                             tree_count = 0;    // Trees round the view.
-	std::vector<const Game_object*> sunlit;
-	std::vector<const Game_object*> magic_objs;
-	std::vector<Actor*>             enchanted;    // Actors: magic weapons, enchantments.
-	std::vector<std::pair<float, Smoke_source>> smokes;      // Likewise.
+	std::vector<const Game_object*>             windows;
+	std::vector<const Game_object*>             daylight_objs;     // Let daylight into rooms.
+	int                                         tree_count = 0;    // Trees round the view.
+	std::vector<const Game_object*>             sunlit;
+	std::vector<const Game_object*>             magic_objs;
+	std::vector<Actor*>                         enchanted;    // Actors: magic weapons, enchantments.
+	std::vector<std::pair<float, Smoke_source>> smokes;       // Likewise.
 	// The cold (Britannia's seasons; without them, only over snow): homes
 	// are heated (chimneys smoke more, windows glow), and breath shows.
 	const bool  seasons = Climate::active();
 	const float temp    = seasons ? Climate::get().now().temp : frame_out.snow_cover > 0.3f ? -2.0f : 15.0f;
 	const float heating = seasons ? std::clamp((14.0f - temp) / 14.0f, 0.0f, 1.0f) : 0.0f;
 	// (Changed from f2fdb21: 'chill', for breath in the cold, is not in phase 1.)
-	const float mid_x = gwin->get_width() * 0.5f;
-	const float mid_y = gwin->get_height() * 0.5f;
-	std::vector<Point_light>        home_lights;
+	const float                              mid_x = gwin->get_width() * 0.5f;
+	const float                              mid_y = gwin->get_height() * 0.5f;
+	std::vector<Point_light>                 home_lights;
 	std::vector<std::pair<float, Leaf_fall>> leaf_trees;    // By distance from the middle.
-	Hd_object_table&                table = Hd_object_table::get();
+	Hd_object_table&                         table = Hd_object_table::get();
 	for (int j = 0; j < ncy; j++) {
 		for (int i = 0; i < ncx; i++) {
-			Map_chunk*      chunk = gwin->map->get_chunk((start_cx + i) % c_num_chunks, (start_cy + j) % c_num_chunks);
+			Map_chunk*      chunk       = gwin->map->get_chunk((start_cx + i) % c_num_chunks, (start_cy + j) % c_num_chunks);
 			const bool      has_dungeon = chunk->has_dungeon();
 			Object_iterator next(chunk->get_objects());
 			Game_object*    obj;
@@ -913,7 +927,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 						if (obj->get_lift() < top && !roofed) {
 							s.z      = float(box.zb);
 							s.amount = fire ? 0.6f : 1.0f;    // (Fires: less.)
-							if (!fire && seasons) {    // Chimneys: little in summer (cooking), a lot in winter.
+							if (!fire && seasons) {           // Chimneys: little in summer (cooking), a lot in winter.
 								s.amount *= 0.3f + 1.15f * heating;
 							}
 						}
@@ -946,9 +960,10 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 						const float sx  = x - fr->get_xleft() + 0.5f * fr->get_width();
 						const float sy  = y - fr->get_yabove() + 0.45f * fr->get_height();
 						const float rad = 0.3f * std::min(fr->get_width(), fr->get_height());
-						leaf_trees.push_back(
-								{(sx - mid_x) * (sx - mid_x) + (sy - mid_y) * (sy - mid_y),
-								 {sx + box.zb, sy + box.zb, float(box.zb), rad, leaf[0], leaf[1], leaf[2], float(box.za)}});
+						leaf_trees.push_back({
+								(sx - mid_x) * (sx - mid_x) + (sy - mid_y) * (sy - mid_y),
+								{sx + box.zb, sy + box.zb, float(box.zb), rad, leaf[0], leaf[1], leaf[2], float(box.za)}
+                        });
 					}
 				}
 				if (table.is_fountain(obj->get_shapenum())) {
@@ -966,8 +981,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				const int       brightness = Light_brightness(obj, &kind);
 				// Inside a dungeon only its own lights count, and outside
 				// only those outside.
-				if (brightness <= 0
-					|| (has_dungeon && chunk->is_dungeon(obj->get_tx(), obj->get_ty()) != 0) != dungeon) {
+				if (brightness <= 0 || (has_dungeon && chunk->is_dungeon(obj->get_tx(), obj->get_ty()) != 0) != dungeon) {
 					continue;
 				}
 				const Hd_light& k = kind ? *kind : Hd_object_table::default_light();
@@ -1024,10 +1038,9 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			if (!lit && heating > 0.3f && frame_out.hour >= 6.0f && frame_out.hour < 22.5f) {
 				const Tile_coord wt = win->get_tile();
 				const uint32     h  = (uint32(wt.tx) * 73856093u) ^ (uint32(wt.ty) * 19349663u) ^ (uint32(wt.tz) * 83492791u);
-				lit = float(h % 1000) / 1000.0f < 0.8f * heating
-					  || std::any_of(smokes.begin(), smokes.end(), [&](const auto& e) {
-							 return std::hypot(e.second.x - cx, e.second.y - cy) < 80.0f;
-						 });
+				lit = float(h % 1000) / 1000.0f < 0.8f * heating || std::any_of(smokes.begin(), smokes.end(), [&](const auto& e) {
+						  return std::hypot(e.second.x - cx, e.second.y - cy) < 80.0f;
+					  });
 			}
 			if (!lit) {
 				continue;
@@ -1046,19 +1059,19 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			for (int k = 0; k < 2; k++) {
 				const float side = k == 0 ? -1.0f : 1.0f;
 				for (const float dist : {14.0f, 22.0f}) {
-					open[k] = open[k]
-							  || !Roofed(faces_south ? cx : cx + side * dist, faces_south ? cy + side * dist : cy, storey);
+					open[k] = open[k] || !Roofed(faces_south ? cx : cx + side * dist, faces_south ? cy + side * dist : cy, storey);
 				}
 			}
 			const bool  back = open[0] && !open[1];    // Out to the north (west).
 			Point_light l{};
-			l.x       = faces_south ? cx : back ? box.xa - 5.0f : box.xb + 5.0f;
-			l.y       = faces_south ? (back ? box.ya - 5.0f : box.yb + 5.0f) : cy;
+			l.x = faces_south ? cx : back ? box.xa - 5.0f : box.xb + 5.0f;
+			l.y = faces_south ? (back ? box.ya - 5.0f : box.yb + 5.0f) : cy;
 			if (debug_windows) {
 				const Tile_coord t = win->get_tile();
-				std::cout << "[windows] glow of " << t.tx << " " << t.ty << (faces_south ? " (east-west wall)" : " (north-south wall)")
-						  << " open " << (faces_south ? "north " : "west ") << open[0] << (faces_south ? " south " : " east ")
-						  << open[1] << ": out to the " << (back ? (faces_south ? "north" : "west") : (faces_south ? "south" : "east"))
+				std::cout << "[windows] glow of " << t.tx << " " << t.ty
+						  << (faces_south ? " (east-west wall)" : " (north-south wall)") << " open "
+						  << (faces_south ? "north " : "west ") << open[0] << (faces_south ? " south " : " east ") << open[1]
+						  << ": out to the " << (back ? (faces_south ? "north" : "west") : (faces_south ? "south" : "east"))
 						  << std::endl;
 			}
 			l.z       = box.za + 0.5f * (box.zb - box.za);
@@ -1100,6 +1113,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		int   ix, iy;
 		int   count;
 	};
+
 	static std::vector<Doorway> doorways;
 	static int                  door_key[3] = {-1, -1, -1};
 	static Uint64               door_time   = 0;
@@ -1120,10 +1134,10 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		const int tw   = gwin->get_width() / c_tilesize + 8;
 		const int th   = gwin->get_height() / c_tilesize + 8;
 		// What each tile round about is (computed once): walkable, roofed.
-		const int         gw = tw + 8;
-		const int         gh = th + 8;
+		const int                gw = tw + 8;
+		const int                gh = th + 8;
 		std::vector<signed char> grid(size_t(gw * gh), -1);
-		auto              info = [&](int tx, int ty) -> int {
+		auto                     info = [&](int tx, int ty) -> int {
             const int i = tx - (tx0 - 4);
             const int j = ty - (ty0 - 4);
             if (i < 0 || j < 0 || i >= gw || j >= gh) {
@@ -1137,7 +1151,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
                 const int ctx = (tx + c_num_tiles) % c_tiles_per_chunk;
                 const int cty = (ty + c_num_tiles) % c_tiles_per_chunk;
                 const int b   = c->get_lowest_blocked(lift, ctx, cty);
-                v             = static_cast<signed char>(((b < 0 || b >= lift + 4) ? 1 : 0) | (c->is_roof(ctx, cty, lift) != 255 ? 2 : 0));
+                v = static_cast<signed char>(((b < 0 || b >= lift + 4) ? 1 : 0) | (c->is_roof(ctx, cty, lift) != 255 ? 2 : 0));
             }
             return v;
 		};
@@ -1147,9 +1161,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		auto roofed = [&](int tx, int ty) {
 			return (info(tx, ty) & 2) != 0;
 		};
+
 		struct Cand {
 			int tx, ty, ix, iy;
 		};
+
 		std::vector<Cand> cands;
 		for (int j = 0; j < th; j++) {
 			for (int i = 0; i < tw; i++) {
@@ -1159,11 +1175,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 					continue;
 				}
 				for (int axis = 0; axis < 2; axis++) {
-					const int ax = axis == 0 ? 1 : 0;    // Along the way through.
-					const int ay = axis == 0 ? 0 : 1;
-					const int px = ay;                   // Along the wall.
-					const int py = ax;
-					auto flank   = [&](int s) {
+					const int ax    = axis == 0 ? 1 : 0;    // Along the way through.
+					const int ay    = axis == 0 ? 0 : 1;
+					const int px    = ay;    // Along the wall.
+					const int py    = ax;
+					auto      flank = [&](int s) {
                         return !passable(tx + s * px, ty + s * py) || !passable(tx + 2 * s * px, ty + 2 * s * py);
 					};
 					if (!flank(1) || !flank(-1) || !passable(tx + ax, ty + ay) || !passable(tx - ax, ty - ay)) {
@@ -1213,8 +1229,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		Opening o;
 		// Screen-relative world units, like lights: the tile's middle, at
 		// the floor.
-		o.x          = (d.tx - gwin->get_scrolltx() + 0.5f) * c_tilesize - gwin->get_scrolltx_lo() + lift_now * 4.0f;
-		o.y          = (d.ty - gwin->get_scrollty() + 0.5f) * c_tilesize - gwin->get_scrollty_lo() + lift_now * 4.0f;
+		o.x = (d.tx - gwin->get_scrolltx() + 0.5f) * c_tilesize - gwin->get_scrolltx_lo() + lift_now * 4.0f;
+		o.y = (d.ty - gwin->get_scrollty() + 0.5f) * c_tilesize - gwin->get_scrollty_lo() + lift_now * 4.0f;
 		// (Over the land there, as the lighting has heights: terrain.h.)
 		o.z          = lift_now * 4.0f + Terrain::get().at_px((d.tx + 0.5f) * c_tilesize, (d.ty + 0.5f) * c_tilesize);
 		o.in_x       = float(d.ix);
@@ -1230,6 +1246,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		// (The floor as the lighting has it, over the land; the game's own
 		// roof test without.)
 		const float floor_z = 4.0f * lift_now + float(Terrain::get().under_object(av));
+
 		// Those near enough the screen for their light to reach onto it (by
 		// day 20 tiles, from up to a storey over the floor: lighting.frag),
 		// the nearest first, as only so many openings are passed on.  (When
@@ -1240,6 +1257,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			const Game_object* win;
 			Gbuf_stamp         box;
 		};
+
 		std::vector<Near_window> near_windows;
 		for (const Game_object* win : daylight_objs) {
 			int x;
@@ -1249,10 +1267,10 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			if (box.zb < floor_z || box.za > floor_z + 24) {
 				continue;    // Another storey.
 			}
-			const float sx  = (box.xa + box.xb) * 0.5f - box.za;
-			const float sy  = (box.ya + box.yb) * 0.5f - box.za;
-			const float off = std::hypot(
-					std::max({0.0f, -sx, sx - gwin->get_width()}), std::max({0.0f, -sy, sy - gwin->get_height()}));
+			const float sx = (box.xa + box.xb) * 0.5f - box.za;
+			const float sy = (box.ya + box.yb) * 0.5f - box.za;
+			const float off
+					= std::hypot(std::max({0.0f, -sx, sx - gwin->get_width()}), std::max({0.0f, -sy, sy - gwin->get_height()}));
 			if (off <= 160.0f + 24.0f) {
 				near_windows.push_back({off, win, box});
 			}
@@ -1300,6 +1318,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			Relit_add_window_opening(frame_out.openings, o);
 		}
 	}
+
 	// By day, sunlight through windows: three pools of light along each,
 	// coloured by the glass, cast on the floor in the sun's direction.  By
 	// night, paler moonlight, from each moon that's bright and high enough.
@@ -1316,7 +1335,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		Beam&       b = beams[num_beams];
 		float       elevation;
 		const float sunshine = lf.sun_direction(b.dir, elevation) * clouds;
-		const float k = 2.4f * sunshine * smoothstep_f(0.2f, 0.3f, sunshine) * smoothstep_f(6.0f, 8.0f, elevation);
+		const float k        = 2.4f * sunshine * smoothstep_f(0.2f, 0.3f, sunshine) * smoothstep_f(6.0f, 8.0f, elevation);
 		if (k > 0.0f) {
 			b.rgb[0] = b.rgb[1] = b.rgb[2] = k;
 			num_beams++;
@@ -1324,8 +1343,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	}
 	const Light_frame::Key_lights keys = lf.key_lights();
 	for (int i = 0; i < 2 && lf.on(Light_frame::Fx_moons) && keys.night > 0; i++) {
-		Beam&       b = beams[num_beams];
-		float       elevation;
+		Beam& b = beams[num_beams];
+		float elevation;
 		lf.moon_direction(i, b.dir, elevation);
 		lf.moon_light(i, b.rgb);
 		const float bright = 0.2126f * b.rgb[0] + 0.7152f * b.rgb[1] + 0.0722f * b.rgb[2];
@@ -1405,9 +1424,9 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				const float wx = ew ? box.xa + t * len : (box.xa + box.xb) * 0.5f;
 				const float wy = ew ? (box.ya + box.yb) * 0.5f : box.ya + t * len;
 				Point_light l{};
-				l.x       = wx - sun[0] * drop;
-				l.y       = wy - sun[1] * drop;
-				l.z       = pool_z + 9.0f;
+				l.x = wx - sun[0] * drop;
+				l.y = wy - sun[1] * drop;
+				l.z = pool_z + 9.0f;
 				// (Only for windows in view: a pool off the screen is in a room
 				// we can't see, and with no shadow, its light would come
 				// through the walls of the rooms beside it.)
@@ -1423,7 +1442,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 					}
 					continue;
 				}
-				l.radius  = len / 3.0f + 12.0f;
+				l.radius = len / 3.0f + 12.0f;
 				// Coloured, with a little white so even dark glass shows.
 				l.r       = (0.8f * glass.rgb[p][0] + 0.2f) * beams[bi].rgb[0];
 				l.g       = (0.8f * glass.rgb[p][1] + 0.2f) * beams[bi].rgb[1];
@@ -1436,8 +1455,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				l.shadow  = false;
 				if (SDL_getenv("EXULT_DEBUG_SUNBEAMS")) {
 					std::cout << "window " << win->get_shapenum() << " at " << win->get_tx() << "," << win->get_ty() << ": pool "
-							  << p << " at screen " << psx << "," << psy << " from light " << bi << " colour " << l.r << ","
-							  << l.g << "," << l.b << std::endl;
+							  << p << " at screen " << psx << "," << psy << " from light " << bi << " colour " << l.r << "," << l.g
+							  << "," << l.b << std::endl;
 				}
 				lights.push_back(l);
 			}
@@ -1463,7 +1482,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			kind.g = std::pow(m->g, 2.2f);
 			kind.b = std::pow(m->b, 2.2f);
 		}
-		kind.flicker = m->style == Hd_magic::Energy ? 0.6f : 0.05f;
+		kind.flicker         = m->style == Hd_magic::Energy ? 0.6f : 0.05f;
 		const bool  item     = m->style == Hd_magic::Aura;
 		const bool  portal   = m->style == Hd_magic::Portal || m->style == Hd_magic::Rift;
 		const int   strength = item ? m->strength : m->strength + 1;
@@ -1482,8 +1501,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		lights.push_back(l);
 		if (item || m->style == Hd_magic::Portal) {
 			frame_out.motes.push_back(
-					{l.x, l.y, item ? float(box.zb) : float(box.za), item ? 3.0f : 0.5f * std::max(box.xb - box.xa, box.yb - box.ya),
-					 kind.r, kind.g, kind.b, !item});
+					{l.x, l.y, item ? float(box.zb) : float(box.za),
+					 item ? 3.0f : 0.5f * std::max(box.xb - box.xa, box.yb - box.ya), kind.r, kind.g, kind.b, !item});
 		}
 	}
 
@@ -1549,7 +1568,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			w.radius = std::max(2.5f, 0.3f * std::max(box.xb - box.xa, box.yb - box.ya));
 			// How tall they are drawn (for their shadows): the sprite above the feet.
 			const Shape_frame* fr = act->get_shape();
-			w.height = fr ? float(std::max(fr->get_yabove() - 3, 0)) : float(box.zb - box.za);
+			w.height              = fr ? float(std::max(fr->get_yabove() - 3, 0)) : float(box.zb - box.za);
 			// What they're standing in.
 			const bool steps = frame_out.on(Light_frame::Fx_footsteps);
 			w.ground         = Walker::Dry;
@@ -1559,10 +1578,10 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				const ShapeID    flat  = chunk->get_flat(t.tx % c_tiles_per_chunk, t.ty % c_tiles_per_chunk);
 				if (!flat.is_invalid()) {
 					const Gbuf::Material m = table.material(flat.get_shapenum(), flat.get_framenum());
-					w.ground = m == Gbuf::Swamp ? Walker::Swamp
-							   : (m == Gbuf::Water || flat.get_info().is_water()) ? Walker::Water
-							   : m == Gbuf::Sand || m == Gbuf::Track ? Walker::Dusty
-												 : Walker::Dry;
+					w.ground               = m == Gbuf::Swamp                                   ? Walker::Swamp
+											 : (m == Gbuf::Water || flat.get_info().is_water()) ? Walker::Water
+											 : m == Gbuf::Sand || m == Gbuf::Track              ? Walker::Dusty
+																								: Walker::Dry;
 				}
 			}
 			// How they're moving, smoothed (they step from tile to tile).
@@ -1635,10 +1654,10 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		const float day = std::min({1.0f, (frame_out.hour - crack_from) / 1.5f, (crack_to - frame_out.hour) / 1.5f});
 		for (int j = 0; j < ncy; j++) {
 			for (int i = 0; i < ncx; i++) {
-				const int  ccx   = (start_cx + i) % c_num_chunks;
-				const int  ccy   = (start_cy + j) % c_num_chunks;
-				Map_chunk* chunk = gwin->map->get_chunk(ccx, ccy);
-				const uint32 h   = uint32(ccx * 2654435761u) ^ uint32(ccy * 40503u + 0x9e37u);
+				const int    ccx   = (start_cx + i) % c_num_chunks;
+				const int    ccy   = (start_cy + j) % c_num_chunks;
+				Map_chunk*   chunk = gwin->map->get_chunk(ccx, ccy);
+				const uint32 h     = uint32(ccx * 2654435761u) ^ uint32(ccy * 40503u + 0x9e37u);
 				if (!chunk->has_dungeon() || h % 100 > 22) {
 					continue;
 				}
@@ -1648,19 +1667,22 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 					continue;
 				}
 				const ShapeID flat = chunk->get_flat(tx, ty);
-				if (flat.is_invalid() || Relit_data::get().is_rock(flat.get_shapenum())) {    // (Changed from f2fdb21: from hd_lights.txt.)
-					continue;    // Solid rock (black).
+				if (flat.is_invalid()
+					|| Relit_data::get().is_rock(flat.get_shapenum())) {    // (Changed from f2fdb21: from hd_lights.txt.)
+					continue;                                               // Solid rock (black).
 				}
 				// Screen-relative world position of the tile's middle.
-				const float wx = ((ccx * c_tiles_per_chunk + tx - gwin->get_scrolltx() + c_num_tiles) % c_num_tiles) * float(c_tilesize)
-								 - gwin->get_scrolltx_lo() + 4.0f;
-				const float wy = ((ccy * c_tiles_per_chunk + ty - gwin->get_scrollty() + c_num_tiles) % c_num_tiles) * float(c_tilesize)
-								 - gwin->get_scrollty_lo() + 4.0f;
+				const float wx
+						= ((ccx * c_tiles_per_chunk + tx - gwin->get_scrolltx() + c_num_tiles) % c_num_tiles) * float(c_tilesize)
+						  - gwin->get_scrolltx_lo() + 4.0f;
+				const float wy
+						= ((ccy * c_tiles_per_chunk + ty - gwin->get_scrollty() + c_num_tiles) % c_num_tiles) * float(c_tilesize)
+						  - gwin->get_scrollty_lo() + 4.0f;
 				Hd_light kind;
-				kind.r       = 1.0f;
-				kind.g       = 0.92f;
-				kind.b       = 0.78f;
-				kind.flicker = 0;
+				kind.r        = 1.0f;
+				kind.g        = 0.92f;
+				kind.b        = 0.78f;
+				kind.flicker  = 0;
 				Point_light l = Light_for(kind, 2);
 				l.r *= 0.9f * day;
 				l.g *= 0.9f * day;
@@ -1683,20 +1705,20 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		int x;
 		int y;
 		gwin->get_shape_location(act, x, y);
-		const Gbuf_stamp box  = Object_stamp(act, x, y);
-		const float      cx   = (box.xa + box.xb) * 0.5f;
-		const float      cy   = (box.ya + box.yb) * 0.5f;
+		const Gbuf_stamp box = Object_stamp(act, x, y);
+		const float      cx  = (box.xa + box.xb) * 0.5f;
+		const float      cy  = (box.ya + box.yb) * 0.5f;
 		// (Only what's in hand; get_effective_weapon_shape() needs a weapon.)
 		const Game_object* held = act->get_readied(lhand);
 		const int          wpn  = held && act->get_casting_mode() != Actor::show_casting_frames ? held->get_shapenum() : -1;
-		const Hd_magic*  m    = wpn > 0 ? table.magic(wpn) : nullptr;
+		const Hd_magic*    m    = wpn > 0 ? table.magic(wpn) : nullptr;
 		if (m && m->style == Hd_magic::Aura && act->get_flag(Obj_flags::invisible) == 0) {
 			Hd_light kind;
-			kind.r          = std::pow(m->own ? 0.7f : m->r, 2.2f);
-			kind.g          = std::pow(m->own ? 0.8f : m->g, 2.2f);
-			kind.b          = std::pow(m->own ? 1.0f : m->b, 2.2f);
-			kind.flicker    = 0.05f;
-			Point_light l   = Light_for(kind, m->strength);
+			kind.r        = std::pow(m->own ? 0.7f : m->r, 2.2f);
+			kind.g        = std::pow(m->own ? 0.8f : m->g, 2.2f);
+			kind.b        = std::pow(m->own ? 1.0f : m->b, 2.2f);
+			kind.flicker  = 0.05f;
+			Point_light l = Light_for(kind, m->strength);
 			l.r *= 0.4f;
 			l.g *= 0.4f;
 			l.b *= 0.4f;
@@ -1718,8 +1740,19 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			// The colour hue_colour() in the shaders gives.
 			float rgb[3];
 			for (int i = 0; i < 3; i++) {
-				const float c = std::clamp(std::abs(std::fmod(hue + (i == 0 ? 0.0f : i == 1 ? 2.0f / 3 : 1.0f / 3), 1.0f) * 6 - 3) - 1, 0.0f, 1.0f);
-				rgb[i]        = std::pow(0.4f + 0.6f * c, 2.2f);
+				const float c = std::clamp(
+						std::abs(
+								std::fmod(
+										hue
+												+ (i == 0   ? 0.0f
+												   : i == 1 ? 2.0f / 3
+															: 1.0f / 3),
+										1.0f)
+										* 6
+								- 3)
+								- 1,
+						0.0f, 1.0f);
+				rgb[i] = std::pow(0.4f + 0.6f * c, 2.2f);
 			}
 			frame_out.motes.push_back({cx, cy, float(box.za), 5.0f, rgb[0], rgb[1], rgb[2], true});
 		}
@@ -1744,4 +1777,3 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	gwin->get_shape_location(av, ax, ay);
 	Relit_sort_lights(lights, ax, ay);
 }
-

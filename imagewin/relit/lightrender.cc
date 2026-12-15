@@ -30,8 +30,6 @@
 #include "colorlut.h"
 #include "listfiles.h"
 #include "relit_data.h"
-#include "utils.h"
-
 #include "shaders/air.frag.spv.h"
 #include "shaders/ao.frag.spv.h"
 #include "shaders/bloom.frag.spv.h"
@@ -40,15 +38,16 @@
 #include "shaders/glow.frag.spv.h"
 #include "shaders/lighting.frag.spv.h"
 #include "shaders/mask.frag.spv.h"
-#include "shaders/ocean.frag.spv.h"
-#include "shaders/wake.frag.spv.h"
 #include "shaders/occlusion.frag.spv.h"
+#include "shaders/ocean.frag.spv.h"
 #include "shaders/post.frag.spv.h"
 #include "shaders/sea_flow.frag.spv.h"
 #include "shaders/sea_foam.frag.spv.h"
 #include "shaders/sea_level.frag.spv.h"
 #include "shaders/shore.frag.spv.h"
+#include "shaders/wake.frag.spv.h"
 #include "shaders/water.frag.spv.h"
+#include "utils.h"
 
 #ifdef HAVE_MSL_SHADERS
 // Made from the SPIR-V for Metal, on macOS (shaders/spv_to_msl.py).
@@ -82,6 +81,8 @@
 // A shader in each form this build has it in, for make_shader.
 #define SHADER(name) name##_frag_spv, sizeof(name##_frag_spv), SHADER_MSL(name), SHADER_METALLIB(name)
 
+#include "relit_shim.h"
+
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -94,7 +95,6 @@
 #include <iostream>
 #include <string>
 #include <utility>
-#include "relit_shim.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
 #endif
@@ -149,22 +149,22 @@ namespace {
 								 // w: clouds' drift ahead (seconds).
 		float breaths[max_breaths * 2][4];
 		float river_info[4];
-		float winter[4];    // Gale, its drift, frozen puddles, overcast.
+		float winter[4];          // Gale, its drift, frozen puddles, overcast.
 		float moon2_dir[4];       // Felucca: towards it, shadow ray length.
 		float moon2_color[4];     // Its light, shadow strength.
 		float moon_disc[2][4];    // The moons on the water: middle (screen 0-1), radius, lit side.
 		float moon_tint[2][4];    // Their colour there, phase.
 		float day_info[4];        // Daylight, the sun's light, its height.
-		float sea[4];         // The sea's step: how far the grid moved (texels), its length, copy.
-		float sea_info[4];    // Simulated, the swell's height (< 0: weather's), debug view.
-		float look[4];        // The look's table: how much of it shows, its size (post.frag).
-		float wake_info[4];   // Ships' wakes: how many points, their height, wavelength, speed (wake.frag).
-		float crt[4];         // The CRT (crt.frag): on, mask, curvature, mask strength;
-		float crt2[4];        // scanlines, narrowest and widest beam, halation;
-		float crt3[4];        // brightness, softness, triad width, corners.
-		float crt4[4];        // and the game's picture in the window (0-1).
-		float depth_cue[4];   // Depth cues: relief, haze, radius, haze range (post.frag).
-		float depth_cue2[4];  // The land's mean height in view (post.frag).
+		float sea[4];             // The sea's step: how far the grid moved (texels), its length, copy.
+		float sea_info[4];        // Simulated, the swell's height (< 0: weather's), debug view.
+		float look[4];            // The look's table: how much of it shows, its size (post.frag).
+		float wake_info[4];       // Ships' wakes: how many points, their height, wavelength, speed (wake.frag).
+		float crt[4];             // The CRT (crt.frag): on, mask, curvature, mask strength;
+		float crt2[4];            // scanlines, narrowest and widest beam, halation;
+		float crt3[4];            // brightness, softness, triad width, corners.
+		float crt4[4];            // and the game's picture in the window (0-1).
+		float depth_cue[4];       // Depth cues: relief, haze, radius, haze range (post.frag).
+		float depth_cue2[4];      // The land's mean height in view (post.frag).
 		// Block 1.
 		float lights[max_lights * 3][4];
 		// Block 2.
@@ -182,9 +182,10 @@ namespace {
 	constexpr size_t block_starts[5]
 			= {0, offsetof(Frame_uniforms, lights), offsetof(Frame_uniforms, leaves), offsetof(Frame_uniforms, prints),
 			   sizeof(Frame_uniforms)};
-	static_assert(block_starts[1] <= 4096 && block_starts[2] - block_starts[1] <= 4096
-						  && block_starts[3] - block_starts[2] <= 4096 && block_starts[4] - block_starts[3] <= 4096,
-				  "Each uniform block must fit in 4 KiB");
+	static_assert(
+			block_starts[1] <= 4096 && block_starts[2] - block_starts[1] <= 4096 && block_starts[3] - block_starts[2] <= 4096
+					&& block_starts[4] - block_starts[3] <= 4096,
+			"Each uniform block must fit in 4 KiB");
 
 	// How dark contact shadows get (pass[1]); 1 = fully dark in a corner.
 	constexpr float contact_strength = 1.1f;
@@ -226,9 +227,11 @@ namespace {
 	Rgb to_rgb(const Relit_data::Rgb& c) {
 		return {c.r, c.g, c.b};
 	}
+
 	Rgb moon_colour(int moon) {
 		return to_rgb(Relit_data::get().sky.moon_colour[moon]);
 	}
+
 	// How bright each is when full (Trammel, the larger, about as bright as
 	// the one moon of old, whose light was 'still_moon').
 
@@ -255,30 +258,30 @@ namespace {
 	}
 
 	void compute_sky(const Light_frame& f, Frame_uniforms& u) {
-		const Relit_data::Sky& data = Relit_data::get().sky;
-		const Rgb       sky_day = to_rgb(data.day);    // (Dimmer than the sun by far: deep shadows.)
-		const Rgb       sky_ngt = to_rgb(data.night);
-		const Rgb       bnc_day = to_rgb(data.bounce_day);
-		const Rgb       bnc_ngt = to_rgb(data.bounce_night);
+		const Relit_data::Sky& data    = Relit_data::get().sky;
+		const Rgb              sky_day = to_rgb(data.day);    // (Dimmer than the sun by far: deep shadows.)
+		const Rgb              sky_ngt = to_rgb(data.night);
+		const Rgb              bnc_day = to_rgb(data.bounce_day);
+		const Rgb              bnc_ngt = to_rgb(data.bounce_night);
 
-		const Light_frame::Key_lights keys = f.key_lights();
-		float       dir[3]   = {keys.dir[0], keys.dir[1], keys.dir[2]};
-		float       dir2[3]  = {keys.dir2[0], keys.dir2[1], keys.dir2[2]};
-		const float daylight = keys.daylight;
-		const float warm     = 1.0f - smoothstep(4.0f, 30.0f, keys.elevation);
-		Rgb         key_color = {keys.rgb[0], keys.rgb[1], keys.rgb[2]};
-		Rgb         key2      = {keys.rgb2[0], keys.rgb2[1], keys.rgb2[2]};
-		float       shadow    = keys.sun ? 0.95f : f.on(Light_frame::Fx_moons) ? 0.75f : 0.6f;
-		float       shadow2   = 0.75f;
+		const Light_frame::Key_lights keys      = f.key_lights();
+		float                         dir[3]    = {keys.dir[0], keys.dir[1], keys.dir[2]};
+		float                         dir2[3]   = {keys.dir2[0], keys.dir2[1], keys.dir2[2]};
+		const float                   daylight  = keys.daylight;
+		const float                   warm      = 1.0f - smoothstep(4.0f, 30.0f, keys.elevation);
+		Rgb                           key_color = {keys.rgb[0], keys.rgb[1], keys.rgb[2]};
+		Rgb                           key2      = {keys.rgb2[0], keys.rgb2[1], keys.rgb2[2]};
+		float                         shadow    = keys.sun ? 0.95f : f.on(Light_frame::Fx_moons) ? 0.75f : 0.6f;
+		float                         shadow2   = 0.75f;
 		// The moons light the night sky a little too: darker when they're
 		// new, as before (the one moon of old, 0.17) with one about full.
 		const float moonlit   = std::clamp(keys.moonlight / 0.17f, 0.0f, 1.6f);
 		const float night_sky = 0.75f + 0.25f * (1.0f + (moonlit - 1.0f) * keys.night);
 
-		Rgb sky    = mix(scale(sky_ngt, night_sky), sky_day, daylight);
-		sky        = {sky.r + 0.08f * warm * daylight, sky.g + 0.03f * warm * daylight, sky.b};
-		Rgb bounce = mix(bnc_ngt, bnc_day, daylight);
-		Rgb haze   = {0, 0, 0};
+		Rgb sky           = mix(scale(sky_ngt, night_sky), sky_day, daylight);
+		sky               = {sky.r + 0.08f * warm * daylight, sky.g + 0.03f * warm * daylight, sky.b};
+		Rgb   bounce      = mix(bnc_ngt, bnc_day, daylight);
+		Rgb   haze        = {0, 0, 0};
 		float haze_amount = 0;
 
 		if (f.dungeon) {    // Caves: dark, with a faint cool fill.
@@ -401,6 +404,7 @@ bool Light_frame::classic() const {
 	}
 	return !Relit_data::get().replaces_palette(palette);
 }
+
 /*
  *  U7 has daylight from 5:00 to 21:00, the sun climbing to 62 degrees at
  *  13:00, crossing from the east through the south to the west.  With
@@ -417,11 +421,11 @@ float Light_frame::sun_direction(float dir[3], float& elevation) const {
 	const float night_t      = std::fmod(hour - sunset() + 48.0f, 24.0f) / night_length;
 	elevation                = up ? sun_peak * std::sin(pi * day_t)
 								  : -sun_peak * night_length / day_length * std::sin(pi * std::clamp(night_t, 0.0f, 1.0f));
-	const float az = pi * std::clamp(day_t, 0.0f, 1.0f);
-	const float a  = std::max(elevation, 4.0f) * pi / 180.0f;
-	dir[0]         = std::cos(az) * std::cos(a);
-	dir[1]         = std::sin(az) * std::cos(a);
-	dir[2]         = std::sin(a);
+	const float az           = pi * std::clamp(day_t, 0.0f, 1.0f);
+	const float a            = std::max(elevation, 4.0f) * pi / 180.0f;
+	dir[0]                   = std::cos(az) * std::cos(a);
+	dir[1]                   = std::sin(az) * std::cos(a);
+	dir[2]                   = std::sin(a);
 	return smoothstep(-3.0f, 14.0f, elevation);
 }
 
@@ -432,17 +436,17 @@ float Light_frame::sun_direction(float dir[3], float& elevation) const {
  *  south to the west like the sun.
  */
 float Light_frame::moon_direction(int moon, float dir[3], float& elevation) const {
-	constexpr float pi       = 3.14159265f;
-	const float*    peaks    = Relit_data::get().sky.moon_peak;
-	const float     p        = moon_phase[moon];
-	const float     dh       = std::fmod(hour - (13.0f + 24.0f * p) + 84.0f, 24.0f) - 12.0f;    // Hours from its highest.
-	const float     t        = 0.5f + dh / 12.0f;                                               // 0 rising, 1 setting.
-	elevation                = peaks[moon] * std::sin(pi * t);
-	const float az           = pi * std::clamp(t, 0.0f, 1.0f);
-	const float a            = std::max(elevation, 4.0f) * pi / 180.0f;
-	dir[0]                   = std::cos(az) * std::cos(a);
-	dir[1]                   = std::sin(az) * std::cos(a);
-	dir[2]                   = std::sin(a);
+	constexpr float pi    = 3.14159265f;
+	const float*    peaks = Relit_data::get().sky.moon_peak;
+	const float     p     = moon_phase[moon];
+	const float     dh    = std::fmod(hour - (13.0f + 24.0f * p) + 84.0f, 24.0f) - 12.0f;    // Hours from its highest.
+	const float     t     = 0.5f + dh / 12.0f;                                               // 0 rising, 1 setting.
+	elevation             = peaks[moon] * std::sin(pi * t);
+	const float az        = pi * std::clamp(t, 0.0f, 1.0f);
+	const float a         = std::max(elevation, 4.0f) * pi / 180.0f;
+	dir[0]                = std::cos(az) * std::cos(a);
+	dir[1]                = std::sin(az) * std::cos(a);
+	dir[2]                = std::sin(a);
 	return 0.5f - 0.5f * std::cos(2 * pi * p);
 }
 
@@ -451,11 +455,11 @@ void Light_frame::moon_light(int moon, float rgb[3]) const {
 	float       elevation;
 	const float lit = moon_direction(moon, dir, elevation);
 	// Half lit, it's a third as bright as full; low, it's dim.
-	const float k = Relit_data::get().sky.moon_gain[moon] * lit * std::sqrt(lit) * smoothstep(0.0f, 10.0f, elevation);
-	const Rgb colour = moon_colour(moon);
-	rgb[0]           = colour.r * k;
-	rgb[1]           = colour.g * k;
-	rgb[2]           = colour.b * k;
+	const float k      = Relit_data::get().sky.moon_gain[moon] * lit * std::sqrt(lit) * smoothstep(0.0f, 10.0f, elevation);
+	const Rgb   colour = moon_colour(moon);
+	rgb[0]             = colour.r * k;
+	rgb[1]             = colour.g * k;
+	rgb[2]             = colour.b * k;
 }
 
 /*
@@ -466,11 +470,11 @@ void Light_frame::moon_light(int moon, float rgb[3]) const {
  *  nothing jumps as one moon grows brighter than the other.)
  */
 Light_frame::Key_lights Light_frame::key_lights() const {
-	const Relit_data::Sky& data = Relit_data::get().sky;
-	const Rgb              noon   = to_rgb(data.sun_noon);
-	const Rgb              sunset = to_rgb(data.sun_sunset);
+	const Relit_data::Sky& data       = Relit_data::get().sky;
+	const Rgb              noon       = to_rgb(data.sun_noon);
+	const Rgb              sunset     = to_rgb(data.sun_sunset);
 	const Rgb              still_moon = to_rgb(data.still_moon);
-	Key_lights    k;
+	Key_lights             k;
 	k.daylight       = sun_direction(k.dir, k.elevation);
 	const float warm = 1.0f - smoothstep(4.0f, 30.0f, k.elevation);
 	k.night          = 1.0f - smoothstep(0.0f, 0.06f, k.daylight);
@@ -649,12 +653,12 @@ void Light_frame::set_crt(int kind) {
 }
 
 float Light_frame::depth_relief_for(int level) {
-	static constexpr float relief[4] = {0.0f, 0.6f, 1.0f, 1.5f};
+	constexpr static float relief[4] = {0.0f, 0.6f, 1.0f, 1.5f};
 	return relief[std::clamp(level, 0, 3)];
 }
 
 float Light_frame::depth_haze_for(int level) {
-	static constexpr float haze[4] = {0.0f, 0.3f, 0.5f, 0.75f};
+	constexpr static float haze[4] = {0.0f, 0.3f, 0.5f, 0.75f};
 	return haze[std::clamp(level, 0, 3)];
 }
 
@@ -664,8 +668,9 @@ void Light_frame::quality_effects(int level, bool out[Fx_count]) {
 	constexpr bool levels[3][Fx_count] = {
 			// grass wind  mist   wild   smoke  steps  wet    indoor rim    detail moons
 			{false, false, false, false, false, false, false, true, false, false, true},
-			{true, true, true, true, true, true, false, true, false, true, true},
-			{true, true, true, true, true, true, true, true, true, true, true}};
+			{ true,  true,  true,  true,  true,  true, false, true, false,  true, true},
+			{ true,  true,  true,  true,  true,  true,  true, true,  true,  true, true}
+    };
 	for (int i = 0; i < Fx_count; i++) {
 		out[i] = levels[std::clamp(level, 0, 2)][i];
 	}
@@ -908,9 +913,9 @@ Light_renderer::~Light_renderer() {
 }
 
 void Light_renderer::free_textures() {
-	for (Pass* pass :
-		 {&occlusion[0], &occlusion[1], &occlusion[2], &occlusion[3], &blur[0], &blur[1], &blur[2], &blur[3], &ao, &ao_blur,
-		  &glow, &mask, &shore, &bloom[0], &bloom[1], &bloom[2], &bloom[3], &sea_flow, &sea_level, &sea_foam, &sea_copy, &ocean, &wake}) {
+	for (Pass* pass : {&occlusion[0], &occlusion[1], &occlusion[2], &occlusion[3], &blur[0],  &blur[1],  &blur[2],  &blur[3],
+					   &ao,           &ao_blur,      &glow,         &mask,         &shore,    &bloom[0], &bloom[1], &bloom[2],
+					   &bloom[3],     &sea_flow,     &sea_level,    &sea_foam,     &sea_copy, &ocean,    &wake}) {
 		if (pass->state) {
 			SDL_DestroyGPURenderState(pass->state);
 		}
@@ -932,7 +937,8 @@ void Light_renderer::free_textures() {
 		}
 	}
 	for (SDL_GPUTexture** tex :
-		 {&index_tex, &surface_tex, &normal_tex, &palette_tex, &effects_tex, &ceiling_tex, &glass_tex, &roof_tex, &print_tex, &river_tex}) {
+		 {&index_tex, &surface_tex, &normal_tex, &palette_tex, &effects_tex, &ceiling_tex, &glass_tex, &roof_tex, &print_tex,
+		  &river_tex}) {
 		if (*tex) {
 			SDL_ReleaseGPUTexture(device, *tex);
 			*tex = nullptr;
@@ -1009,20 +1015,21 @@ bool Light_renderer::resize(int w, int h) {
 	ceiling_tex = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h);
 	glass_tex   = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8_UNORM, w, h);
 	// (The roof map, and under it the lie of the land: frame.glsl.)
-	roof_tex    = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, Light_frame::roof_map_w, 2 * Light_frame::roof_map_h);
-	print_tex   = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8_UNORM, Light_frame::print_map_size, Light_frame::print_map_size);
-	river_tex   = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, Light_frame::river_map_size, Light_frame::river_map_size);
+	roof_tex  = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, Light_frame::roof_map_w, 2 * Light_frame::roof_map_h);
+	print_tex = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8_UNORM, Light_frame::print_map_size, Light_frame::print_map_size);
+	river_tex
+			= make_texture(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, Light_frame::river_map_size, Light_frame::river_map_size);
 	SDL_GPUTransferBufferCreateInfo tinfo{};
 	tinfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-	tinfo.size  = Uint32(3 * align16(size_t(w) * h) + 3 * align16(size_t(w) * h * 4) + 256 * 2 * 4
-						 + 2 * Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h
-						 + Light_frame::print_map_size * Light_frame::print_map_size
-						 + 4 * Light_frame::river_map_size * Light_frame::river_map_size);
+	tinfo.size  = Uint32(
+            3 * align16(size_t(w) * h) + 3 * align16(size_t(w) * h * 4) + 256 * 2 * 4
+            + 2 * Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h
+            + Light_frame::print_map_size * Light_frame::print_map_size
+            + 4 * Light_frame::river_map_size * Light_frame::river_map_size);
 	transfer    = SDL_CreateGPUTransferBuffer(device, &tinfo);
 	placeholder = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
-	bool ok = index_tex && surface_tex && normal_tex && palette_tex && effects_tex && ceiling_tex && glass_tex && roof_tex && print_tex
-			  && river_tex && transfer
-			  && placeholder;
+	bool ok     = index_tex && surface_tex && normal_tex && palette_tex && effects_tex && ceiling_tex && glass_tex && roof_tex
+			  && print_tex && river_tex && transfer && placeholder;
 	for (Pass* pass :
 		 {&occlusion[0], &occlusion[1], &occlusion[2], &occlusion[3], &blur[0], &blur[1], &blur[2], &blur[3], &ao, &ao_blur}) {
 		pass->target = make_target(renderer, SDL_PIXELFORMAT_ABGR8888, w, h);
@@ -1031,14 +1038,15 @@ bool Light_renderer::resize(int w, int h) {
 	// Glow and its halo, in floating point so bright light stays bright.
 	const int half_w = (w + 1) / 2, half_h = (h + 1) / 2;
 	const int quarter_w = (w + 3) / 4, quarter_h = (h + 3) / 4;
-	glow.target         = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, half_w, half_h);
-	bloom[0].target     = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, half_w, half_h);
-	bloom[1].target     = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, half_w, half_h);
-	bloom[2].target     = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, quarter_w, quarter_h);
-	bloom[3].target     = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, quarter_w, quarter_h);
-	shore.target        = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, w, h);
-	mask.target         = make_target(renderer, SDL_PIXELFORMAT_ABGR8888, w, h);
-	ok = ok && glow.target && shore.target && mask.target && bloom[0].target && bloom[1].target && bloom[2].target && bloom[3].target;
+	glow.target     = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, half_w, half_h);
+	bloom[0].target = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, half_w, half_h);
+	bloom[1].target = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, half_w, half_h);
+	bloom[2].target = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, quarter_w, quarter_h);
+	bloom[3].target = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, quarter_w, quarter_h);
+	shore.target    = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, w, h);
+	mask.target     = make_target(renderer, SDL_PIXELFORMAT_ABGR8888, w, h);
+	ok              = ok && glow.target && shore.target && mask.target && bloom[0].target && bloom[1].target && bloom[2].target
+		 && bloom[3].target;
 	for (Pass* pass : {&sea_flow, &sea_level, &sea_foam, &sea_copy, &ocean, &wake}) {
 		pass->target = make_target(renderer, SDL_PIXELFORMAT_RGBA64_FLOAT, w, h);
 		ok           = ok && pass->target;
@@ -1055,87 +1063,132 @@ bool Light_renderer::resize(int w, int h) {
 	for (int i = 0; i < shadow_passes; i++) {
 		occlusion[i].state = make_state(
 				renderer, occlusion_shader,
-				{{surface_tex, sampler}, {normal_tex, sampler}, {ceiling_tex, sampler}, {roof_tex, sampler}});
-		blur[i].state      = make_state(
-                renderer, blur_shader,
-                {{gpu_texture_of(occlusion[i].target), sampler}, {surface_tex, sampler}, {normal_tex, sampler}});
+				{
+						{surface_tex, sampler},
+                        { normal_tex, sampler},
+                        {ceiling_tex, sampler},
+                        {   roof_tex, sampler}
+        });
+		blur[i].state = make_state(
+				renderer, blur_shader,
+				{
+						{gpu_texture_of(occlusion[i].target), sampler},
+                        {                        surface_tex, sampler},
+                        {                         normal_tex, sampler}
+        });
 		ok = ok && occlusion[i].state && blur[i].state;
 	}
 	// Ambient occlusion over a few tiles, blurred the same way.
 	ao.state = make_state(
-			renderer, ao_shader, {{surface_tex, sampler}, {normal_tex, sampler}, {ceiling_tex, sampler}, {roof_tex, sampler}});
+			renderer, ao_shader,
+			{
+					{surface_tex, sampler},
+                    { normal_tex, sampler},
+                    {ceiling_tex, sampler},
+                    {   roof_tex, sampler}
+    });
 	ao_blur.state = make_state(
-			renderer, blur_shader, {{gpu_texture_of(ao.target), sampler}, {surface_tex, sampler}, {normal_tex, sampler}});
-	ok = ok && ao.state && ao_blur.state;
+			renderer, blur_shader,
+			{
+					{gpu_texture_of(ao.target), sampler},
+                    {              surface_tex, sampler},
+                    {               normal_tex, sampler}
+    });
+	ok         = ok && ao.state && ao_blur.state;
 	glow.state = make_state(
 			renderer, glow_shader,
-			{{index_tex, sampler},
-			 {surface_tex, sampler},
-			 {normal_tex, sampler},
-			 {palette_tex, sampler},
-			 {effects_tex, sampler},
-			 {gpu_texture_of(mask.target), sampler}});
+			{
+					{                  index_tex, sampler},
+					{                surface_tex, sampler},
+					{                 normal_tex, sampler},
+					{                palette_tex, sampler},
+					{                effects_tex, sampler},
+					{gpu_texture_of(mask.target), sampler}
+    });
 	mask.state = make_state(
-			renderer, mask_shader, {{surface_tex, sampler}, {index_tex, sampler}, {palette_tex, sampler}});
-	shore.state = make_state(renderer, shore_shader, {{gpu_texture_of(mask.target), sampler}});
-	ok          = ok && mask.state && shore.state;
+			renderer, mask_shader,
+			{
+					{surface_tex, sampler},
+                    {  index_tex, sampler},
+                    {palette_tex, sampler}
+    });
+	shore.state = make_state(
+			renderer, shore_shader,
+			{
+					{gpu_texture_of(mask.target), sampler}
+    });
+	ok             = ok && mask.state && shore.state;
 	sea_flow.state = make_state(
 			renderer, sea_flow_shader,
-			{{gpu_texture_of(sea_level.target), sampler},
-			 {surface_tex, sampler},
-			 {gpu_texture_of(mask.target), sampler},
-			 {gpu_texture_of(shore.target), sampler}});
+			{
+					{gpu_texture_of(sea_level.target), sampler},
+					{					 surface_tex, sampler},
+					{     gpu_texture_of(mask.target), sampler},
+					{    gpu_texture_of(shore.target), sampler}
+    });
 	sea_level.state = make_state(
 			renderer, sea_level_shader,
-			{{gpu_texture_of(sea_flow.target), sampler},
-			 {surface_tex, sampler},
-			 {gpu_texture_of(mask.target), sampler},
-			 {gpu_texture_of(shore.target), sampler}});
-	sea_foam.state  = make_state(
-            renderer, sea_foam_shader,
-            {{gpu_texture_of(sea_copy.target), sampler},
-			 {gpu_texture_of(sea_level.target), sampler},
-			 {surface_tex, sampler},
-			 {gpu_texture_of(mask.target), sampler},
-			 {gpu_texture_of(shore.target), sampler},
-			 {gpu_texture_of(ocean.target), sampler},
-			 {gpu_texture_of(wake.target), sampler}});
+			{
+					{gpu_texture_of(sea_flow.target), sampler},
+					{                    surface_tex, sampler},
+					{    gpu_texture_of(mask.target), sampler},
+					{   gpu_texture_of(shore.target), sampler}
+    });
+	sea_foam.state = make_state(
+			renderer, sea_foam_shader,
+			{
+					{ gpu_texture_of(sea_copy.target), sampler},
+					{gpu_texture_of(sea_level.target), sampler},
+					{					 surface_tex, sampler},
+					{     gpu_texture_of(mask.target), sampler},
+					{    gpu_texture_of(shore.target), sampler},
+					{    gpu_texture_of(ocean.target), sampler},
+					{     gpu_texture_of(wake.target), sampler}
+    });
 	sea_copy.state = make_state(
 			renderer, sea_foam_shader,
-			{{gpu_texture_of(sea_foam.target), sampler},
-			 {gpu_texture_of(sea_level.target), sampler},
-			 {surface_tex, sampler},
-			 {gpu_texture_of(mask.target), sampler},
-			 {gpu_texture_of(shore.target), sampler},
-			 {gpu_texture_of(ocean.target), sampler},
-			 {gpu_texture_of(wake.target), sampler}});
+			{
+					{ gpu_texture_of(sea_foam.target), sampler},
+					{gpu_texture_of(sea_level.target), sampler},
+					{					 surface_tex, sampler},
+					{     gpu_texture_of(mask.target), sampler},
+					{    gpu_texture_of(shore.target), sampler},
+					{    gpu_texture_of(ocean.target), sampler},
+					{     gpu_texture_of(wake.target), sampler}
+    });
 	ocean.state = make_state(renderer, ocean_shader, {});
 	wake.state  = make_state(renderer, wake_shader, {});
-	ok = ok && sea_flow.state && sea_level.state && sea_foam.state && sea_copy.state && ocean.state && wake.state;
+	ok          = ok && sea_flow.state && sea_level.state && sea_foam.state && sea_copy.state && ocean.state && wake.state;
 	// Each bloom pass reads the one before it (the first reads the glow).
 	SDL_Texture* source = glow.target;
 	for (Pass& pass : bloom) {
-		pass.state = make_state(renderer, bloom_shader, {{gpu_texture_of(source), linear_sampler}});
-		ok         = ok && pass.state;
-		source     = pass.target;
+		pass.state = make_state(
+				renderer, bloom_shader,
+				{
+						{gpu_texture_of(source), linear_sampler}
+        });
+		ok     = ok && pass.state;
+		source = pass.target;
 	}
 	lighting_state = make_state(
 			renderer, lighting_shader,
-			{{index_tex, sampler},
-			 {surface_tex, sampler},
-			 {normal_tex, sampler},
-			 {palette_tex, sampler},
-			 {gpu_texture_of(blur[0].target), sampler},
-			 {gpu_texture_of(blur[1].target), sampler},
-			 {gpu_texture_of(blur[2].target), sampler},
-			 {gpu_texture_of(blur[3].target), sampler},
-			 {effects_tex, sampler},
-			 {gpu_texture_of(mask.target), sampler},
-			 {glass_tex, sampler},
-			 {ceiling_tex, sampler},
-			 {roof_tex, sampler},
-			 {print_tex, sampler},
-			 {gpu_texture_of(ao_blur.target), sampler}});
+			{
+					{					 index_tex, sampler},
+					{                   surface_tex, sampler},
+					{                    normal_tex, sampler},
+					{                   palette_tex, sampler},
+					{gpu_texture_of(blur[0].target), sampler},
+					{gpu_texture_of(blur[1].target), sampler},
+					{gpu_texture_of(blur[2].target), sampler},
+					{gpu_texture_of(blur[3].target), sampler},
+					{                   effects_tex, sampler},
+					{   gpu_texture_of(mask.target), sampler},
+					{					 glass_tex, sampler},
+					{                   ceiling_tex, sampler},
+					{					  roof_tex, sampler},
+					{					 print_tex, sampler},
+					{gpu_texture_of(ao_blur.target), sampler}
+    });
 	if (!ok || !glow.state || !lighting_state) {
 		free_textures();
 		return false;
@@ -1176,30 +1229,34 @@ bool Light_renderer::resize_output(int w, int h) {
 	if (lit && wet) {
 		water_state = make_state(
 				renderer, water_shader,
-				{{surface_tex, sampler},
-				 {index_tex, sampler},
-				 {palette_tex, sampler},
-				 {gpu_texture_of(shore.target), linear_sampler},
-				 {gpu_texture_of(mask.target), sampler},
-				 {ceiling_tex, sampler},
-				 {roof_tex, sampler},
-				 {river_tex, linear_sampler},
-				 {gpu_texture_of(sea_level.target), linear_sampler},
-				 {gpu_texture_of(sea_copy.target), linear_sampler},
-				 {gpu_texture_of(ocean.target), linear_sampler},
-				 {gpu_texture_of(wake.target), linear_sampler}});
+				{
+						{                     surface_tex,        sampler},
+						{                       index_tex,        sampler},
+						{                     palette_tex,        sampler},
+						{    gpu_texture_of(shore.target), linear_sampler},
+						{     gpu_texture_of(mask.target),        sampler},
+						{                     ceiling_tex,        sampler},
+						{                        roof_tex,        sampler},
+						{                       river_tex, linear_sampler},
+						{gpu_texture_of(sea_level.target), linear_sampler},
+						{ gpu_texture_of(sea_copy.target), linear_sampler},
+						{    gpu_texture_of(ocean.target), linear_sampler},
+						{     gpu_texture_of(wake.target), linear_sampler}
+        });
 		air_state = make_state(
 				renderer, air_shader,
-				{{surface_tex, sampler},
-				 {effects_tex, sampler},
-				 {palette_tex, sampler},
-				 {gpu_texture_of(blur[0].target), sampler},
-				 {gpu_texture_of(blur[1].target), sampler},
-				 {gpu_texture_of(blur[2].target), sampler},
-				 {gpu_texture_of(blur[3].target), sampler},
-				 {index_tex, sampler},
-				 {gpu_texture_of(mask.target), sampler},
-				 {roof_tex, sampler}});
+				{
+						{                   surface_tex, sampler},
+						{                   effects_tex, sampler},
+						{                   palette_tex, sampler},
+						{gpu_texture_of(blur[0].target), sampler},
+						{gpu_texture_of(blur[1].target), sampler},
+						{gpu_texture_of(blur[2].target), sampler},
+						{gpu_texture_of(blur[3].target), sampler},
+						{                     index_tex, sampler},
+						{   gpu_texture_of(mask.target), sampler},
+						{                      roof_tex, sampler}
+        });
 		post_state = make_post_state();
 	}
 	if (!water_state || !air_state || !post_state) {
@@ -1219,11 +1276,13 @@ bool Light_renderer::resize_output(int w, int h) {
 SDL_GPURenderState* Light_renderer::make_post_state() {
 	return make_state(
 			renderer, post_shader,
-			{{gpu_texture_of(bloom[1].target), linear_sampler},
-			 {gpu_texture_of(bloom[3].target), linear_sampler},
-			 {surface_tex, sampler},
-			 {lut_tex, lut_nearest ? sampler : linear_sampler},
-			 {roof_tex, sampler}});
+			{
+					{gpu_texture_of(bloom[1].target),                         linear_sampler},
+					{gpu_texture_of(bloom[3].target),                         linear_sampler},
+					{                    surface_tex,                                sampler},
+					{						lut_tex, lut_nearest ? sampler : linear_sampler},
+					{					   roof_tex,								sampler}
+    });
 }
 
 /*
@@ -1256,14 +1315,14 @@ bool Light_renderer::load_lut(const std::string& name) {
 	const size_t             texels = size_t(lut.size) * lut.size * lut.size;
 	const size_t             bytes  = texels * (format == SDL_GPU_TEXTUREFORMAT_R16G16B16A16_UNORM ? 8 : 4);
 	SDL_GPUTextureCreateInfo info{};
-	info.type                 = SDL_GPU_TEXTURETYPE_3D;
-	info.format               = format;
-	info.usage                = SDL_GPU_TEXTUREUSAGE_SAMPLER;
-	info.width                = lut.size;
-	info.height               = lut.size;
-	info.layer_count_or_depth = lut.size;
-	info.num_levels           = 1;
-	SDL_GPUTexture* tex = SDL_CreateGPUTexture(device, &info);
+	info.type                           = SDL_GPU_TEXTURETYPE_3D;
+	info.format                         = format;
+	info.usage                          = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+	info.width                          = lut.size;
+	info.height                         = lut.size;
+	info.layer_count_or_depth           = lut.size;
+	info.num_levels                     = 1;
+	SDL_GPUTexture*                 tex = SDL_CreateGPUTexture(device, &info);
 	SDL_GPUTransferBufferCreateInfo tinfo{};
 	tinfo.usage                   = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
 	tinfo.size                    = Uint32(bytes);
@@ -1454,7 +1513,7 @@ bool Light_renderer::upload(
 	src.pixels_per_row = Light_frame::river_map_size;
 	src.rows_per_layer = Light_frame::river_map_size;
 	region.w = region.h = Light_frame::river_map_size;
-	region.texture = river_tex;
+	region.texture      = river_tex;
 	SDL_UploadToGPUTexture(pass, &src, &region, true);
 	SDL_EndGPUCopyPass(pass);
 	return SDL_SubmitGPUCommandBuffer(cmd);
@@ -1516,18 +1575,29 @@ static void Dump_inputs(
 	const int    h     = surface->h;
 	const size_t pitch = size_t(surface->pitch);
 	Relit_shim::dump_rows("index", static_cast<const unsigned char*>(surface->pixels), size_t(w), h, pitch, w, h, "R8");
-	Relit_shim::dump_rows("surface_plane", reinterpret_cast<const unsigned char*>(surface_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
-	Relit_shim::dump_rows("normal_plane", reinterpret_cast<const unsigned char*>(normal_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
-	Relit_shim::dump_rows("ceiling_plane", reinterpret_cast<const unsigned char*>(ceiling_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
+	Relit_shim::dump_rows(
+			"surface_plane", reinterpret_cast<const unsigned char*>(surface_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
+	Relit_shim::dump_rows(
+			"normal_plane", reinterpret_cast<const unsigned char*>(normal_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
+	Relit_shim::dump_rows(
+			"ceiling_plane", reinterpret_cast<const unsigned char*>(ceiling_plane), size_t(w) * 4, h, pitch * 4, w, h, "RGBA8");
 	Relit_shim::dump_rows("fx_layer", effects, size_t(w), h, pitch, w, h, "R8");
 	Relit_shim::dump_rows("glass_layer", glass, size_t(w), h, pitch, w, h, "R8");
 	Relit_shim::dump_bytes("palette_albedo", albedo, 256 * 3, 256, 1, "RGB8");
 	Relit_shim::dump_bytes("palette_live", live, 256 * 3, 256, 1, "RGB8");
-	Relit_shim::dump_bytes("roof_map", frame.roof_map.data(), frame.roof_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "RGBA8");
-	Relit_shim::dump_bytes("terrain_map", frame.terrain_map.data(), frame.terrain_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "R8");
-	Relit_shim::dump_bytes("leaf_map", frame.leaf_map.data(), frame.leaf_map.size() * 2, Light_frame::roof_map_w, Light_frame::roof_map_h, "R16");
-	Relit_shim::dump_bytes("print_map", frame.print_map.data(), frame.print_map.size(), Light_frame::print_map_size, Light_frame::print_map_size, "R8");
-	Relit_shim::dump_bytes("river_map", frame.river_map.data(), frame.river_map.size(), Light_frame::river_map_size, Light_frame::river_map_size, "RGBA8");
+	Relit_shim::dump_bytes(
+			"roof_map", frame.roof_map.data(), frame.roof_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h, "RGBA8");
+	Relit_shim::dump_bytes(
+			"terrain_map", frame.terrain_map.data(), frame.terrain_map.size(), Light_frame::roof_map_w, Light_frame::roof_map_h,
+			"R8");
+	Relit_shim::dump_bytes(
+			"leaf_map", frame.leaf_map.data(), frame.leaf_map.size() * 2, Light_frame::roof_map_w, Light_frame::roof_map_h, "R16");
+	Relit_shim::dump_bytes(
+			"print_map", frame.print_map.data(), frame.print_map.size(), Light_frame::print_map_size, Light_frame::print_map_size,
+			"R8");
+	Relit_shim::dump_bytes(
+			"river_map", frame.river_map.data(), frame.river_map.size(), Light_frame::river_map_size, Light_frame::river_map_size,
+			"RGBA8");
 }
 #endif
 bool Light_renderer::prepare(
@@ -1538,20 +1608,21 @@ bool Light_renderer::prepare(
 		load_lut(frame.lut);
 	}
 	if (!surface || !surface_plane || !normal_plane || !ceiling_plane || !effects || !glass || !resize(surface->w, surface->h)
-		|| !upload(surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live,
-				   frame.roof_map.size() == size_t(Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h)
-						   ? frame.roof_map.data()
-						   : nullptr,
-				   frame.terrain_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.terrain_map.data()
-																										  : nullptr,
-				   frame.terrain_raised,
-				   frame.leaf_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.leaf_map.data()
-																									   : nullptr,
-				   frame.print_map.size() == size_t(Light_frame::print_map_size) * Light_frame::print_map_size
-						   ? frame.print_map.data()
-						   : nullptr,
-				   frame.river_map.size() == size_t(4 * Light_frame::river_map_size * Light_frame::river_map_size)
-						   ? frame.river_map.data() : nullptr)) {
+		|| !upload(
+				surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live,
+				frame.roof_map.size() == size_t(Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h)
+						? frame.roof_map.data()
+						: nullptr,
+				frame.terrain_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.terrain_map.data()
+																									  : nullptr,
+				frame.terrain_raised,
+				frame.leaf_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.leaf_map.data()
+																								   : nullptr,
+				frame.print_map.size() == size_t(Light_frame::print_map_size) * Light_frame::print_map_size ? frame.print_map.data()
+																											: nullptr,
+				frame.river_map.size() == size_t(4 * Light_frame::river_map_size * Light_frame::river_map_size)
+						? frame.river_map.data()
+						: nullptr)) {
 		return false;
 	}
 #ifdef RELIT_CAPTURE_SHIM
@@ -1559,35 +1630,35 @@ bool Light_renderer::prepare(
 		Dump_inputs(surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live, frame);
 	}
 #endif
-	auto& u          = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
-	u                = Frame_uniforms{};
-	u.tex_size[0]    = float(width);
-	u.tex_size[1]    = float(height);
-	u.tex_size[2]    = float(SDL_GetTicks() - start_ticks) / 1000.0f;
-	u.tex_size[3]    = frame.classic() ? 1.0f : float(frame.view);
-	u.pass[1]        = contact_strength;
-	u.view_rect[0]   = view.x;
-	u.view_rect[1]   = view.y;
-	u.view_rect[2]   = view.w;
-	u.view_rect[3]   = view.h;
-	u.effects[0]     = frame.bloom;
-	u.effects[1]     = frame.tilt_shift;
-	u.effects[2]     = frame.vignette;
-	u.look[0]        = lut_ok ? std::clamp(frame.lut_strength, 0.0f, 1.0f) : 0.0f;
-	u.look[1]        = float(lut_size);
+	auto& u        = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
+	u              = Frame_uniforms{};
+	u.tex_size[0]  = float(width);
+	u.tex_size[1]  = float(height);
+	u.tex_size[2]  = float(SDL_GetTicks() - start_ticks) / 1000.0f;
+	u.tex_size[3]  = frame.classic() ? 1.0f : float(frame.view);
+	u.pass[1]      = contact_strength;
+	u.view_rect[0] = view.x;
+	u.view_rect[1] = view.y;
+	u.view_rect[2] = view.w;
+	u.view_rect[3] = view.h;
+	u.effects[0]   = frame.bloom;
+	u.effects[1]   = frame.tilt_shift;
+	u.effects[2]   = frame.vignette;
+	u.look[0]      = lut_ok ? std::clamp(frame.lut_strength, 0.0f, 1.0f) : 0.0f;
+	u.look[1]      = float(lut_size);
 	{
 		const Light_frame::Crt& t      = frame.crt;
 		const float             screen = float(std::max(out_height, 1)) / 768.0f;
-		u.crt[0]  = frame.crt_kind > 0 ? 1.0f : 0.0f;
-		u.crt[1]  = float(t.mask);
-		u.crt[2]  = t.curvature;
-		u.crt[3]  = t.mask_str;
-		u.crt2[0] = t.scanlines;
-		u.crt2[1] = t.beam_min;
-		u.crt2[2] = t.beam_max;
-		u.crt2[3] = t.halation;
-		u.crt3[0] = t.brightness;
-		u.crt3[1] = t.softness;
+		u.crt[0]                       = frame.crt_kind > 0 ? 1.0f : 0.0f;
+		u.crt[1]                       = float(t.mask);
+		u.crt[2]                       = t.curvature;
+		u.crt[3]                       = t.mask_str;
+		u.crt2[0]                      = t.scanlines;
+		u.crt2[1]                      = t.beam_min;
+		u.crt2[2]                      = t.beam_max;
+		u.crt2[3]                      = t.halation;
+		u.crt3[0]                      = t.brightness;
+		u.crt3[1]                      = t.softness;
 		u.crt3[2] = std::max(3.0f, std::round(t.triad * screen / 3.0f) * 3.0f);    // (Whole pixels a phosphor.)
 		u.crt3[3] = t.corners;
 	}
@@ -1596,8 +1667,8 @@ bool Light_renderer::prepare(
 	const int  hl    = hills ? frame.terrain_level : 0;
 	u.depth_cue[0]   = frame.classic() ? 0.0f : frame.depth_tuned ? frame.depth_relief : Light_frame::depth_relief_for(hl);
 	u.depth_cue[1]   = frame.classic() ? 0.0f : frame.depth_tuned ? frame.depth_haze : Light_frame::depth_haze_for(hl);
-	u.depth_cue[2] = frame.depth_radius;
-	u.depth_cue[3] = std::max(frame.depth_range, 1.0f);
+	u.depth_cue[2]   = frame.depth_radius;
+	u.depth_cue[3]   = std::max(frame.depth_range, 1.0f);
 	{
 		// The land's mean height round the view (the terrain map is
 		// quarter units), eased over a second or so as the view moves.
@@ -1611,48 +1682,50 @@ bool Light_renderer::prepare(
 			}
 			const float target = float(sum / double(frame.terrain_map.size())) * 0.25f;
 #ifdef RELIT_CAPTURE_SHIM
-			mean_z             = target;    // (The clock is held: no easing, so it doesn't depend on the frames before.)
+			mean_z = target;    // (The clock is held: no easing, so it doesn't depend on the frames before.)
 #else
-			const float dt     = std::min(float(now - last) / 1000.0f, 1.0f);
-			mean_z             = mean_z < 0.0f ? target : mean_z + (target - mean_z) * (1.0f - std::exp(-dt / 1.2f));
+			const float dt = std::min(float(now - last) / 1000.0f, 1.0f);
+			mean_z         = mean_z < 0.0f ? target : mean_z + (target - mean_z) * (1.0f - std::exp(-dt / 1.2f));
 #endif
 		} else {
 			mean_z = 0.0f;
 		}
-		last             = now;
-		u.depth_cue2[0]  = mean_z;
+		last            = now;
+		u.depth_cue2[0] = mean_z;
 	}
-	u.weather[0]     = frame.rain;
-	u.weather[1]     = frame.snow;
+	u.weather[0] = frame.rain;
+	u.weather[1] = frame.snow;
 	// (The ground outside stays wet or snowy while the party is underground;
 	// a cave's floor doesn't.)
-	u.weather[2]     = frame.dungeon ? 0.0f : frame.wetness;
-	u.weather[3]     = frame.dungeon ? 0.0f : frame.snow_cover;
-	u.sky_extra[0]   = frame.clouds;
-	u.sky_extra[1]   = frame.hd_water ? 1.0f : 0.0f;
-	u.river_info[0] = float(frame.river_tx);
-	u.river_info[1] = float(frame.river_ty);
-	u.river_info[2] = float(Light_frame::river_map_size * 2);
-	u.river_info[3] = frame.hd_water && !frame.dungeon && !frame.river_map.empty() ? 1.0f : 0.0f;
-	u.winter[0]     = frame.dungeon ? 0.0f : frame.gale;
-	u.winter[1]     = frame.gale_drift;
-	u.winter[2]     = frame.dungeon ? 0.0f : frame.ice;
-	u.winter[3]     = frame.dungeon ? 0.0f : frame.overcast;
+	u.weather[2]      = frame.dungeon ? 0.0f : frame.wetness;
+	u.weather[3]      = frame.dungeon ? 0.0f : frame.snow_cover;
+	u.sky_extra[0]    = frame.clouds;
+	u.sky_extra[1]    = frame.hd_water ? 1.0f : 0.0f;
+	u.river_info[0]   = float(frame.river_tx);
+	u.river_info[1]   = float(frame.river_ty);
+	u.river_info[2]   = float(Light_frame::river_map_size * 2);
+	u.river_info[3]   = frame.hd_water && !frame.dungeon && !frame.river_map.empty() ? 1.0f : 0.0f;
+	u.winter[0]       = frame.dungeon ? 0.0f : frame.gale;
+	u.winter[1]       = frame.gale_drift;
+	u.winter[2]       = frame.dungeon ? 0.0f : frame.ice;
+	u.winter[3]       = frame.dungeon ? 0.0f : frame.overcast;
 	const bool sea_on = frame.sea_sim && frame.hd_water && !frame.dungeon && !frame.classic();
-	u.sea_info[0]   = sea_on ? 1.0f : 0.0f;
-	u.sea_info[1]   = frame.sea_swell;
-	u.sea_info[2]   = float(frame.sea_debug);
-	u.sea_info[3]   = frame.wake_alpha;
+	u.sea_info[0]     = sea_on ? 1.0f : 0.0f;
+	u.sea_info[1]     = frame.sea_swell;
+	u.sea_info[2]     = float(frame.sea_debug);
+	u.sea_info[3]     = frame.wake_alpha;
 	// Lights glow in the air: a lot in caves, a little in fog and at night.
-	u.env[0] = frame.dungeon ? 1.0f : 0.0f;
-	u.env[1] = frame.dungeon ? 1.0f : std::max(0.6f * frame.fog, 0.25f + 0.2f * frame.rain);
-	u.env[2] = frame.dungeon ? 0.35f : 0.0f;
-	u.env[3] = frame.ceiling;
-	view_src[0]      = view.x;
-	view_src[1]      = view.y;
-	view_src[2]      = view.w;
-	view_src[3]      = view.h;
-	finish           = !frame.classic() && (frame.view == 0 || frame.view == 11 || frame.view == 13);    // (11, 13: the fog's and the gale's debug views, air.frag.)
+	u.env[0]    = frame.dungeon ? 1.0f : 0.0f;
+	u.env[1]    = frame.dungeon ? 1.0f : std::max(0.6f * frame.fog, 0.25f + 0.2f * frame.rain);
+	u.env[2]    = frame.dungeon ? 0.35f : 0.0f;
+	u.env[3]    = frame.ceiling;
+	view_src[0] = view.x;
+	view_src[1] = view.y;
+	view_src[2] = view.w;
+	view_src[3] = view.h;
+	finish      = !frame.classic()
+			 && (frame.view == 0 || frame.view == 11
+				 || frame.view == 13);    // (11, 13: the fog's and the gale's debug views, air.frag.)
 	compute_sky(frame, u);
 	int count = 0;
 	for (const Point_light& l : frame.lights) {
@@ -1678,7 +1751,7 @@ bool Light_renderer::prepare(
 		count++;
 	}
 	u.bounce[3] = float(count);
-	int n = 0;
+	int n       = 0;
 	for (const Fountain& f : frame.fountains) {
 		if (n == max_fountains) {
 			break;
@@ -1781,7 +1854,7 @@ bool Light_renderer::prepare(
 	}
 	u.fx[2][2] = frame.classic() ? 0.0f : frame.stereo;    // 3D (post.frag).
 	u.fx[2][3] = frame.classic() ? 0.0f : frame.ao;        // Ambient occlusion (ao.frag, lighting.frag).
-	n           = 0;
+	n          = 0;
 	for (const Drip& d : frame.drips) {
 		if (n == max_drips) {
 			break;
@@ -1822,8 +1895,8 @@ bool Light_renderer::prepare(
 		b[0]     = d.dx;
 		b[1]     = d.dy;
 		// (Asleep: 1 + the seed; awake: the seed alone.)
-		b[2]     = (d.asleep ? 1.0f : 0.0f) + std::clamp(d.seed, 0.0f, 0.999f);
-		b[3]     = d.phase;
+		b[2] = (d.asleep ? 1.0f : 0.0f) + std::clamp(d.seed, 0.0f, 0.999f);
+		b[3] = d.phase;
 		n++;
 	}
 	u.breath_info[1] = float(n);
@@ -1847,7 +1920,7 @@ bool Light_renderer::prepare(
 		n++;
 	}
 	u.extra[2] = float(n);
-	n           = 0;
+	n          = 0;
 	for (const Walker& w : frame.walkers) {
 		if (n == max_walkers) {
 			break;
@@ -1870,7 +1943,7 @@ bool Light_renderer::prepare(
 		if (n == max_wakes) {
 			break;
 		}
-		float* a = u.wakes[n];
+		float* a   = u.wakes[n];
 		float  ang = std::atan2(w.vy, w.vx);
 		if (ang < 0) {
 			ang += 6.2831853f;
@@ -1883,13 +1956,13 @@ bool Light_renderer::prepare(
 	}
 	u.wake_info[0] = float(n);
 	if (n > 0 && std::getenv("EXULT_DEBUG_WAKE")) {    // (Where the newest point lands on the grid, and the view.)
-		std::cout << "[wake] t " << u.tex_size[2] << " n " << n << " newest grid " << u.wakes[0][0] << "," << u.wakes[0][1] << " age "
-				  << frame.wakes[0].age << " view " << frame.world_x << "," << frame.world_y << std::endl;
+		std::cout << "[wake] t " << u.tex_size[2] << " n " << n << " newest grid " << u.wakes[0][0] << "," << u.wakes[0][1]
+				  << " age " << frame.wakes[0].age << " view " << frame.world_x << "," << frame.world_y << std::endl;
 	}
 	u.wake_info[1] = frame.hd_water && !frame.dungeon && !frame.classic() ? frame.wake_amp : 0.0f;
 	u.wake_info[2] = frame.wake_lambda;
 	u.wake_info[3] = frame.wake_speed;
-	n           = 0;
+	n              = 0;
 	for (const Footprint& f : frame.footprints) {
 		if (n == max_prints) {
 			break;
@@ -1928,7 +2001,8 @@ bool Light_renderer::prepare(
 	if (Relit_shim::dumping()) {    // (As set before the first pass: the passes change pass[], sea[] and tex_size[2] as they go.)
 		const char* const names[4] = {"uniform_block0", "uniform_block1", "uniform_block2", "uniform_block3"};
 		for (int i = 0; i < 4; i++) {
-			Relit_shim::dump_bytes(names[i], uniforms.data() + block_starts[i], block_starts[i + 1] - block_starts[i], 0, 0, "std140");
+			Relit_shim::dump_bytes(
+					names[i], uniforms.data() + block_starts[i], block_starts[i + 1] - block_starts[i], 0, 0, "std140");
 		}
 	}
 #endif
@@ -1967,8 +2041,13 @@ bool Light_renderer::prepare(
 	// at quarter size for a wider spread.
 	run_pass(glow);
 	const float half_w = 1.0f / ((width + 1) / 2), half_h = 1.0f / ((height + 1) / 2);
-	const float quarter_h = 1.0f / ((height + 3) / 4);
-	const float steps[4][2] = {{half_w, 0}, {0, half_h}, {2 * half_w, 0}, {0, quarter_h}};
+	const float quarter_h   = 1.0f / ((height + 3) / 4);
+	const float steps[4][2] = {
+			{    half_w,         0},
+            {         0,    half_h},
+            {2 * half_w,         0},
+            {         0, quarter_h}
+    };
 	for (int i = 0; i < 4; i++) {
 		u.pass[2] = steps[i][0];
 		u.pass[3] = steps[i][1];
@@ -2009,12 +2088,12 @@ void Light_renderer::step_sea(const Light_frame& frame, int origin_x, int origin
 	const float dy    = y - sea_y;
 	const bool  fresh = !sea_ready || frame.sea_reset || std::abs(dx) > 24.0f || std::abs(dy) > 24.0f || now < sea_time;
 	if (std::getenv("EXULT_SEA_LOG") && (dx != 0 || dy != 0)) {    // (How the grid moves with the view.)
-		std::cout << "[sea] t " << now << " d " << dx << " " << dy << " world " << frame.world_x << " " << frame.world_y << " origin "
-				  << origin_x << " " << origin_y << std::endl;
+		std::cout << "[sea] t " << now << " d " << dx << " " << dy << " world " << frame.world_x << " " << frame.world_y
+				  << " origin " << origin_x << " " << origin_y << std::endl;
 	}
 	// (A long pause, as while loading, steps on a little only.)
-	const float dt    = fresh ? 0.0f : std::clamp(now - sea_time, 0.0005f, 0.05f);
-	const int   steps = fresh ? 1 : std::min(3, int(std::ceil(dt * 60.0f - 0.01f)));
+	const float   dt      = fresh ? 0.0f : std::clamp(now - sea_time, 0.0005f, 0.05f);
+	const int     steps   = fresh ? 1 : std::min(3, int(std::ceil(dt * 60.0f - 0.01f)));
 	constexpr int warm_up = 120;
 	run_pass(ocean);
 	if (fresh) {
@@ -2045,11 +2124,11 @@ void Light_renderer::step_sea(const Light_frame& frame, int origin_x, int origin
 	u.sea[3] = 1;
 	run_pass(sea_copy);
 	u.sea[0] = u.sea[1] = u.sea[2] = u.sea[3] = 0;
-	sea_ready = true;
-	sea_time  = now;
-	sea_x     = x;
-	sea_y     = y;
-	Light_frame::get().sea_reset = false;
+	sea_ready                                 = true;
+	sea_time                                  = now;
+	sea_x                                     = x;
+	sea_y                                     = y;
+	Light_frame::get().sea_reset              = false;
 	if (!frame.sea_dump.empty()) {
 		std::ofstream out(frame.sea_dump, std::ios::binary);
 		out.write("SEA1", 4);
@@ -2100,8 +2179,8 @@ bool Light_renderer::draw(const SDL_FRect* dst) {
 	Relit_shim::dump_target(renderer, "lit");
 #endif
 
-	auto& u      = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
-	u.effects[3] = float(oh);
+	auto& u        = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
+	u.effects[3]   = float(oh);
 	const int skip = Light_frame::get().skip_passes;
 	SDL_SetRenderTarget(renderer, wet);
 	set_uniforms(water_state);

@@ -24,30 +24,28 @@
 
 #include "relit_stamp.h"
 
-#include "relit_data.h"
-#include "ignore_unused_variable_warning.h"
-#include "relit/lightrender.h"
-#include "shapeid.h"
-#include "vgafile.h"
-
 #include "barge.h"
 #include "chunks.h"
 #include "gamemap.h"
 #include "gamerend.h"
 #include "gamewin.h"
-#include "relit/hdlights.h"
 #include "ibuf8.h"
+#include "ignore_unused_variable_warning.h"
 #include "objiter.h"
+#include "relit/hdlights.h"
+#include "relit/lightrender.h"
+#include "relit_data.h"
+#include "relit_shim.h"
 #include "relit_terrain.h"
+#include "shapeid.h"
 #include "shapeinf.h"
+#include "vgafile.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <map>
 #include <tuple>
-
-#include "relit_shim.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
 #endif
@@ -61,7 +59,7 @@ int Light_brightness(const Game_object* obj, const Hd_light** kind) {
 		}
 		return 0;
 	}
-	const Hd_light* k     = Hd_object_table::get().light(obj->get_shapenum(), frame);
+	const Hd_light* k = Hd_object_table::get().light(obj->get_shapenum(), frame);
 	if (kind) {
 		*kind = k;
 	}
@@ -343,9 +341,9 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 		// its tiles, was rounded off its whole length, a dark line down the
 		// rock.)
 		if (top >= 0) {
-			const int ys   = info.get_3d_ytiles(frame);
-			const int xs   = info.get_3d_xtiles(frame);
-			int       east = 0;
+			const int ys    = info.get_3d_ytiles(frame);
+			const int xs    = info.get_3d_xtiles(frame);
+			int       east  = 0;
 			int       south = 0;
 			for (int i = 0; i < ys; i++) {
 				east += Range_at(t.tx + 1, t.ty - i, top, now) ? 0 : 1;
@@ -379,10 +377,15 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	// from the way it flies (and gently while it hovers).
 	if (const Barge_object* b = actor ? nullptr : Carpet_aloft();
 		b && obj->get_lift() == b->get_lift() && b->is_grouped_member(obj)) {
-		static constexpr int ways[4][2] = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};    // (Back from facing N, E, S, W.)
-		constexpr float      k          = 6.2831853f / 28.0f;                  // (A wave every 3.5 tiles.)
-		const int*           back       = ways[b->get_dir() & 3];
-		const auto [phase, pace]        = Carpet_waves(b);
+		constexpr static int ways[4][2] = {
+				{ 0,  1},
+                {-1,  0},
+                { 0, -1},
+                { 1,  0}
+        };        // (Back from facing N, E, S, W.)
+		constexpr float k        = 6.2831853f / 28.0f;    // (A wave every 3.5 tiles.)
+		const int*      back     = ways[b->get_dir() & 3];
+		const auto [phase, pace] = Carpet_waves(b);
 		int bx;
 		int by;
 		Game_window::get_instance()->get_shape_location(b, bx, by);
@@ -429,7 +432,7 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	if (Game_window::get_instance()->get_render()->is_window_lit(obj)) {
 		s.glow_min_e = -(1 << 20);
 		s.glow       = 20;    // Stained glass colours.
-		s.pane_glow = 22;    // Clear panes.
+		s.pane_glow  = 22;    // Clear panes.
 	}
 	// A dragon: the fire within shows through its art (its eyes, the gold
 	// plates of its belly), and its scales glimmer (glow kind 9; a drake,
@@ -462,7 +465,7 @@ bool Game_render::apply_magic_glow(Gbuf_stamp& s, int shape) {
 	if (!m) {
 		return false;
 	}
-	static constexpr uint8 kinds[] = {2, 3, 4, 5, 6, 7};    // By style (see gbuffer.h).
+	constexpr static uint8 kinds[] = {2, 3, 4, 5, 6, 7};    // By style (see gbuffer.h).
 	uint8                  kind    = kinds[m->style];
 	if (m->style == Hd_magic::Aura && !m->own) {
 		// Hue, 16-255.
@@ -475,9 +478,9 @@ bool Game_render::apply_magic_glow(Gbuf_stamp& s, int shape) {
 		}
 		kind = uint8(16 + std::lround(h * 239));
 	}
-	s.glow_kind = kind;
+	s.glow_kind  = kind;
 	s.glow_min_e = -(1 << 20);    // (All of it.)
-	s.glow      = uint8(std::max<int>(s.glow, 10 + 10 * m->strength));
+	s.glow       = uint8(std::max<int>(s.glow, 10 + 10 * m->strength));
 	// Fields are see-through: their pixels keep what's behind.
 	s.pane_kind = kind;
 	s.pane_glow = s.glow;
@@ -504,12 +507,14 @@ float Game_render::enchantment_hue(const Game_object* actor) {
 	}
 	return -1;
 }
+
 bool Game_render::is_ship_part(const Game_object* obj) const {
 	// Ships are barges whose pieces (hull, deck, rails, mast) are the ship
 	// shapes (changed from f2fdb21: listed in hd_lights.txt, 'ships').
 	const std::vector<int>& ships = Relit_data::get().ship_shapes;
 	return std::find(ships.begin(), ships.end(), obj->get_shapenum()) != ships.end();
 }
+
 /*
  *  Sand- and earth-coloured palette entries (tan, orange, brown).  In a
  *  piece of ground that's water (a shore) or grass (its edge), those pixels
@@ -558,14 +563,15 @@ static const bool* Grassy_colours() {
 	}
 	return grassy;
 }
+
 static bool Paint_hd_surf(Game_object* obj, int x, int y) {
-	Game_window* gwin = Game_window::get_instance();
-	Image_buffer8* ib = gwin->get_win()->get_ib8();
+	Game_window*   gwin = Game_window::get_instance();
+	Image_buffer8* ib   = gwin->get_win()->get_ib8();
 	if (!gwin->is_hd_lighting_on() || Light_frame::get().classic() || !Light_frame::get().hd_water || !ib->get_gbuffer()
 		|| !Hd_object_table::get().is_surf(obj->get_shapenum())) {
 		return false;
 	}
-	ShapeID coast(obj->get_shapenum(), obj->get_framenum() & 32, SF_SHAPES_VGA);
+	ShapeID            coast(obj->get_shapenum(), obj->get_framenum() & 32, SF_SHAPES_VGA);
 	const Shape_frame* frame = coast.get_shape();
 	if (!frame) {
 		return false;
@@ -604,7 +610,8 @@ void Game_render::relit_paint_chunk_flats(
 			const Gbuf_stamp sand  = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Sand));
 			const Gbuf_stamp track = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Track));
 			const Gbuf_stamp shiny = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Polished));
-			const Gbuf_stamp dusty = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Solid | Gbuf::Dusted));
+			const Gbuf_stamp dusty
+					= Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Solid | Gbuf::Dusted));
 			const bool* sandy  = Sandy_colours();
 			const bool* grassy = Grassy_colours();
 			for (int ty = 0; ty < c_tiles_per_chunk; ty++) {
@@ -613,9 +620,9 @@ void Game_render::relit_paint_chunk_flats(
 					if (flat.is_invalid()) {
 						continue;
 					}
-					const Gbuf::Material m = Hd_object_table::get().material(flat.get_shapenum(), flat.get_framenum());
-					const int px = xoff + tx * c_tilesize;
-					const int py = yoff + ty * c_tilesize;
+					const Gbuf::Material m  = Hd_object_table::get().material(flat.get_shapenum(), flat.get_framenum());
+					const int            px = xoff + tx * c_tilesize;
+					const int            py = yoff + ty * c_tilesize;
 					if (m == Gbuf::Swamp || m == Gbuf::Water || flat.get_info().is_water()) {
 						ib->set_gstamp(m == Gbuf::Swamp ? swamp : water);
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
@@ -624,11 +631,12 @@ void Game_render::relit_paint_chunk_flats(
 							ib->gmaterial_where(px, py, c_tilesize, c_tilesize, grassy, Gbuf::Water, Gbuf::Grass);
 						}
 					} else if (m == Gbuf::Grass || m == Gbuf::Sand || m == Gbuf::Track || m == Gbuf::Void || m == Gbuf::Polished) {
-						ib->set_gstamp(m == Gbuf::Grass   ? grass
-									   : m == Gbuf::Sand  ? sand
-									   : m == Gbuf::Track ? track
-									   : m == Gbuf::Void  ? space
-														  : shiny);
+						ib->set_gstamp(
+								m == Gbuf::Grass   ? grass
+								: m == Gbuf::Sand  ? sand
+								: m == Gbuf::Track ? track
+								: m == Gbuf::Void  ? space
+												   : shiny);
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
 						if (m == Gbuf::Grass) {
 							ib->gmaterial_where(px, py, c_tilesize, c_tilesize, sandy, Gbuf::Grass, Gbuf::Sand);
@@ -662,8 +670,8 @@ void Game_render::relit_paint_chunk_flat_rles(
 	Map_chunk*           olist = gwin->map->get_chunk(cx, cy);
 	Flat_object_iterator next(olist);    // Do flat RLE objects.
 	Game_object*         obj;
-	Image_buffer8*       ib = gwin->win->get_ib8();
-	const bool hd_look = gwin->shows_hd_weather();
+	Image_buffer8*       ib      = gwin->win->get_ib8();
+	const bool           hd_look = gwin->shows_hd_weather();
 	while ((obj = next.get_next()) != nullptr) {
 		if (hd_look && Hd_object_table::get().is_hidden(obj->get_shapenum())) {
 			obj->keep_animating();
@@ -697,10 +705,12 @@ std::vector<Game_object*>* Game_render::paint_log      = nullptr;
 int                        Game_render::circles        = 0;
 int                        Game_render::biggest_circle = 0;
 bool                       Game_render::plain_order    = false;
+
 namespace {
 	// (Game_object::order_index of one that's been painted.)
 	constexpr uint32 order_done = 0xffffffffu;
 }    // namespace
+
 /*
  *  Render an object after first rendering any that it depends on.
  *
@@ -923,11 +933,12 @@ void Game_render::relit_paint_group(size_t first) {
 		const int         frame = obj->get_framenum();
 		const bool        who   = obj->as_actor() != nullptr;
 		people += who;
-		group.push_back({obj, t.tx - info.get_3d_xtiles(frame) + 1, t.tx, t.ty - info.get_3d_ytiles(frame) + 1, t.ty,
-						 t.tz + info.get_3d_height() - 1, t.tz, obj->get_shapenum(), frame, who, 0, false});
+		group.push_back(
+				{obj, t.tx - info.get_3d_xtiles(frame) + 1, t.tx, t.ty - info.get_3d_ytiles(frame) + 1, t.ty,
+				 t.tz + info.get_3d_height() - 1, t.tz, obj->get_shapenum(), frame, who, 0, false});
 	}
 	circles++;
-	biggest_circle = std::max(biggest_circle, int(count));
+	biggest_circle        = std::max(biggest_circle, int(count));
 	constexpr size_t most = 64;    // (Scenery and people apart: no more than this.)
 	if (!people || count > most) {
 		Order_circle(group);
@@ -955,7 +966,7 @@ void Game_render::relit_paint_group(size_t first) {
 	}
 	// The units to order: each person, and the scenery by circles of its
 	// own (mostly of one).
-	int unit_of[most];
+	int                                    unit_of[most];
 	std::vector<std::vector<Order_member>> units;
 	for (size_t i = 0; i < count; i++) {
 		unit_of[i] = -1;
@@ -1086,4 +1097,3 @@ void Game_render::relit_paint_one(Game_object* obj) {
 /*
  *  Paint 'dirty' rectangle.
  */
-

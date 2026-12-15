@@ -746,9 +746,9 @@ void Map_chunk::set_terrain(Chunk_terrain* ter) {
  */
 
 void Map_chunk::add_dependencies(
-		Game_object*   newobj,     // Object to add.
-		Ordering_info& newinfo,    // Info. for new object's ordering.
-		bool           older_only  // Only those after newobj in the list.
+		Game_object*   newobj,       // Object to add.
+		Ordering_info& newinfo,      // Info. for new object's ordering.
+		bool           older_only    // Only those after newobj in the list.
 ) {
 	Game_object*            obj;    // Figure dependencies.
 	Nonflat_object_iterator next(this);

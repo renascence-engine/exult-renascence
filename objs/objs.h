@@ -59,6 +59,7 @@ class Dead_body;
 class Ordering_info;
 #ifdef RELIT_CAPTURE_SHIM
 class Game_object;
+
 // (Test build: the painter's dependency sets are ordered by when each object
 // was made, not by its address, which changes from run to run.)
 struct Relit_object_less {
@@ -99,7 +100,7 @@ private:
 
 public:
 #ifdef RELIT_CAPTURE_SHIM
-	using Game_object_set = std::set<Game_object*, Relit_object_less>;
+	using Game_object_set                  = std::set<Game_object*, Relit_object_less>;
 	static inline uint32 relit_next_serial = 0;
 	uint32               relit_serial      = ++relit_next_serial;    // (Test build: order made.)
 #else
@@ -324,6 +325,7 @@ public:
 	void         paint_bbox(int pix);
 	// Make this class abstract.
 	virtual void paint_terrain() = 0;
+
 	// Keep an animated object's animator (and its sound) running when the Relit lighting draws it in its own way
 	// instead of calling paint().
 	virtual void keep_animating() {}

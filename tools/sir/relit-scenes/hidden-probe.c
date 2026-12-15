@@ -13,6 +13,7 @@
 #include <string.h>
 #ifdef _WIN32
 #	include <windows.h>
+
 static BOOL CALLBACK Enum_cb(HWND h, LPARAM unused) {
 	(void)unused;
 	DWORD pid = 0;
@@ -21,11 +22,12 @@ static BOOL CALLBACK Enum_cb(HWND h, LPARAM unused) {
 		char cls[128] = "", title[128] = "";
 		GetClassNameA(h, cls, sizeof cls);
 		GetWindowTextA(h, title, sizeof title);
-		printf("TOPLEVEL hwnd=%p class=%s title='%s' visible=%d iconic=%d\n", (void*)h, cls, title,
-		       IsWindowVisible(h) ? 1 : 0, IsIconic(h) ? 1 : 0);
+		printf("TOPLEVEL hwnd=%p class=%s title='%s' visible=%d iconic=%d\n", (void*)h, cls, title, IsWindowVisible(h) ? 1 : 0,
+			   IsIconic(h) ? 1 : 0);
 	}
 	return TRUE;
 }
+
 static void List_windows(void) {
 	printf("--- top-level windows of this process ---\n");
 	EnumWindows(Enum_cb, 0);
@@ -42,8 +44,8 @@ int main(int argc, char** argv) {
 		return 2;
 	}
 	printf("video_driver=%s\n", SDL_GetCurrentVideoDriver());
-	SDL_WindowFlags fl = SDL_WINDOW_HIGH_PIXEL_DENSITY | (hidden ? SDL_WINDOW_HIDDEN : 0);
-	SDL_Window* win = SDL_CreateWindow("probe", 960, 600, fl);
+	SDL_WindowFlags fl  = SDL_WINDOW_HIGH_PIXEL_DENSITY | (hidden ? SDL_WINDOW_HIDDEN : 0);
+	SDL_Window*     win = SDL_CreateWindow("probe", 960, 600, fl);
 	if (!win) {
 		printf("FAIL SDL_CreateWindow: %s\n", SDL_GetError());
 		return 3;
@@ -55,20 +57,20 @@ int main(int argc, char** argv) {
 		return 4;
 	}
 	printf("renderer=%s\n", SDL_GetRendererName(r));
-	SDL_PropertiesID rp = SDL_GetRendererProperties(r);
-	SDL_GPUDevice* dev = SDL_GetPointerProperty(rp, SDL_PROP_RENDERER_GPU_DEVICE_POINTER, NULL);
+	SDL_PropertiesID rp  = SDL_GetRendererProperties(r);
+	SDL_GPUDevice*   dev = SDL_GetPointerProperty(rp, SDL_PROP_RENDERER_GPU_DEVICE_POINTER, NULL);
 	if (dev) {
 		printf("gpu_driver=%s\n", SDL_GetGPUDeviceDriver(dev));
 		SDL_PropertiesID dp = SDL_GetGPUDeviceProperties(dev);
 		printf("gpu_name=%s\n", SDL_GetStringProperty(dp, SDL_PROP_GPU_DEVICE_NAME_STRING, "?"));
 		printf("gpu_driver_info=%s %s\n", SDL_GetStringProperty(dp, SDL_PROP_GPU_DEVICE_DRIVER_NAME_STRING, "?"),
-		       SDL_GetStringProperty(dp, SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING, "?"));
+			   SDL_GetStringProperty(dp, SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING, "?"));
 	} else {
 		printf("gpu_device=none\n");
 	}
 	SDL_SetRenderVSync(r, 0);
-	int bad = 0;
-	Uint64 t0 = SDL_GetTicks();
+	int    bad = 0;
+	Uint64 t0  = SDL_GetTicks();
 	for (int i = 0; i < frames; i++) {
 		SDL_SetRenderDrawColor(r, 10, 200, 30, 255);
 		SDL_RenderClear(r);
@@ -96,8 +98,7 @@ int main(int argc, char** argv) {
 	}
 	printf("frames=%d ms=%llu\n", frames, (unsigned long long)(SDL_GetTicks() - t0));
 	SDL_WindowFlags nf = SDL_GetWindowFlags(win);
-	printf("sdl_window_flags hidden=%d minimized=%d\n", (nf & SDL_WINDOW_HIDDEN) ? 1 : 0,
-	       (nf & SDL_WINDOW_MINIMIZED) ? 1 : 0);
+	printf("sdl_window_flags hidden=%d minimized=%d\n", (nf & SDL_WINDOW_HIDDEN) ? 1 : 0, (nf & SDL_WINDOW_MINIMIZED) ? 1 : 0);
 	List_windows();
 	printf("RESULT %s\n", bad ? "BAD" : "OK");
 	SDL_DestroyRenderer(r);

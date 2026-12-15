@@ -78,12 +78,12 @@
 #include "mouse.h"
 #include "palette.h"
 #include "party.h"
+#include "relit_shim.h"
 #include "sdlrwopsistream.h"
 #include "sdlrwopsostream.h"
 #include "smoothzoom.h"
 #include "touchui.h"
 #include "u7drag.h"
-#include "relit_shim.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SHIM_TICKS() Relit_shim::game_ticks()
 #else

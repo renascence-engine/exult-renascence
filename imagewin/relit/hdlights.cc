@@ -27,22 +27,21 @@
 
 #include "hdlights.h"
 
-#include "relit_data.h"
-
 #include "game.h"
 #include "items.h"
+#include "relit_data.h"
 #include "shapeid.h"
 #include "utils.h"
 #include "vgafile.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <algorithm>
-#include <cstdlib>
 #include <utility>
 
 namespace {
@@ -77,7 +76,9 @@ namespace {
 	// (Colours like #ffb060 also start with '#'.)
 	std::string strip_comment(const std::string& line) {
 		for (size_t i = 0; i < line.size(); i++) {
-			if (line[i] == '#' && (line.find_first_not_of(" \t") == i || i + 1 == line.size() || std::isspace(static_cast<unsigned char>(line[i + 1])))) {
+			if (line[i] == '#'
+				&& (line.find_first_not_of(" \t") == i || i + 1 == line.size()
+					|| std::isspace(static_cast<unsigned char>(line[i + 1])))) {
 				return line.substr(0, i);
 			}
 		}
@@ -110,7 +111,7 @@ const std::vector<Hd_river>& Hd_object_table::river_paths() {
  *  Read hd_lights.txt for the current game.
  */
 void Hd_object_table::load() {
-	loaded_game = Game::get_game_type();
+	loaded_game             = Game::get_game_type();
 	Shapes_vga_file& shapes = Shape_manager::get_instance()->get_shapes();
 	const int        num    = shapes.get_num_shapes();
 	lights.assign(num, {});
@@ -153,8 +154,8 @@ void Hd_object_table::load() {
 		std::cerr << "Lighting: can't read '" << path << "'; using default lights" << std::endl;
 		return;
 	}
-	const std::string section = loaded_game == SERPENT_ISLE ? "[si]" : "[bg]";
-	bool              ours    = false;
+	const std::string                                   section = loaded_game == SERPENT_ISLE ? "[si]" : "[bg]";
+	bool                                                ours    = false;
 	std::vector<std::pair<std::string, Gbuf::Material>> name_words;
 	std::vector<std::pair<int, Gbuf::Material>>         shape_materials;
 	std::string                                         line;
@@ -175,8 +176,8 @@ void Hd_object_table::load() {
 		try {
 			if (cmd == "river") {
 				Hd_river river;
-				ok = (ls >> river.map >> river.speed >> river.radius) && river.map >= 0
-					 && river.speed > 0 && river.speed <= 12 && river.radius > 0 && river.radius <= 64;
+				ok = (ls >> river.map >> river.speed >> river.radius) && river.map >= 0 && river.speed > 0 && river.speed <= 12
+					 && river.radius > 0 && river.radius <= 64;
 				float x, y;
 				while (ok && (ls >> x)) {
 					ok = (ls >> y) && x >= 0 && x < 3072 && y >= 0 && y < 3072;
@@ -299,8 +300,7 @@ void Hd_object_table::load() {
 						dusty[shape] = true;
 					}
 				}
-			} else if (
-					cmd == "bare" || cmd == "joined" || cmd == "flat" || cmd == "surf" || cmd == "dunes" || cmd == "paved") {
+			} else if (cmd == "bare" || cmd == "joined" || cmd == "flat" || cmd == "surf" || cmd == "dunes" || cmd == "paved") {
 				int shape;
 				while (ls >> shape) {
 					ok = ok && shape >= 0 && shape < num;
@@ -310,7 +310,8 @@ void Hd_object_table::load() {
 						 : cmd == "flat"   ? flat
 						 : cmd == "dunes"  ? dunes
 						 : cmd == "paved"  ? paved
-										   : surf)[shape] = true;
+										   : surf)[shape]
+								= true;
 					}
 				}
 			} else if (cmd == "height") {
@@ -413,8 +414,9 @@ void Hd_object_table::load() {
 				std::string which;
 				std::string kind;
 				ok = bool(ls >> which >> kind)
-					 && (kind == "solid" || kind == "rounded" || kind == "stone" || kind == "roof" || kind == "water" || kind == "swamp" || kind == "forest"
-						|| kind == "grass" || kind == "sand" || kind == "track" || kind == "void" || kind == "polished" || kind == "cave");
+					 && (kind == "solid" || kind == "rounded" || kind == "stone" || kind == "roof" || kind == "water"
+						 || kind == "swamp" || kind == "forest" || kind == "grass" || kind == "sand" || kind == "track"
+						 || kind == "void" || kind == "polished" || kind == "cave");
 				const size_t colon = which.find(':');
 				int          shape = -1;
 				int          frame = -1;
@@ -424,19 +426,19 @@ void Hd_object_table::load() {
 					ok    = shape >= 0 && shape < num && !which.empty() && std::isdigit(static_cast<unsigned char>(which[0]));
 				}
 				if (ok) {
-					const Gbuf::Material m = kind == "roof"		 ? Gbuf::Roof
-											 : kind == "rounded" ? Gbuf::Organic
-											 : kind == "stone"	 ? Gbuf::Stone
-											 : kind == "water"	 ? Gbuf::Water
-											 : kind == "swamp"	 ? Gbuf::Swamp
-											 : kind == "forest"	 ? Gbuf::Forest
-											 : kind == "grass"	 ? Gbuf::Grass
-											 : kind == "sand"	 ? Gbuf::Sand
-											 : kind == "track"	 ? Gbuf::Track
-											 : kind == "void"	 ? Gbuf::Void
+					const Gbuf::Material m = kind == "roof"       ? Gbuf::Roof
+											 : kind == "rounded"  ? Gbuf::Organic
+											 : kind == "stone"    ? Gbuf::Stone
+											 : kind == "water"    ? Gbuf::Water
+											 : kind == "swamp"    ? Gbuf::Swamp
+											 : kind == "forest"   ? Gbuf::Forest
+											 : kind == "grass"    ? Gbuf::Grass
+											 : kind == "sand"     ? Gbuf::Sand
+											 : kind == "track"    ? Gbuf::Track
+											 : kind == "void"     ? Gbuf::Void
 											 : kind == "polished" ? Gbuf::Polished
-											 : kind == "cave"	 ? Gbuf::Cave
-																 : Gbuf::Solid;
+											 : kind == "cave"     ? Gbuf::Cave
+																  : Gbuf::Solid;
 					if (frame >= 0) {
 						frame_materials[{shape, frame}] = m;
 					} else {

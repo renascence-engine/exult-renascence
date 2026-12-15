@@ -40,7 +40,7 @@ namespace {
 	// point.
 	struct Table {
 		std::vector<float> rgb;
-		int                n = 0;
+		int                n     = 0;
 		bool               is_3d = true;
 		float              lo[3] = {0, 0, 0};
 		float              hi[3] = {1, 1, 1};

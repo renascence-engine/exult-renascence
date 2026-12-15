@@ -54,7 +54,7 @@ public:
 	static int moon_phase(int moon, int dom);
 	// How far through its cycle each moon is (game minutes), 0-1 (0 new, 0.5 full), moving on smoothly.
 	// 'held_dom' (1-28, testing) keeps the moons as on that day of their month.
-	static void moons_for(double minutes, float phase[2], int held_dom = -1);
+	static void     moons_for(double minutes, float phase[2], int held_dom = -1);
 	static Climate& get();
 	// Is it deciding the seasons?  (Black Gate, the Relit lighting's weather, and seasons on in its options.)
 	static bool active();

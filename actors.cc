@@ -844,9 +844,8 @@ void Actor::change_frame(int frnum) {
 		if (Game_object::order_beside && frnum != oldf) {
 			const TileRect    now  = gwin->get_shape_rect(this);
 			const Shape_info& info = get_info();
-			if (now.x < before.x || now.y < before.y || now.x + now.w > before.x + before.w
-				|| now.y + now.h > before.y + before.h || info.get_3d_xtiles(frnum) != info.get_3d_xtiles(oldf)
-				|| info.get_3d_ytiles(frnum) != info.get_3d_ytiles(oldf)) {
+			if (now.x < before.x || now.y < before.y || now.x + now.w > before.x + before.w || now.y + now.h > before.y + before.h
+				|| info.get_3d_xtiles(frnum) != info.get_3d_xtiles(oldf) || info.get_3d_ytiles(frnum) != info.get_3d_ytiles(oldf)) {
 				get_chunk()->sort_object(this);
 			}
 		}
@@ -950,8 +949,10 @@ inline void Actor::movef(Map_chunk* old_chunk, Map_chunk* new_chunk, int new_sx,
 	if (trace_steps) {
 		const Tile_coord t = get_tile();
 		std::cout << "[step] " << SDL_GetTicks() << " " << get_npc_num() << " " << get_shapenum() << " "
-				  << (this == gwin->get_main_actor() ? "avatar" : is_in_party() ? "party" : "other") << " " << frame_time << " "
-				  << t.tx << "," << t.ty << std::endl;
+				  << (this == gwin->get_main_actor() ? "avatar"
+					  : is_in_party()                ? "party"
+													 : "other")
+				  << " " << frame_time << " " << t.tx << "," << t.ty << std::endl;
 	}
 	// (The reference's smooth walking, on by its default: the party's steps straight left or right are quicker.)
 	if (old_chunk && !is_pos_invalid() && (this == gwin->get_main_actor() || this == gwin->get_camera_actor() || is_in_party())) {
@@ -1565,7 +1566,7 @@ void Actor::follow(const Actor* leader) {
 		dist    = 2 + party_id / 3;
 #ifdef RELIT_CAPTURE_SHIM
 		if (party_id >= 0 && Game_object::order_beside) {    // (Test build, Relit mode.)
-			dist = 3 + party_id;    // (The reference's smooth walking: further back, each in turn.)
+			dist = 3 + party_id;                             // (The reference's smooth walking: further back, each in turn.)
 		}
 #endif
 		goal    = leader->get_dest();

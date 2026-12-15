@@ -217,6 +217,7 @@ public:
 	~Animated_object() override;
 	// Render.
 	void paint() override;
+
 	void keep_animating() override {
 		animator->want_animation();
 	}
@@ -239,6 +240,7 @@ public:
 	~Animated_ireg_object() override;
 	// Render.
 	void paint() override;
+
 	void keep_animating() override {
 		animator->want_animation();
 	}
@@ -263,6 +265,7 @@ public:
 	~Animated_ifix_object() override;
 	// Render.
 	void paint() override;
+
 	void keep_animating() override {
 		animator->want_animation();
 	}

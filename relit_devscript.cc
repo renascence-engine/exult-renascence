@@ -74,8 +74,8 @@
 
 namespace {
 	std::deque<std::string> commands;
-	bool                    loaded = false;
-	Uint64                  resume = 0;    // Don't run before this tick.
+	bool                    loaded       = false;
+	Uint64                  resume       = 0;    // Don't run before this tick.
 	int                     track_frames = 0;    // 'track': frames still to log.
 
 	void parse(const std::string& text) {
@@ -301,14 +301,14 @@ void Relit_dev_script_tick() {
 	if (track_frames > 0) {
 		// (As the reference's, in the same layout for bench_5080_stats.py; it has no superchunk, land or re-sort
 		// counts here, so those are 0.)
-		Game_window*                  gw   = Game_window::get_instance();
-		const Relit_shim::Prof&       prof = Relit_shim::prof();
-		const Actor*                  av   = gw->get_main_actor();
+		Game_window*            gw   = Game_window::get_instance();
+		const Relit_shim::Prof& prof = Relit_shim::prof();
+		const Actor*            av   = gw->get_main_actor();
 		track_frames--;
 		std::cout << "[track] " << SDL_GetTicks() << " cam " << prof.cam_x << " " << prof.cam_y << " av " << prof.av_x << " "
-				  << prof.av_y << " us " << prof.logic << " " << prof.paint << " " << prof.lights << " " << prof.present
-				  << " tile " << (av ? av->get_tile().tx : 0) << " frame " << (av ? av->get_framenum() : 0)
-				  << " reads 0 0 land 0 resorts 0 0" << std::endl;
+				  << prof.av_y << " us " << prof.logic << " " << prof.paint << " " << prof.lights << " " << prof.present << " tile "
+				  << (av ? av->get_tile().tx : 0) << " frame " << (av ? av->get_framenum() : 0) << " reads 0 0 land 0 resorts 0 0"
+				  << std::endl;
 	}
 	if (running || !active() || !Game_window::get_instance()->get_main_actor()) {
 		return;

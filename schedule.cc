@@ -51,6 +51,7 @@
 #include "monstinf.h"
 #include "path.h"
 #include "paths.h"
+#include "relit_shim.h"
 #include "schedule.h"
 #include "span.h"
 #include "ucmachine.h"
@@ -63,8 +64,6 @@
 #include <array>
 #include <string>
 #include <vector>
-
-#include "relit_shim.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
 #endif
