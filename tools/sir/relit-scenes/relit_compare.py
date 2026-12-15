@@ -401,6 +401,24 @@ def tile_rects(rects: list, index_w: int, index_h: int, view_w: int, view_h: int
              (x1 - mx) // 8 + ROOF_MAP_MARGIN + 1, (y1 - my) // 8 + ROOF_MAP_MARGIN + 1) for x0, y0, x1, y1 in rects]
 
 
+def rects_for(rects: list, tw: int, th: int, index_w: int, index_h: int, view) -> list:
+    """The index-space rects in a target's space: the same size, a fraction of it (bloom, glow), or the window's
+    (lit, wet, air: the view fitted and centred in it, without the G-buffer's margin). None if it can't be mapped."""
+    if (tw, th) == (index_w, index_h):
+        return rects
+    for k in (2, 4, 8, 16):
+        if (tw, th) == (index_w // k, index_h // k):
+            return [(x0 // k - 1, y0 // k - 1, x1 // k + 1, y1 // k + 1) for x0, y0, x1, y1 in rects]
+    if not view:
+        return None
+    vw, vh = view
+    mx, my = (index_w - vw) // 2, (index_h - vh) // 2
+    sc = min(tw / vw, th / vh)
+    ox, oy = (tw - vw * sc) / 2, (th - vh * sc) / 2
+    return [(int((x0 - mx) * sc + ox) - 1, int((y0 - my) * sc + oy) - 1, int((x1 - mx) * sc + ox) + 1,
+             int((y1 - my) * sc + oy) + 1) for x0, y0, x1, y1 in rects]
+
+
 def grow(rects: list, m: int) -> list:
     return [(x0 - m, y0 - m, x1 + m, y1 + m) for x0, y0, x1, y1 in rects]
 
@@ -549,10 +567,12 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
     def masked(a, b, da, db):
         """Bytes of both items, the test's masked with the reference's where non-party actors are."""
         x, y = raw(dr, da), raw(dt, db)
-        if rects and (da["w"], da["h"]) == mask_dims:
-            use = shadow_rects if da["file"].rsplit(".", 1)[0] in L2_TARGETS else rects  # (Pass targets: shadows too.)
-            y, n = apply_mask(x, y, da["w"], da["h"], use)
-            out["masked"]["pixels"] = max(out["masked"]["pixels"], n)
+        is_pass = da["file"].rsplit(".", 1)[0] in L2_TARGETS
+        if rects and da["w"] and da["h"] and ((da["w"], da["h"]) == mask_dims or is_pass):
+            use = rects_for(shadow_rects if is_pass else rects, da["w"], da["h"], mask_dims[0], mask_dims[1], view)
+            if use is not None:  # (Pass targets: the NPCs' shadows too.)
+                y, n = apply_mask(x, y, da["w"], da["h"], use)
+                out["masked"]["pixels"] = max(out["masked"]["pixels"], n)
         elif rects and view and da["file"].startswith(("roof_map", "leaf_map")):
             y, _ = apply_mask(x, y, da["w"], da["h"], tile_rects(rects, mask_dims[0], mask_dims[1], view[0], view[1]))
         return x, y
