@@ -1075,6 +1075,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	std::vector<const Game_object*>             daylight_objs;     // Let daylight into rooms.
 	int                                         tree_count = 0;    // Trees round the view.
 	std::vector<const Game_object*>             sunlit;
+	std::vector<std::array<float, 3>>           forest;    // Trees (crown's middle, ground).
 	std::vector<const Game_object*>             magic_objs;
 	std::vector<Actor*>                         enchanted;    // Actors: magic weapons, enchantments.
 	std::vector<std::pair<float, Smoke_source>> smokes;       // Likewise.
@@ -1171,10 +1172,23 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 						smokes.push_back({sx * sx + sy * sy, s});
 					}
 				}
-				// Autumn trees drop their leaves.  (Changed from f2fdb21: wisps
-				// and creatures are not in phase 1 of the port.)
+				// Autumn trees drop their leaves.  (Changed from f2fdb21: creatures
+				// are not in the port yet.)
 				if (!dungeon && !has_dungeon && table.material(obj->get_shapenum(), obj->get_framenum()) == Gbuf::Forest) {
 					tree_count++;
+					{
+						int x;
+						int y;
+						gwin->get_shape_location(obj, x, y);
+						const Gbuf_stamp   box = Object_stamp(obj, x, y);
+						const Shape_frame* fr  = obj->get_shape();
+						const float        sx  = x - fr->get_xleft() + 0.5f * fr->get_width();
+						const float        sy  = y - fr->get_yabove() + 0.5f * fr->get_height();
+						// (Wisps appear where they'll be seen.)
+						if (sx > 40 && sy > 40 && sx < gwin->get_width() - 40 && sy < gwin->get_height() - 40) {
+							forest.push_back({sx + box.zb, sy + box.zb, float(box.za)});
+						}
+					}
 					const std::array<float, 4>& leaf = Autumn_of(obj->get_shape(), obj->get_shapenum(), obj->get_framenum());
 					if (leaf[3] > 0) {
 						int x;
@@ -1840,6 +1854,84 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		}
 	}
 
+	// A will-o'-the-wisp now and then in the woods: it fades in among the
+	// trees, drifts and bobs for a while, lighting the leaves round it,
+	// then fades away.  More often at night.
+	struct Wisp_state {
+		bool   alive = false;
+		float  x = 0, y = 0, ground = 0;    // World pixels (not screen-relative).
+		float  seed = 0;
+		Uint64 born = 0, next = 0;
+		float  life = 0;
+	};
+
+	static Wisp_state ws;
+	static uint32     rng      = 0x9e3779b9u;
+	auto              random01 = [&]() {
+        rng ^= rng << 13;
+        rng ^= rng >> 17;
+        rng ^= rng << 5;
+        return (rng & 0xffffff) / float(0x1000000);
+	};
+	const Uint64 wisp_now     = SDL_GetTicks();
+	const float  wisp_world_x = float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+	const float  wisp_world_y = float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+	const bool   night        = frame_out.hour < frame_out.sunrise() + 1.5f || frame_out.hour > frame_out.sunset() - 2.0f;
+	if (!frame_out.on(Light_frame::Fx_wildlife)) {
+		ws.alive = false;
+	}
+	if (!ws.alive && wisp_now >= ws.next && forest.size() >= 10 && !dungeon && frame_out.on(Light_frame::Fx_wildlife)) {
+		const auto& tree = forest[size_t(random01() * forest.size()) % forest.size()];
+		const float a    = random01() * 6.2832f;
+		ws               = {true,
+							tree[0] + std::cos(a) * 12 + wisp_world_x,
+							tree[1] + std::sin(a) * 12 + wisp_world_y,
+							tree[2],
+							random01(),
+							wisp_now,
+							0,
+							9.0f + 5.0f * random01()};
+	}
+	if (ws.alive) {
+		const float t = (wisp_now - ws.born) / 1000.0f;
+		if (t > ws.life) {
+			ws.alive = false;
+			ws.next  = wisp_now + Uint64(1000 * (night ? 6 + 10 * random01() : 25 + 30 * random01()));
+		} else {
+			const float s = ws.seed * 40;
+			const float alpha
+					= std::min(t / 1.5f, 1.0f) * std::min((ws.life - t) / 2.5f, 1.0f) * (0.85f + 0.15f * std::sin(t * 7.0f + s));
+			Wisp w;
+			w.x = ws.x - wisp_world_x + std::sin(t * 0.45f + s) * 10 + t * 1.2f;
+			w.y = ws.y - wisp_world_y + std::cos(t * 0.33f + s) * 8;
+			// It rises out of the ground as it appears, and drifts up a little
+			// as it goes.
+			const float rise = 1.0f - std::exp(-t / 1.2f);
+			w.z              = ws.ground + 2.0f + 9.0f * rise + 2.5f * std::sin(t * 0.9f + s) * rise + 1.0f * std::sin(t * 2.3f)
+				  + std::max(0.0f, t - (ws.life - 2.5f)) * 2.0f;
+			w.alpha = std::max(alpha, 0.0f);
+			frame_out.wisps.push_back(w);
+			Hd_light kind;
+			kind.r          = 0.35f;
+			kind.g          = 0.85f;
+			kind.b          = 0.7f;
+			kind.flicker    = 0.1f;
+			Point_light l   = Light_for(kind, 4);
+			const float dim = w.alpha * (night ? 1.0f : 0.5f);
+			l.r *= dim;
+			l.g *= dim;
+			l.b *= dim;
+			l.x      = w.x;
+			l.y      = w.y;
+			l.z      = w.z;
+			l.half_x = 0;
+			l.half_y = 0;
+			l.z_min  = w.z;
+			l.z_max  = w.z;
+			lights.push_back(l);
+			frame_out.motes.push_back({w.x, w.y, w.z - 2.0f, 4.0f, 0.3f * w.alpha, 0.8f * w.alpha, 0.65f * w.alpha});
+		}
+	}
 	// People, as capsules for their shadows: where they are, how wide and how
 	// tall they're drawn.  (Changed from f2fdb21: position, radius and height
 	// only, standing still on dry ground; footprints, breath, wading, dust,
