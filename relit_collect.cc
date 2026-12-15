@@ -1525,11 +1525,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		return a.first < b.first;
 	});
 	for (const auto& [d, s] : smokes) {
-		bool near = false;
+		bool close_by = false;
 		for (const Smoke_source& o : frame_out.smokes) {
-			near = near || (std::abs(o.x - s.x) < 20 && std::abs(o.y - s.y) < 20);
+			close_by = close_by || (std::abs(o.x - s.x) < 20 && std::abs(o.y - s.y) < 20);
 		}
-		if (!near && frame_out.smokes.size() < 16 && frame_out.on(Light_frame::Fx_smoke)) {
+		if (!close_by && frame_out.smokes.size() < 16 && frame_out.on(Light_frame::Fx_smoke)) {
 			frame_out.smokes.push_back(s);
 		}
 	}

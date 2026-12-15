@@ -1268,9 +1268,9 @@ void Game_window::add_dirty_apart(const TileRect& r0) {
 	while (merged) {
 		merged = false;
 		for (size_t i = 0; i < dirty_rects.size(); i++) {
-			TileRect near = dirty_rects[i];
-			near.enlarge(c_tilesize);
-			if (near.intersects(r)) {
+			TileRect close_by = dirty_rects[i];
+			close_by.enlarge(c_tilesize);
+			if (close_by.intersects(r)) {
 				r = dirty_rects[i].add(r);
 				dirty_rects.erase(dirty_rects.begin() + long(i));
 				merged = true;
