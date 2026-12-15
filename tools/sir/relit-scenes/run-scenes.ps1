@@ -27,7 +27,9 @@ param(
 	[switch]$ListOnly
 )
 $ErrorActionPreference = 'Stop'
-$VideoXml = ($Video.Split(',') | Where-Object { $_ } | ForEach-Object { $k, $v = $_.Split('='); "<$k>$v</$k>" }) -join ''
+# (A key may be a path, 'hd_effects/wildlife=no' -> <hd_effects><wildlife>no</wildlife></hd_effects>.)
+$VideoXml = ($Video.Split(',') | Where-Object { $_ } | ForEach-Object { $k, $v = $_.Split('='); $p = $k.Split('/')
+	(($p | ForEach-Object { "<$_>" }) -join '') + $v + ((($p[($p.Count - 1)..0]) | ForEach-Object { "</$_>" }) -join '') }) -join ''
 $here = $PSScriptRoot
 $runner = Join-Path $here 'run-hidden.ps1'
 # The MSYS2 CLANG64 runtime DLLs (SDL3, libc++, libpng...) are not on an SSH session's PATH.
