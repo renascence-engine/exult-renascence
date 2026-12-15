@@ -2224,3 +2224,5 @@
 0x1331:Spring, summer, autumn and winter turn about every 30 game days and colour the fields and trees (a colour look for each season). The frozen north stays wintry all year, a little milder in summer. Needs shaded light on for the colours. Weather eggs are not changed. Serpent Isle only. Off: the original game.
 0x1332:Season colours
 0x1333:How far the season looks go, from the original colours (0%) to the full look (100%). A colour look you choose yourself is used instead of the season looks.
+0x1350:Relit light
+0x1351:Lights the world on the graphics card, with shadows, glow, bloom and a lit night, ported from Britannia Relit. Black Gate only for now, with no weather, water or sea yet. Needs a Windows PC with Vulkan; anywhere else it falls back to the shaded or original light. Takes effect after a restart. Off: the original game.

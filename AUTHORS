@@ -20,3 +20,9 @@ Phillip T. George <me@PhillipGeorge.com>
 Malignant Manor <malignantmanor@users.sourceforge.net>
 Ruediger Hanke
 Christian Ohm
+
+Adopted code
+------------
+Britannia Relit <britannia.relit@gmail.com>
+  The Relit light renderer (imagewin/relit/, GPL-2.0-or-later), from
+  britannia-relit/britannia-relit f2fdb21. See docs/relit_port.md.

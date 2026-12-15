@@ -408,6 +408,10 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			rows.push_back(on_off("moons", 0x1320, 0x1321, "config/video/moons/enabled", Apply::now, "no"));
 			rows.push_back(on_off("moon_shadows", 0x1322, 0x1323, "config/video/moons/shadows", Apply::now, "yes"));
 		}
+		// Relit light (imagewin/relit, relit_data.h): the GPU light, Black Gate only in phase 1. Read at start-up.
+		if (Game::get_game_type() == BLACK_GATE) {
+			rows.push_back(on_off("relit", 0x1350, 0x1351, "config/video/relit/mode", Apply::restart, "no"));
+		}
 		// The seasons (seasons_core.h) have their data in Serpent Isle only.
 		if (Game::get_game_type() == SERPENT_ISLE) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));
