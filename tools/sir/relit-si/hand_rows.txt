@@ -1,0 +1,62 @@
+# Rows made by hand (seed for the block below the AUTO marker of data/si/hd_lights.txt; after the first run
+# the output file's own block is kept, so edit it there).  Every row ends in "draft, to tune" until it has been
+# looked at in the game.  "seen:" gives how many of the shape stand in each town (new game, STATIC + SIR patch).
+#
+# Windows and daylight.  Names from TEXT.FLX; frames are not known (all frames until a look page shows them).
+window   438 *                  # draft, to tune: window. seen: Moonshade 18, Monitor 5
+window   732 *                  # draft, to tune: window. seen: Moonshade 20, Monitor 9
+sunlit   438 732                # draft, to tune: windows the sun shines through
+daylight 438 732                # draft, to tune: windows. Fawn has its light through wall 158 (auto rows above)
+daylight 290 291 954            # draft, to tune: shutters, glass roof. seen: Monitor 53, Sleeping Bull 38, Moonshade 6, Fawn 6
+shut     290 291                # draft, to tune: shutters (open and closed frames not separated yet)
+daylight 833 841                # draft, to tune: glass walls. seen: Moonshade 35, Fawn 2
+# The Ice Plains have no windows (none seen in the box).
+#
+# Magic.  Serpent gates, the Blackrock and the serpent regalia, spells, the Web of Fate.
+magic    160 own 3 portal       # draft, to tune: serpent gate. seen: Monitor 4, Fawn 4, Moonshade 4, Ice Plains 4
+magic    784 own 3              # draft, to tune: Web of Fate. seen: Ice Plains 1
+magic    519 #e8f0ff 2          # draft, to tune: Moon's Eye. seen: Monitor 1, Moonshade 1
+magic    262 #8040c0 2          # draft, to tune: blackrock serpent (none in the towns)
+magic    926 #8040c0 2          # draft, to tune: serpent sceptre
+magic    637 #a070ff 1          # draft, to tune: serpent sword
+magic    638 #a070ff 1          # draft, to tune: Serpent Armour
+magic    640 #a070ff 1          # draft, to tune: Serpent Staff
+magic    635 #a070ff 1          # draft, to tune: Serpent Earrings
+magic    301 #9ab8ff 2 energy   # draft, to tune: barrier
+magic    380 own 2 energy       # draft, to tune: Wall of Lights
+magic    473 own 2 energy       # draft, to tune: Wall of Lights
+magic    475 own 2 energy       # draft, to tune: Wall of Lights
+magic    615 own 2 energy       # draft, to tune: Wall of Lights
+magic    639 own 3              # draft, to tune: death vortex
+magic    330 own 1              # draft, to tune: serpent rune
+magic    806 #c060ff 3          # draft, to tune: The Black Sword
+#
+# Lights the game flags but our tables have no row for.
+light    442 *  6 #ff8a3a 1.2 0.4   # draft, to tune: fireplace (the game says 1; as Britannia Relit). seen: Moonshade 12, Sleeping Bull 9, Fawn 7
+light    307 1  - #8ab4ff 0.4 0.8   # draft, to tune: burner (lit frame guessed from Britannia Relit). seen: Moonshade 5
+light    177 *  4 #ff5a20 0.4 0.3   # draft, to tune: lava. seen: Ice Plains 136
+light    184 *  4 #ff5a20 0.4 0.3   # draft, to tune: lava
+#
+# Smoke, hearths, fires.  (smoke from chimneys 982 is an auto row; fountains 153 326 412 too.)
+hearth   442 831 664 712 872    # draft, to tune: fireplaces, baking hearth, stoves. Smoke rises through the roof above
+fire     289 739 796 825        # draft, to tune: open fires and fire pits (smoke when out of doors)
+#
+# Water.  Surf is by name (auto rows); water pieces by flag (auto rows).  No river rows yet:
+# a river row is a centreline in tile coordinates, ordered downstream, and Serpent Isle's rivers have
+# not been traced.  Without one the water keeps its own waves.
+#
+# Snow: what settles on what.  The Ice Plains, the pine forests, Monitor's yards.
+material 31 sand                # draft, to tune: snow ground, so it takes footprints. seen: Ice Plains 47552, Moonshade 114
+material 32 sand                # draft, to tune: snow ground. seen: Ice Plains 19928
+paved    37                     # draft, to tune: Serpent Highway. seen: Ice Plains 2584, Sleeping Bull 850, Fawn 64
+bare     234                    # draft, to tune: ice slab, nothing settles. seen: Ice Plains 2147
+laden    238                    # draft, to tune: the Ice Plains' trees (2x2, 5 lifts: pines). seen: Ice Plains 33
+laden    327                    # draft, to tune: cypress trees, narrow conifers. seen: Fawn 72
+dusted   185 325 309 315        # draft, to tune: dead trees and fallen trunks. seen: Moonshade 26+5+10+4
+dusted   922 672 1021           # draft, to tune: small bushes, shrubbery, berry bushes. seen: Fawn 67, Moonshade 20
+#
+# Terrain the names don't say.
+material 685 rounded            # draft, to tune: grapevine. seen: Moonshade 26, Sleeping Bull 2
+material 634 stone              # draft, to tune: standing stone. seen: Sleeping Bull 1
+material 9 polished             # draft, to tune: ice ground ('ice ice baby'). seen: Ice Plains 3362, Moonshade 28
+magic    779 own 2 portal       # draft, to tune: magical wave. seen: Moonshade 2

@@ -1,0 +1,433 @@
+[si]
+# Serpent Isle rows for the Relit lighting (hd_lights.txt format of Britannia Relit, GPL-2.0-or-later).
+# Edition T.  Rows ending in '# auto:' are drafted by tools/sir/relit-si/gen_si_rows.py; rows ending in
+# '# draft, to tune' are by hand.  A row with neither has been tuned.
+# This is the [si] section of data/hd_lights.txt (see docs/sir/relit-si-data.md).
+# >>> AUTO: written by tools/sir/relit-si/gen_si_rows.py; re-run it, do not edit by hand
+# Name words (4 rows)
+rounded  tree bush plant shrub fern flower hay cactus mushroom # auto: name words, as [bg]
+rounded  vine reed stump haystack            # auto: name words, as [bg]
+stony    rock boulder mountain stalagmite    # auto: name words, as [bg]
+roof     roof                                # auto: name words, as [bg]
+# Surface kinds: environment.txt classes, TFA flags, item names (173 rows)
+material 0 water                             # auto: flag water (water)
+material 1 solid                             # auto: class stone (sidewalk)
+material 2 water                             # auto: flag water (no name)
+material 3 water                             # auto: flag water (icy water)
+material 6 water                             # auto: flag water (icy water)
+material 7 water                             # auto: flag water (spring)
+material 8 water                             # auto: flag water (water)
+material 10 sand                             # auto: class sand (sand)
+material 11 polished                         # auto: name ice (ice)
+material 13 water                            # auto: flag water (spring)
+material 14 solid                            # auto: class wood (floor)
+material 15 solid                            # auto: class stone (tile floor)
+material 16 polished                         # auto: name ice (ice)
+material 17 solid                            # auto: class wood (planking)
+material 18 solid                            # auto: class stone (tile)
+material 19 water                            # auto: flag water (no name)
+material 20 water                            # auto: flag water (no name)
+material 21 polished                         # auto: name stone floor (stone floor)
+material 23 sand                             # auto: name dirt (dirt)
+material 24 solid                            # auto: class stone (cobblestone)
+material 25 polished                         # auto: name ice (ice)
+material 26 water                            # auto: flag water (no name)
+material 28 grass                            # auto: name sandy grass (sandy grass)
+material 29 water                            # auto: name muddy bank (muddy bank)
+material 30 water                            # auto: flag water (no name)
+material 33 polished                         # auto: name ice (ice)
+material 38 water                            # auto: flag water (tile floor)
+material 39 water                            # auto: flag water (floor)
+material 41 grass                            # auto: class grass (grass)
+material 42 polished                         # auto: name icy floor (icy floor)
+material 43 polished                         # auto: name icy floor (icy floor)
+material 44 polished                         # auto: name icy floor (icy floor)
+material 45 polished                         # auto: name icy floor (icy floor)
+material 46 polished                         # auto: name icy floor (icy floor)
+material 48 void                             # auto: name ethereal void (ethereal void)
+material 51 solid                            # auto: class stone (cavefloor)
+material 64 water                            # auto: flag water (no name)
+material 65 water                            # auto: flag water (no name)
+material 66 grass                            # auto: class grass (grass)
+material 68 polished                         # auto: name icy floor (icy floor)
+material 69 polished                         # auto: name icy floor (icy floor)
+material 72 sand                             # auto: name dirt (dirt)
+material 73 sand                             # auto: name dirt (dirt)
+material 78 grass                            # auto: name grass (grass)
+material 79 grass                            # auto: name rocky grass (rocky grass)
+material 85 water                            # auto: name muddy bank (muddy bank)
+material 86 water                            # auto: name muddy bank (muddy bank)
+material 87 water                            # auto: name muddy bank (muddy bank)
+material 88 water                            # auto: name muddy bank (muddy bank)
+material 89 water                            # auto: name muddy bank (muddy bank)
+material 90 water                            # auto: name muddy bank (muddy bank)
+material 91 water                            # auto: name muddy bank (muddy bank)
+material 92 water                            # auto: name muddy bank (muddy bank)
+material 93 water                            # auto: name muddy bank (muddy bank)
+material 94 water                            # auto: name muddy bank (muddy bank)
+material 95 water                            # auto: name muddy bank (muddy bank)
+material 96 water                            # auto: name muddy bank (muddy bank)
+material 97 water                            # auto: name muddy bank (muddy bank)
+material 98 water                            # auto: name muddy bank (muddy bank)
+material 99 water                            # auto: name muddy bank (muddy bank)
+material 100 water                           # auto: name muddy bank (muddy bank)
+material 101 water                           # auto: name muddy bank (muddy bank)
+material 102 water                           # auto: name muddy bank (muddy bank)
+material 103 water                           # auto: name muddy bank (muddy bank)
+material 104 water                           # auto: name muddy bank (muddy bank)
+material 105 water                           # auto: name muddy bank (muddy bank)
+material 106 water                           # auto: name muddy bank (muddy bank)
+material 107 water                           # auto: name muddy bank (muddy bank)
+material 108 water                           # auto: name muddy bank (muddy bank)
+material 109 water                           # auto: name muddy bank (muddy bank)
+material 113 water                           # auto: flag water (swamp)
+material 114 water                           # auto: flag water (swamp)
+material 115 water                           # auto: flag water (swamp)
+material 116 water                           # auto: flag water (swamp)
+material 117 water                           # auto: flag water (swamp)
+material 118 grass                           # auto: name sandy grass (sandy grass)
+material 119 grass                           # auto: name sandy grass (sandy grass)
+material 120 grass                           # auto: name sandy grass (sandy grass)
+material 121 grass                           # auto: name sandy grass (sandy grass)
+material 122 grass                           # auto: name sandy grass (sandy grass)
+material 123 grass                           # auto: name sandy grass (sandy grass)
+material 124 grass                           # auto: name sandy grass (sandy grass)
+material 125 grass                           # auto: name sandy grass (sandy grass)
+material 126 grass                           # auto: name sandy grass (sandy grass)
+material 127 grass                           # auto: name sandy grass (sandy grass)
+material 128 grass                           # auto: name sandy grass (sandy grass)
+material 129 grass                           # auto: name sandy grass (sandy grass)
+material 130 grass                           # auto: name sandy grass (sandy grass)
+material 131 grass                           # auto: name sandy grass (sandy grass)
+material 132 grass                           # auto: name sandy grass (sandy grass)
+material 133 grass                           # auto: name sandy grass (sandy grass)
+material 134 grass                           # auto: name grassy mud (grassy mud)
+material 135 grass                           # auto: name grassy mud (grassy mud)
+material 136 grass                           # auto: name grassy mud (grassy mud)
+material 137 grass                           # auto: name grassy mud (grassy mud)
+material 138 grass                           # auto: name grassy mud (grassy mud)
+material 139 grass                           # auto: name grassy mud (grassy mud)
+material 140 grass                           # auto: name grassy mud (grassy mud)
+material 141 grass                           # auto: name grassy mud (grassy mud)
+material 142 grass                           # auto: name grassy mud (grassy mud)
+material 143 grass                           # auto: name grassy mud (grassy mud)
+material 144 grass                           # auto: name grassy mud (grassy mud)
+material 145 grass                           # auto: name grassy mud (grassy mud)
+material 146 grass                           # auto: name grass (grass)
+material 147 grass                           # auto: class grass (grass)
+material 148 grass                           # auto: name grass (grass)
+material 149 sand                            # auto: name mud (mud)
+material 153 water                           # auto: name fountain (fountain)
+material 154 grass                           # auto: name Grass (Grass)
+material 181 forest                          # auto: name tree, height 7 (tree)
+material 185 forest                          # auto: name dead tree, height 6 (dead tree)
+material 189 polished                        # auto: name floor, class building (floor)
+material 193 polished                        # auto: name floor, class building (floor)
+material 234 polished                        # auto: name ice (ice)
+material 238 forest                          # auto: name tree, height 5 (tree)
+material 279 cave                            # auto: name cavern (cavern)
+material 306 forest                          # auto: name evergreen, height 7 (evergreen)
+material 310 forest                          # auto: name tree, height 7 (tree)
+material 325 forest                          # auto: name dead tree, height 7 (dead tree)
+material 326 water                           # auto: name fountain (fountain)
+material 327 forest                          # auto: name cypress tree, height 7 (cypress tree)
+material 328 forest                          # auto: name baobab tree, height 6 (baobab tree)
+material 335 water                           # auto: flag water (bubbles)
+material 367 polished                        # auto: name floor, class building (floor)
+material 368 polished                        # auto: name floor, class building (floor)
+material 369 polished                        # auto: name floor, class building (floor)
+material 370 polished                        # auto: name floor, class building (floor)
+material 384 water                           # auto: name waves, flag water (waves)
+material 388 polished                        # auto: name floor, class building (floor)
+material 389 cave                            # auto: name cavern (cavern)
+material 390 cave                            # auto: name cavern (cavern)
+material 391 cave                            # auto: name cavern (cavern)
+material 412 water                           # auto: name fountain (fountain)
+material 441 polished                        # auto: name floor, class building (floor)
+material 453 forest                          # auto: name tree, height 7 (tree)
+material 463 polished                        # auto: name floor, class building (floor)
+material 513 polished                        # auto: name floor, class building (floor)
+material 531 cave                            # auto: name cavern (cavern)
+material 612 water                           # auto: name surf, flag water (surf)
+material 613 water                           # auto: name surf, flag water (surf)
+material 631 forest                          # auto: name tree, height 7 (tree)
+material 632 water                           # auto: name surf, flag water (surf)
+material 670 forest                          # auto: name maple tree, height 7 (maple tree)
+material 674 forest                          # auto: name silverleaf tree, height 7 (silverleaf tree)
+material 683 forest                          # auto: name tree, height 7 (tree)
+material 699 water                           # auto: name surf, flag water (surf)
+material 719 water                           # auto: name water trough (water trough)
+material 736 water                           # auto: name surf, flag water (surf)
+material 737 water                           # auto: name surf, flag water (surf)
+material 741 water                           # auto: name water trough (water trough)
+material 751 water                           # auto: name surf, flag water (surf)
+material 780 water                           # auto: flag water (bubbles)
+material 783 forest                          # auto: name tree, height 7 (tree)
+material 808 water                           # auto: name surf, flag water (surf)
+material 829 polished                        # auto: name floor, class building (floor)
+material 834 water                           # auto: name surf, flag water (surf)
+material 875 water                           # auto: name surf, flag water (surf)
+material 905 cave                            # auto: name cavern (cavern)
+material 907 water                           # auto: name surf, flag water (surf)
+material 911 water                           # auto: name surf, flag water (surf)
+material 918 water                           # auto: name surf, flag water (surf)
+material 924 cave                            # auto: name cavern (cavern)
+material 925 cave                            # auto: name cavern (cavern)
+material 928 cave                            # auto: name cavern (cavern)
+material 941 water                           # auto: name waterfall (waterfall)
+material 985 water                           # auto: name waves, flag water (waves)
+material 1008 water                          # auto: name waves, flag water (waves)
+material 1009 water                          # auto: name waves, flag water (waves)
+material 1012 water                          # auto: name surf, flag water (surf)
+material 1014 polished                       # auto: name floor, class building (floor)
+material 1016 polished                       # auto: name floor, class building (floor)
+material 1020 water                          # auto: name surf, flag water (surf)
+material 1022 water                          # auto: name surf, flag water (surf)
+# Surfaces by name: surf, paved, fountains, smoke, glass, gold, snow, ships, street lights (105 rows)
+surf 612                                     # auto: name surf
+surf 613                                     # auto: name surf
+surf 632                                     # auto: name surf
+surf 699                                     # auto: name surf
+surf 736                                     # auto: name surf
+surf 737                                     # auto: name surf
+surf 751                                     # auto: name surf
+surf 808                                     # auto: name surf
+surf 834                                     # auto: name surf
+surf 875                                     # auto: name surf
+surf 907                                     # auto: name surf
+surf 911                                     # auto: name surf
+surf 918                                     # auto: name surf
+surf 1012                                    # auto: name surf
+surf 1020                                    # auto: name surf
+surf 1022                                    # auto: name surf
+paved 1                                      # auto: name sidewalk
+paved 15                                     # auto: name tile floor
+paved 17                                     # auto: name planking
+paved 18                                     # auto: name tile
+paved 21                                     # auto: name stone floor
+paved 24                                     # auto: name cobblestone
+paved 27                                     # auto: name carpet
+paved 36                                     # auto: name wood floor
+paved 38                                     # auto: name tile floor
+paved 47                                     # auto: name carpet
+paved 74                                     # auto: name wood floor
+fountain 153                                 # auto: name fountain
+fountain 326                                 # auto: name fountain
+fountain 412                                 # auto: name fountain
+smoke 982                                    # auto: name chimney
+glass 340                                    # auto: name /potion//s
+glass 616                                    # auto: name bottle
+glass 682                                    # auto: name glass item
+glass 839                                    # auto: name hourglass
+gold 644                                     # auto: name /gold coin//s
+gold 645                                     # auto: name /gold nugget//s
+gold 646                                     # auto: name /gold bar//s
+dusty 243                                    # auto: name coffin
+dusty 245                                    # auto: name bear skeleton
+dusty 525                                    # auto: name dust
+dusty 528                                    # auto: name skeleton
+dusty 667                                    # auto: name cobwebs
+bare 168                                     # auto: name mountain
+bare 180                                     # auto: name mountain
+bare 182                                     # auto: name mountain
+bare 183                                     # auto: name mountain
+bare 195                                     # auto: name mountain
+bare 196                                     # auto: name mountain
+bare 197                                     # auto: name mountain
+bare 222                                     # auto: name pennant
+bare 232                                     # auto: name ice wall
+bare 235                                     # auto: name drift
+bare 236                                     # auto: name mountain
+bare 237                                     # auto: name drift
+bare 248                                     # auto: name prow
+bare 295                                     # auto: name snow mountain
+bare 324                                     # auto: name mountain
+bare 395                                     # auto: name mountain
+bare 396                                     # auto: name mountain
+bare 436                                     # auto: name snow mountain
+bare 437                                     # auto: name snow mountain
+bare 444                                     # auto: name snow mountain
+bare 448                                     # auto: name snow mountain
+bare 466                                     # auto: name snow mountain
+bare 477                                     # auto: name snow mountain
+bare 931                                     # auto: name mountain
+bare 959                                     # auto: name mountain
+bare 969                                     # auto: name mountain
+bare 983                                     # auto: name mountain
+joined 168                                   # auto: name mountain
+joined 180                                   # auto: name mountain
+joined 182                                   # auto: name mountain
+joined 183                                   # auto: name mountain
+joined 195                                   # auto: name mountain
+joined 196                                   # auto: name mountain
+joined 197                                   # auto: name mountain
+joined 236                                   # auto: name mountain
+joined 295                                   # auto: name snow mountain
+joined 324                                   # auto: name mountain
+joined 395                                   # auto: name mountain
+joined 396                                   # auto: name mountain
+joined 436                                   # auto: name snow mountain
+joined 437                                   # auto: name snow mountain
+joined 444                                   # auto: name snow mountain
+joined 448                                   # auto: name snow mountain
+joined 466                                   # auto: name snow mountain
+joined 477                                   # auto: name snow mountain
+joined 931                                   # auto: name mountain
+joined 959                                   # auto: name mountain
+joined 969                                   # auto: name mountain
+joined 983                                   # auto: name mountain
+dusted 203                                   # auto: name small rock
+dusted 313                                   # auto: name stump
+dusted 314                                   # auto: name weeds
+dusted 320                                   # auto: name brambles
+dusted 321                                   # auto: name reeds
+dusted 331                                   # auto: name rock
+dusted 341                                   # auto: name rock
+dusted 423                                   # auto: name stalks
+laden 306                                    # auto: name evergreen
+ships 199 248 251 405 503 680 700 775 791 961 1017 # auto: names barge, deck, mast, prow, sails, ship, ship rails, ship's hold
+street_lights 289 526 739 796 825 992        # auto: names burning urn, campfire, fire, firepit, lit lamp
+rock_flats 48 12                             # auto: names ethereal void, void
+star_flat 48 4                               # auto: name ethereal void (the night sky of the ether)
+# Windows from environment.txt (6 rows)
+window 158 1,2,5                             # auto: environment.txt window (wall)
+daylight_frames 158 1,2,5                    # auto: environment.txt window (wall)
+window 438 *                                 # auto: environment.txt window (window)
+daylight 438                                 # auto: environment.txt window (window)
+window 732 *                                 # auto: environment.txt window (window)
+daylight 732                                 # auto: environment.txt window (window)
+# Lights: shaded_light.txt rows and shape_info light_data, on Relit's scale (45 rows)
+light 159 1 - #ff7a30 1.0 0.50               # auto: light row 159/1, brightness 3->-, colour by name, flicker/height by name (flamer)
+light 159 2 - #ff7a30 1.0 0.50               # auto: light row 159/2, brightness 3->-, colour by name, flicker/height by name (flamer)
+light 159 3 - #ff7a30 1.0 0.50               # auto: light row 159/3, brightness 7->-, colour by name, flicker/height by name (flamer)
+light 159 4 - #ff7a30 1.0 0.50               # auto: light row 159/4, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 5 - #ff7a30 1.0 0.50               # auto: light row 159/5, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 6 - #ff7a30 1.0 0.50               # auto: light row 159/6, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 7 - #ff7a30 1.0 0.50               # auto: light row 159/7, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 8 - #ff7a30 1.0 0.50               # auto: light row 159/8, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 9 - #ff7a30 1.0 0.50               # auto: light row 159/9, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 10 - #ff7a30 1.0 0.50              # auto: light row 159/10, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 11 - #ff7a30 1.0 0.50              # auto: light row 159/11, brightness 5->-, colour by name, flicker/height by name (flamer)
+light 159 12 - #ff7a30 1.0 0.50              # auto: light row 159/12, brightness 7->-, colour by name, flicker/height by name (flamer)
+light 159 13 - #ff7a30 1.0 0.50              # auto: light row 159/13, brightness 3->-, colour by name, flicker/height by name (flamer)
+light 159 14 - #ff7a30 1.0 0.50              # auto: light row 159/14, brightness 3->-, colour by name, flicker/height by name (flamer)
+light 159 15 - #ff7a30 1.0 0.50              # auto: light row 159/15, brightness 3->-, colour by name, flicker/height by name (flamer)
+light 198 * - #ffd6aa 0.3 0.70               # auto: light row 198/-1, brightness 3->-, colour default look, flicker/height default look (light)
+light 289 * - #ff8a3a 1.2 1.00               # auto: light row 289/-1, brightness 7->-, colour by name, flicker/height by name (fire)
+light 338 * - #ffb868 0.5 0.90               # auto: light row 338/-1, brightness 1->-, colour by name, flicker/height by name (lit light source)
+light 338 2 - #ffb868 0.5 0.90               # auto: light row 338/2, brightness 2->-, colour by name, flicker/height by name (lit light source)
+light 338 3 - #ffb868 0.5 0.90               # auto: light row 338/3, brightness 5->-, colour by name, flicker/height by name (lit light source)
+light 338 4 - #ffb868 0.5 0.90               # auto: light row 338/4, brightness 5->-, colour by name, flicker/height by name (lit light source)
+light 338 5 - #ffb868 0.5 0.90               # auto: light row 338/5, brightness 5->-, colour by name, flicker/height by name (lit light source)
+light 338 7 - #ffb868 0.5 0.90               # auto: light row 338/7, brightness 2->-, colour by name, flicker/height by name (lit light source)
+light 338 8 - #ffb868 0.5 0.90               # auto: light row 338/8, brightness 2->-, colour by name, flicker/height by name (lit light source)
+light 338 9 - #ffb868 0.5 0.90               # auto: light row 338/9, brightness 2->-, colour by name, flicker/height by name (lit light source)
+light 338 10 - #ffb868 0.5 0.90              # auto: light row 338/10, brightness 5->-, colour by name, flicker/height by name (lit light source)
+light 338 11 - #ffb868 0.5 0.90              # auto: light row 338/11, brightness 5->-, colour by name, flicker/height by name (lit light source)
+light 338 12 - #ffb868 0.5 0.90              # auto: light row 338/12, brightness 2->-, colour by name, flicker/height by name (lit light source)
+light 435 * - #ffa050 0.8 0.90               # auto: light row 435/-1, brightness 5->-, colour by name, flicker/height by name (lit sconce)
+light 526 * - #ffc474 0.0 0.85               # auto: light row 526/-1, brightness 7->-, colour by name, flicker/height by name (lit lamp)
+light 549 * - #9ab8ff 0.3 0.50               # auto: light row 549/-1, brightness 5->-, colour by name, flicker/height by name (lightning whip)
+light 551 * - #ff7a30 1.0 0.50               # auto: light row 551/-1, brightness 5->-, colour by name, flicker/height by name (fire sword)
+light 553 * - #ff7a30 1.0 0.50               # auto: light row 553/-1, brightness 5->-, colour by name, flicker/height by name (firedoom staff)
+light 649 1 - #ffd6aa 0.3 0.70               # auto: light row 649/1, brightness 1->-, colour default look, flicker/height default look (artifact)
+light 664 1 - #ff8a40 0.6 0.40               # auto: light row 664/1, brightness 1->-, colour by name, flicker/height by name (stove)
+light 701 * - #ff9a45 1.0 0.80               # auto: light row 701/-1, brightness 5->-, colour by name, flicker/height by name (lit torch)
+light 739 0 0 #ff8a3a 1.2 1.00               # auto: light_data 739/0, brightness 0->0, colour by name, flicker/height by name (firepit)
+light 739 1 - #ff8a3a 1.2 1.00               # auto: light row 739/1, brightness 2->-, colour by name, flicker/height by name (firepit)
+light 739 2 - #ff8a3a 1.2 1.00               # auto: light row 739/2, brightness 4->-, colour by name, flicker/height by name (firepit)
+light 739 3 - #ff8a3a 1.2 1.00               # auto: light row 739/3, brightness 6->-, colour by name, flicker/height by name (firepit)
+light 796 * - #ff8a3a 1.2 1.00               # auto: light row 796/-1, brightness 7->-, colour by name, flicker/height by name (campfire)
+light 825 * - #ff8a3a 1.2 1.00               # auto: light row 825/-1, brightness 7->-, colour by name, flicker/height by name (fire)
+light 831 * - #ff8a40 0.6 0.40               # auto: light row 831/-1, brightness 1->-, colour by name, flicker/height by name (baking hearth)
+light 992 * - #ff8a3a 1.2 1.00               # auto: light_data 992/-1, brightness 7->-, colour by name, flicker/height by name (burning urn)
+light 1013 * 9 #d9ebff 0.3 0.70              # auto: light row 1013/-1, brightness 5->9, colour shaded_light colour, flicker/height default look (Helm of Light)
+# Known cases (3 rows)
+light  440  *  0  #fff0d0  0.0  0.5          # auto: known case: lamp disc 440 gives no light of its own
+hide   440                                   # auto: known case: lamp disc 440 is not painted (the lamp lights the ground)
+sway   526                                   # auto: known case: lamp 526 sways and breathes
+# Magic: glows, moongates, enchanted gear (21 rows)
+magic 450 #96c3ff 2                          # auto: glow row 450/-1, brightness 105 (orb)
+magic 452 #96c3ff 2                          # auto: glow row 452/-1, brightness 95 (wand)
+magic 476 #96c3ff 2                          # auto: glow row 476/-1, brightness 95 (wand)
+magic 561 #82b4ff 3                          # auto: glow row 561/-1, brightness 115 (blue flame)
+magic 566 #bed7ff 1                          # auto: glow row 566/-1, brightness 85 (glimmer)
+magic 629 #bed7ff 2                          # auto: glow row 629/-1, brightness 95 (lightning wand)
+magic 630 #ffaa6e 2                          # auto: glow row 630/-1, brightness 95 (fire wand)
+magic 727 #beaaff 3                          # auto: glow row 727/-1, brightness 115 (Dream Crystal)
+magic 768 #96c3ff 3 energy                   # auto: glow row 768/-1, brightness 115 (energy field)
+magic 771 #96c3ff 2                          # auto: glow row 771/-1, brightness 95 (Rudyom's Wand)
+magic 792 #96c3ff 2                          # auto: glow row 792/-1, brightness 95 (magicians wand)
+magic 864 own 3 portal                       # auto: light row 864/-1, glow flag (moongate)
+magic 965 #96c3ff 3                          # auto: glow row 965/-1, brightness 125 (glowing sphere)
+magic 383 #9ec8ff 1                          # auto: name magic helm
+magic 547 #9ec8ff 1                          # auto: name magic sword
+magic 552 #9ec8ff 1                          # auto: name magic axe
+magic 606 #9ec8ff 1                          # auto: name magic bow
+magic 663 #9ec8ff 1                          # auto: name magic shield
+magic 666 #9ec8ff 1                          # auto: name magic armor
+magic 686 #9ec8ff 1                          # auto: name magic leggings
+magic 835 #9ec8ff 1                          # auto: name magic gauntlets
+# <<< AUTO
+# Rows made by hand (seed for the block below the AUTO marker of data/si/hd_lights.txt; after the first run
+# the output file's own block is kept, so edit it there).  Every row ends in "draft, to tune" until it has been
+# looked at in the game.  "seen:" gives how many of the shape stand in each town (new game, STATIC + SIR patch).
+#
+# Windows and daylight.  Names from TEXT.FLX; frames are not known (all frames until a look page shows them).
+window   438 *                  # draft, to tune: window. seen: Moonshade 18, Monitor 5
+window   732 *                  # draft, to tune: window. seen: Moonshade 20, Monitor 9
+sunlit   438 732                # draft, to tune: windows the sun shines through
+daylight 438 732                # draft, to tune: windows. Fawn has its light through wall 158 (auto rows above)
+daylight 290 291 954            # draft, to tune: shutters, glass roof. seen: Monitor 53, Sleeping Bull 38, Moonshade 6, Fawn 6
+shut     290 291                # draft, to tune: shutters (open and closed frames not separated yet)
+daylight 833 841                # draft, to tune: glass walls. seen: Moonshade 35, Fawn 2
+# The Ice Plains have no windows (none seen in the box).
+#
+# Magic.  Serpent gates, the Blackrock and the serpent regalia, spells, the Web of Fate.
+magic    160 own 3 portal       # draft, to tune: serpent gate. seen: Monitor 4, Fawn 4, Moonshade 4, Ice Plains 4
+magic    784 own 3              # draft, to tune: Web of Fate. seen: Ice Plains 1
+magic    519 #e8f0ff 2          # draft, to tune: Moon's Eye. seen: Monitor 1, Moonshade 1
+magic    262 #8040c0 2          # draft, to tune: blackrock serpent (none in the towns)
+magic    926 #8040c0 2          # draft, to tune: serpent sceptre
+magic    637 #a070ff 1          # draft, to tune: serpent sword
+magic    638 #a070ff 1          # draft, to tune: Serpent Armour
+magic    640 #a070ff 1          # draft, to tune: Serpent Staff
+magic    635 #a070ff 1          # draft, to tune: Serpent Earrings
+magic    301 #9ab8ff 2 energy   # draft, to tune: barrier
+magic    380 own 2 energy       # draft, to tune: Wall of Lights
+magic    473 own 2 energy       # draft, to tune: Wall of Lights
+magic    475 own 2 energy       # draft, to tune: Wall of Lights
+magic    615 own 2 energy       # draft, to tune: Wall of Lights
+magic    639 own 3              # draft, to tune: death vortex
+magic    330 own 1              # draft, to tune: serpent rune
+magic    806 #c060ff 3          # draft, to tune: The Black Sword
+#
+# Lights the game flags but our tables have no row for.
+light    442 *  6 #ff8a3a 1.2 0.4   # draft, to tune: fireplace (the game says 1; as Britannia Relit). seen: Moonshade 12, Sleeping Bull 9, Fawn 7
+light    307 1  - #8ab4ff 0.4 0.8   # draft, to tune: burner (lit frame guessed from Britannia Relit). seen: Moonshade 5
+light    177 *  4 #ff5a20 0.4 0.3   # draft, to tune: lava. seen: Ice Plains 136
+light    184 *  4 #ff5a20 0.4 0.3   # draft, to tune: lava
+#
+# Smoke, hearths, fires.  (smoke from chimneys 982 is an auto row; fountains 153 326 412 too.)
+hearth   442 831 664 712 872    # draft, to tune: fireplaces, baking hearth, stoves. Smoke rises through the roof above
+fire     289 739 796 825        # draft, to tune: open fires and fire pits (smoke when out of doors)
+#
+# Water.  Surf is by name (auto rows); water pieces by flag (auto rows).  No river rows yet:
+# a river row is a centreline in tile coordinates, ordered downstream, and Serpent Isle's rivers have
+# not been traced.  Without one the water keeps its own waves.
+#
+# Snow: what settles on what.  The Ice Plains, the pine forests, Monitor's yards.
+material 31 sand                # draft, to tune: snow ground, so it takes footprints. seen: Ice Plains 47552, Moonshade 114
+material 32 sand                # draft, to tune: snow ground. seen: Ice Plains 19928
+paved    37                     # draft, to tune: Serpent Highway. seen: Ice Plains 2584, Sleeping Bull 850, Fawn 64
+bare     234                    # draft, to tune: ice slab, nothing settles. seen: Ice Plains 2147
+laden    238                    # draft, to tune: the Ice Plains' trees (2x2, 5 lifts: pines). seen: Ice Plains 33
+laden    327                    # draft, to tune: cypress trees, narrow conifers. seen: Fawn 72
+dusted   185 325 309 315        # draft, to tune: dead trees and fallen trunks. seen: Moonshade 26+5+10+4
+dusted   922 672 1021           # draft, to tune: small bushes, shrubbery, berry bushes. seen: Fawn 67, Moonshade 20
+#
+# Terrain the names don't say.
+material 685 rounded            # draft, to tune: grapevine. seen: Moonshade 26, Sleeping Bull 2
+material 634 stone              # draft, to tune: standing stone. seen: Sleeping Bull 1
+material 9 polished             # draft, to tune: ice ground ('ice ice baby'). seen: Ice Plains 3362, Moonshade 28
+magic    779 own 2 portal       # draft, to tune: magical wave. seen: Moonshade 2
