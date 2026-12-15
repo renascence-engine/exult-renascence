@@ -448,7 +448,7 @@ def write_crops(path: Path, a: bytes, b: bytes, w: int, pal: bytes, clusters: li
                     row += pal[3 * v:3 * v + 3]
                 row += b"\xff\x00\xff" * 2
             rows.append(bytes(row))
-        tiles.append((2 * tw + 2, rows))
+        tiles.append((2 * tw + 4, rows))
     if not tiles:
         return
     width = max(t[0] for t in tiles)
