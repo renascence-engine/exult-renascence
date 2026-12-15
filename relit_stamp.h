@@ -22,6 +22,8 @@
 
 #include "relit/gbuffer.h"
 
+#include <SDL3/SDL_stdinc.h>
+
 class Barge_object;
 class Game_object;
 struct Hd_light;
@@ -35,6 +37,8 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land = tru
 // How bright a light an object gives, on the game's scale (candle 1, torch 5), from hd_lights.txt or else the game's own
 // data.  0 if none.
 int Light_brightness(const Game_object* obj, const Hd_light** kind = nullptr);
+// The lifts a mountain's slope fills on a tile (absolute), a bit each, or 0.
+uint16 Slope_at(int tx, int ty, Uint64 now);
 // A flying carpet aloft (the barge being steered, up off the ground), or none.
 const Barge_object* Carpet_aloft();
 // How high the land is under a box (world units); 0 while the land is flat.

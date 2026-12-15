@@ -24,6 +24,7 @@
 
 #include "relit_stamp.h"
 
+#include "actors.h"
 #include "barge.h"
 #include "chunks.h"
 #include "gamemap.h"
@@ -39,6 +40,7 @@
 #include "relit_terrain.h"
 #include "shapeid.h"
 #include "shapeinf.h"
+#include "treelayer.h"
 #include "vgafile.h"
 
 #include <algorithm>
@@ -205,6 +207,66 @@ static bool Range_at(int tx, int ty, int lift, Uint64 now) {
 }
 
 /*
+ *  The lifts a mountain's slope ('slope' in hd_lights.txt) fills on a tile
+ *  (absolute), a bit each, or 0: none stands there.  Kept by chunk, made
+ *  again when a few seconds old.
+ */
+uint16 Slope_at(int tx, int ty, Uint64 now) {
+	Hd_object_table& table = Hd_object_table::get();
+	if (!table.has_slopes()) {
+		return 0;
+	}
+	tx = (tx + c_num_tiles) % c_num_tiles;
+	ty = (ty + c_num_tiles) % c_num_tiles;
+	static std::map<int, Chunk_floors> cache;
+	const int                          cx  = tx / c_tiles_per_chunk;
+	const int                          cy  = ty / c_tiles_per_chunk;
+	const int                          key = cy * c_num_chunks + cx;
+	auto                               it  = cache.find(key);
+	if (it == cache.end() || now - it->second.made >= 3000) {
+		if (cache.size() > 800) {
+			cache.clear();
+		}
+		Chunk_floors& f = cache[key];
+		f.tops.fill(0);
+		f.made        = now;
+		Game_map* map = Game_window::get_instance()->get_map();
+		// (Kept in the chunk of their south-east tile: as Ranges_of.)
+		for (int dy = 0; dy <= 1; dy++) {
+			for (int dx = 0; dx <= 1; dx++) {
+				Map_chunk* chunk = map->get_chunk((cx + dx) % c_num_chunks, (cy + dy) % c_num_chunks);
+				if (!chunk) {
+					continue;
+				}
+				Object_iterator next(chunk->get_objects());
+				Game_object*    obj;
+				while ((obj = next.get_next()) != nullptr) {
+					const int frame = obj->get_framenum();
+					const int lift  = obj->get_lift();
+					if (obj->as_actor() || lift > 15 || table.slope(obj->get_shapenum(), frame) == 0) {
+						continue;
+					}
+					const Shape_info& info = obj->get_info();
+					const int         top  = std::min(lift + info.get_3d_height(), 16);
+					const auto        bits = uint16(((1u << top) - 1) & ~((1u << lift) - 1));
+					const int         ex   = dx * c_tiles_per_chunk + obj->get_tx();
+					const int         ey   = dy * c_tiles_per_chunk + obj->get_ty();
+					const int         sx   = ex - info.get_3d_xtiles(frame) + 1;
+					const int         sy   = ey - info.get_3d_ytiles(frame) + 1;
+					for (int y = std::max(sy, 0); y <= std::min(ey, c_tiles_per_chunk - 1); y++) {
+						for (int x = std::max(sx, 0); x <= std::min(ex, c_tiles_per_chunk - 1); x++) {
+							f.tops[size_t(y * c_tiles_per_chunk + x)] |= bits;
+						}
+					}
+				}
+			}
+		}
+		it = cache.find(key);
+	}
+	return it->second.tops[size_t((ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk)];
+}
+
+/*
  *  A flying carpet aloft (the barge being steered, up off the ground), or
  *  none.  (Only the carpet leaves the ground: ships and carts keep to it,
  *  as Barge_object::okay_to_rotate takes it too.)
@@ -236,6 +298,44 @@ static std::pair<float, float> Carpet_waves(const Barge_object* b) {
 }
 
 /*
+ *  The ground's material at a tile: water, swamp, or other (Solid where
+ *  there's nothing, or in a dungeon).
+ */
+static Gbuf::Material Flat_kind(int tx, int ty) {
+	tx               = (tx + c_num_tiles) % c_num_tiles;
+	ty               = (ty + c_num_tiles) % c_num_tiles;
+	const int  lx    = tx % c_tiles_per_chunk;
+	const int  ly    = ty % c_tiles_per_chunk;
+	Map_chunk* chunk = Game_window::get_instance()->get_map()->get_chunk(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
+	if (!chunk || (chunk->has_dungeon() && chunk->is_dungeon(lx, ly))) {
+		return Gbuf::Solid;
+	}
+	const ShapeID flat = chunk->get_flat(lx, ly);
+	if (flat.is_invalid()) {
+		return Gbuf::Solid;
+	}
+	const Gbuf::Material m = Hd_object_table::get().material(flat.get_shapenum(), flat.get_framenum());
+	return m == Gbuf::Swamp ? Gbuf::Swamp : flat.get_info().is_water() || m == Gbuf::Water ? Gbuf::Water : m;
+}
+
+// A flat piece of water (a swamp's bubbles, say) lying in a swamp: more of
+// the ground round it is bog than water.  (Taken for water, it showed as a
+// square of open water in the bog.)
+static bool In_swamp(const Game_object* obj, int xtiles, int ytiles) {
+	const Tile_coord t     = obj->get_tile();
+	int              swamp = 0;
+	int              water = 0;
+	for (int ty = t.ty - ytiles; ty <= t.ty + 1; ty++) {
+		for (int tx = t.tx - xtiles; tx <= t.tx + 1; tx++) {
+			const Gbuf::Material m = Flat_kind(tx, ty);
+			swamp += m == Gbuf::Swamp ? 1 : 0;
+			water += m == Gbuf::Water ? 1 : 0;
+		}
+	}
+	return swamp > water;
+}
+
+/*
  *  Relief (terrain.h): how high the land is under a box (world units).
  *  People stand on it where their middle is; other things rest on the
  *  lowest corner under them, so none is lit floating over a slope (a
@@ -263,18 +363,30 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	const Shape_info& info  = obj->get_info();
 	const int         frame = obj->get_framenum();
 	const bool        actor = obj->as_actor() != nullptr;
-	Gbuf_stamp        s     = Gbuf_stamp::object_box(
-            x, y, obj->get_lift(), info.get_3d_xtiles(frame), info.get_3d_ytiles(frame), info.get_3d_height(),
-            actor ? Gbuf::Actor : 0);
+	// A patch of the ground (a snowdrift): the game gives it a box a lift
+	// tall, but it's the ground there, no higher.  (As a box each stood out
+	// as a square slab, with sides and a shadow.)
+	const bool patch  = !actor && obj->get_lift() == 0 && Hd_object_table::get().is_patch(obj->get_shapenum(), obj->get_framenum());
+	const int  height = patch ? 0 : info.get_3d_height();
+	Gbuf_stamp s      = Gbuf_stamp::object_box(
+            x, y, obj->get_lift(), info.get_3d_xtiles(frame), info.get_3d_ytiles(frame), height, actor ? Gbuf::Actor : 0);
 	s.material = actor ? Gbuf::Person : Hd_object_table::get().material(obj->get_shapenum(), obj->get_framenum());
 	// (Lit as lower than its box: its art is lower and more open.)
 	if (const int lifts = actor ? -1 : Hd_object_table::get().lit_height(obj->get_shapenum()); lifts >= 0) {
 		s.zb = std::min(s.zb, s.za + 4 * lifts);
 	}
 	// Flat water pieces (ships also have the water flag, but aren't flat).
-	// (Unless they're pieces of swamp.)
-	if (!actor && info.is_water() && info.get_3d_height() == 0 && s.material != Gbuf::Swamp) {
+	// (Unless they're pieces of swamp, or lie in one.)  Swamp pieces lie in
+	// the ground, as the bog's flats do: not floating, as a ship's.
+	const bool flat = !actor && height == 0;
+	if (flat && info.is_water() && s.material != Gbuf::Swamp
+		&& In_swamp(obj, info.get_3d_xtiles(frame), info.get_3d_ytiles(frame))) {
+		s.material = Gbuf::Swamp;
+	}
+	if (flat && info.is_water() && s.material != Gbuf::Swamp) {
 		s.material = Gbuf::Water;
+	} else if (flat && (s.material == Gbuf::Swamp || s.material == Gbuf::Snow)) {
+		s.flags |= Gbuf::Ground;
 	} else if (!actor && (info.is_water() || obj->as_barge() || Game_window::get_instance()->get_render()->is_ship_part(obj))) {
 		s.flags |= Gbuf::Floating;    // A ship (they float).
 	}
@@ -285,6 +397,7 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 		s.flags |= Gbuf::Door;
 	}
 	switch (s.material) {
+	case Gbuf::Lava:
 	case Gbuf::Swamp:    // Lies flat in the ground.
 		s.bevel = 0;
 		break;
@@ -294,6 +407,12 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	case Gbuf::Grass:
 		s.bevel = info.get_3d_height() == 0 ? 0.0f : 2.5f;
 		break;
+	case Gbuf::Snow:    // Floes and drifts lie flat; snow mountains are rounded, as rock.
+		if (height == 0) {
+			s.bevel = 0;
+			break;
+		}
+		[[fallthrough]];
 	case Gbuf::Forest:
 	case Gbuf::Organic:
 	case Gbuf::Stone:
@@ -303,7 +422,10 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 		// they showed as a grid of lumps; the art's relief shades them.)
 		// (Level all over their top, as roofs are: where two meet, the thin
 		// strip of one's side showed as a line.)
-		if (!actor && info.get_3d_xtiles(frame) >= 4 && info.get_3d_ytiles(frame) >= 4 && info.get_3d_height() <= 1) {
+		// (But a mound of snow by itself is a low dome: flat-topped, it
+		// was a slab lying on the snowfield.)
+		if (!actor && !(s.material == Gbuf::Snow && !Hd_object_table::get().is_joined(obj->get_shapenum()))
+			&& info.get_3d_xtiles(frame) >= 4 && info.get_3d_ytiles(frame) >= 4 && info.get_3d_height() <= 1) {
 			s.bevel    = 0;
 			s.snap_top = s.zb - s.za + 1;
 		}
@@ -315,6 +437,22 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 		break;
 	default:
 		s.bevel = 2.5f;
+		// Art that begins so far below where its box's top would be drawn
+		// that none of that top shows is of a thing that much lower than the
+		// box says (a bridge's rail along the span: the same shape as the
+		// rail down its steps, drawn lower).  With the box, the art's own top
+		// was all taken for the thing's side, and the rounded edge lit along
+		// its far side, a bright line there.  Lit as that low: its top where
+		// the art has it, the edge along the top's near side, as the others'.
+		if (!actor && info.get_3d_height() > 1) {
+			if (const Shape_frame* shape = obj->get_shape()) {
+				const int top_rows = 8 * info.get_3d_ytiles(frame);
+				const int short_by = top_rows + 4 * info.get_3d_height() - 1 - shape->get_yabove();
+				if (short_by >= top_rows - 2) {
+					s.zb = std::max(s.zb - short_by, s.za + 4);
+				}
+			}
+		}
 		break;
 	}
 	// Mountain ranges include tall, narrow pieces as well as flat ones.
@@ -354,6 +492,21 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 			s.shoulder_east  = 2 * east > ys;
 			s.shoulder_south = 2 * south > xs;
 		}
+	}
+	// A piece that's a mountain's side, drawn sloping from the range's top
+	// down to the ground (Serpent Isle's snow mountains): lit as that slope.
+	// (As a block, level with the top, the range was a slab with a sheer
+	// edge, and its shadow a block's.)
+	if (const uint8 way = actor ? 0 : Hd_object_table::get().slope(obj->get_shapenum(), frame); way != 0) {
+		s.ramp      = way;
+		s.ramp_rise = 4 * info.get_3d_height();
+		// (Its box's corner is its south-east tile's, on the ground.)
+		const Tile_coord t = obj->get_tile();
+		s.ramp_ox          = (t.tx + 1) * c_tilesize - s.xb + (s.za - 4 * obj->get_lift());
+		s.ramp_oy          = (t.ty + 1) * c_tilesize - s.yb + (s.za - 4 * obj->get_lift());
+	}
+	if (actor && obj->as_actor()->is_in_party()) {
+		s.material |= Gbuf::Party;
 	}
 	if (!actor && Hd_object_table::get().is_dusted(obj->get_shapenum())) {
 		s.material |= Gbuf::Dusted;
@@ -418,7 +571,7 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 		}
 	}
 	// Glow (32 = 1): even a candle flame shines, a lamp about twice as much.
-	const int brightness = Light_brightness(obj);
+	const int brightness = (s.material & 15) == Gbuf::Lava ? 0 : Light_brightness(obj);
 	s.glow               = uint8(brightness > 0 ? std::min(24 + brightness * 3, 40) : 0);
 	// (A tall, thin light: only its tip, the flame, glows.  On a lamp post
 	// the tip is the whole lantern, its glass a good way down from the top
@@ -452,6 +605,12 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	if (!actor && s.glow == 0 && s.glow_kind == 0
 		&& Hd_object_table::get().is_solid_shade(obj->get_shapenum(), obj->get_framenum())) {
 		s.glow_kind = 12;
+	}
+	if (!actor && s.glow == 0 && s.glow_kind == 0 && (s.material & 15) == Gbuf::Solid) {
+		const auto finish = Hd_object_table::get().finish(obj->get_shapenum());
+		if (finish >= Hd_object_table::Timber) {
+			s.glow_kind = uint8(finish);
+		}
 	}
 	Game_render::apply_magic_glow(s, obj->get_shapenum());
 	if (on_land) {
@@ -564,6 +723,123 @@ static const bool* Grassy_colours() {
 	return grassy;
 }
 
+/*
+ *  The sea's palette entries (its deep blues, and the colours that cycle
+ *  as its waves).  In a piece of snow or ice (a floe, an iceberg's foot),
+ *  those pixels are the sea round it, painted into its art: they're water.
+ *  (Not the snow's own blue shadows: those are paler.)
+ */
+static const bool* Sea_colours() {
+	static bool                 sea[256]  = {};
+	static const unsigned char* made_from = nullptr;
+	const unsigned char*        pal       = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (pal && pal != made_from) {
+		for (int i = 0; i < 255; i++) {
+			const int r = pal[3 * i];
+			const int g = pal[3 * i + 1];
+			const int b = pal[3 * i + 2];
+			// (Not the one pure blue: the snow's art has it too, in dots
+			// and lines of deep shade, which came out as specks of water.)
+			sea[i] = (i >= 224 && i <= 231) || (b >= 150 && b <= 240 && r <= 40 && g <= 120 && b >= g + 60);
+		}
+		made_from = pal;
+	}
+	return sea;
+}
+
+/*
+ *  The colours of the snow in Serpent Isle's art (its lilac ramp, and the
+ *  white of its sparkles), by palette index: the snow lying on a
+ *  mountain's rock (Hd_object_table::is_snowcap).
+ */
+static const bool* Snow_colours() {
+	static bool                 snow[256] = {};
+	static const unsigned char* made_from = nullptr;
+	const unsigned char*        pal       = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (pal && pal != made_from) {
+		for (int i = 0; i < 255; i++) {
+			const int r = pal[3 * i];
+			const int g = pal[3 * i + 1];
+			const int b = pal[3 * i + 2];
+			// (The rock's own greys go up to near white: not those.)
+			snow[i] = r == g && b >= 250 && r >= 50;
+		}
+		made_from = pal;
+	}
+	return snow;
+}
+
+/*
+ *  Is there sea painted into this piece of snow or ice (a floe, the ice's
+ *  edge), a good part of it?  A drift or a snowfield has the odd pixel of
+ *  those blues too, as deep shade: alone, they aren't water (each came out
+ *  as a blue-green speck in the snow).
+ */
+static bool Art_has_sea(int shapenum, int framenum, Shape_frame* frame) {
+	static std::map<int, bool>  cache;
+	static const bool*          made_from = nullptr;
+	const bool*                 sea       = Sea_colours();
+	static const unsigned char* made_pal  = nullptr;
+	const unsigned char*        pal       = Game_window::get_instance()->get_win()->get_albedo_palette();
+	if (sea != made_from || pal != made_pal) {
+		cache.clear();
+		made_from = sea;
+		made_pal  = pal;
+	}
+	if (!frame) {
+		return false;
+	}
+	const int  key   = shapenum * 256 + framenum;
+	const auto found = cache.find(key);
+	if (found != cache.end()) {
+		return found->second;
+	}
+	int count = 0;
+	int all   = 0;
+	if (!frame->is_rle()) {
+		const unsigned char* data = frame->get_data();
+		all                       = c_tilesize * c_tilesize;
+		for (int i = 0; data && i < all; i++) {
+			count += sea[data[i]] ? 1 : 0;
+		}
+	} else {
+		const int     w = frame->get_width();
+		const int     h = frame->get_height();
+		Image_buffer8 a(w, h);
+		Image_buffer8 b(w, h);
+		a.fill8(0);
+		b.fill8(255);
+		frame->paint_rle(&a, frame->get_xleft(), frame->get_yabove());
+		frame->paint_rle(&b, frame->get_xleft(), frame->get_yabove());
+		const unsigned char* pa = a.get_bits();
+		const unsigned char* pb = b.get_bits();
+		const int            lw = int(a.get_line_width());
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				const unsigned char v = pa[size_t(y) * lw + x];
+				if (v == pb[size_t(y) * lw + x]) {
+					all++;
+					count += sea[v] ? 1 : 0;
+				}
+			}
+		}
+	}
+	const bool has = all > 0 && count * 16 >= all;
+	cache[key]     = has;
+	return has;
+}
+
+// Serpent Isle's lava edges include a strip of rock (palette 118-129).
+// Keep the painted bank solid, including where two edge pieces overlap.
+static void Lava_bank(Image_buffer8* ib, const TileRect& r) {
+	static const auto bank = [] {
+		std::array<bool, 256> ramp{};
+		std::fill_n(ramp.begin() + 118, 12, true);
+		return ramp;
+	}();
+	ib->gmaterial_where(r.x, r.y, r.w, r.h, bank.data(), Gbuf::Lava, Gbuf::Solid, 0, 0xf0);
+}
+
 static bool Paint_hd_surf(Game_object* obj, int x, int y) {
 	Game_window*   gwin = Game_window::get_instance();
 	Image_buffer8* ib   = gwin->get_win()->get_ib8();
@@ -612,8 +888,9 @@ void Game_render::relit_paint_chunk_flats(
 			const Gbuf_stamp shiny = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Polished));
 			const Gbuf_stamp dusty
 					= Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Solid | Gbuf::Dusted));
-			const bool* sandy  = Sandy_colours();
-			const bool* grassy = Grassy_colours();
+			const Gbuf_stamp snow   = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Snow));
+			const bool*      sandy  = Sandy_colours();
+			const bool*      grassy = Grassy_colours();
 			for (int ty = 0; ty < c_tiles_per_chunk; ty++) {
 				for (int tx = 0; tx < c_tiles_per_chunk; tx++) {
 					const ShapeID flat = olist->get_flat(tx, ty);
@@ -640,6 +917,12 @@ void Game_render::relit_paint_chunk_flats(
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
 						if (m == Gbuf::Grass) {
 							ib->gmaterial_where(px, py, c_tilesize, c_tilesize, sandy, Gbuf::Grass, Gbuf::Sand);
+						}
+					} else if (m == Gbuf::Snow) {    // (And the sea at the ice's edge.)
+						ib->set_gstamp(snow);
+						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
+						if (Art_has_sea(flat.get_shapenum(), flat.get_framenum(), flat.get_shape())) {
+							ib->gmaterial_where(px, py, c_tilesize, c_tilesize, Sea_colours(), Gbuf::Snow, Gbuf::Water);
 						}
 					} else if (Hd_object_table::get().is_dusted(flat.get_shapenum())) {
 						ib->set_gstamp(dusty);
@@ -690,6 +973,13 @@ void Game_render::relit_paint_chunk_flat_rles(
 			const TileRect r = gwin->get_shape_rect(obj);
 			ib->gmaterial_where(r.x, r.y, r.w, r.h, Sandy_colours(), Gbuf::Water, Gbuf::Sand, Gbuf::Ground);
 			ib->gmaterial_where(r.x, r.y, r.w, r.h, Grassy_colours(), Gbuf::Water, Gbuf::Grass, Gbuf::Ground);
+		} else if (ib->get_gbuffer() && (ib->get_gstamp().material & 0x0f) == Gbuf::Lava) {
+			Lava_bank(ib, gwin->get_shape_rect(obj));
+		} else if (
+				ib->get_gstamp().material == Gbuf::Snow && ib->get_gbuffer()
+				&& Art_has_sea(obj->get_shapenum(), obj->get_framenum(), obj->get_shape())) {    // (A floe: the sea in its art.)
+			const TileRect r = gwin->get_shape_rect(obj);
+			ib->gmaterial_where(r.x, r.y, r.w, r.h, Sea_colours(), Gbuf::Snow, Gbuf::Water);
 		}
 		ib->set_gstamp(prev);
 	}
@@ -1079,12 +1369,31 @@ void Game_render::relit_paint_one(Game_object* obj) {
 		gwin->pop_render_target(prev);
 		return;
 	}
-	Image_buffer8*   ib   = Game_window::get_instance()->get_win()->get_ib8();
-	const Gbuf_stamp prev = ib->set_gstamp(Object_stamp(obj, bbox_x, bbox_y));
+	Image_buffer8*   ib    = Game_window::get_instance()->get_win()->get_ib8();
+	const Gbuf_stamp stamp = Object_stamp(obj, bbox_x, bbox_y);
+	// Trees go onto a sheet of their own, for the lighting to draw swaying
+	// (treelayer.h), leaving what's behind them in the picture.
+	if (stamp.mode == Gbuf_stamp::Box && (stamp.flags & Gbuf::Actor) == 0
+		&& ((stamp.material & 15) == Gbuf::Forest || Hd_object_table::get().finish(obj->get_shapenum()) == Hd_object_table::Brush)
+		&& Tree_layer::get().paint(Game_window::get_instance(), obj, bbox_x, bbox_y, stamp)) {
+		obj->keep_animating();
+		if (bbox_palindex != -1) {
+			obj->get_info().paint_bbox(bbox_x, bbox_y, obj->get_framenum(), ib, bbox_palindex, 1);
+		}
+		return;
+	}
+	const Gbuf_stamp prev = ib->set_gstamp(stamp);
 	if (Paint_hd_surf(obj, bbox_x, bbox_y)) {
 		// (Drawn.)
 	} else {
 		obj->paint();
+	}
+	// (A mountain's top with snow on it: the snow in its art is snow.)
+	if (ib->get_gbuffer() && (stamp.material & 0x0f) == Gbuf::Stone && Hd_object_table::get().is_snowcap(obj->get_shapenum())) {
+		const TileRect r = Game_window::get_instance()->get_shape_rect(obj);
+		ib->gmaterial_where(r.x, r.y, r.w, r.h, Snow_colours(), Gbuf::Stone, Gbuf::Snow, 0, 0xf0);
+	} else if (ib->get_gbuffer() && (stamp.material & 0x0f) == Gbuf::Lava) {
+		Lava_bank(ib, Game_window::get_instance()->get_shape_rect(obj));
 	}
 	ib->set_gstamp(prev);
 	// paint bbox front

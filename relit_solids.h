@@ -23,6 +23,7 @@
 
 #include "common_types.h"
 #include "exult_constants.h"
+#include "relit/lightrender.h"
 
 #include <array>
 #include <map>
@@ -34,6 +35,7 @@ class Game_map;
  *  screen: a bit per lift (0-15).  Made again when a few seconds old, or when other roofs are hidden.
  */
 struct Chunk_solids {
+	std::array<Light_frame::Woodland, c_tiles_per_chunk * c_tiles_per_chunk> woodland{};
 	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk> lifts{};
 	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk> hard{};    // (Lifts with more than leaves.)
 	uint64                                                    made      = 0;

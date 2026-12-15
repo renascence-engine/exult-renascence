@@ -26,6 +26,7 @@
 #include "gbuffer.h"
 
 #include <map>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -46,7 +47,7 @@ struct Hd_magic {
 	Style style = Aura;
 	bool  own   = false;                   // Its own colours rather than r, g, b.
 	float r = 0.5f, g = 0.7f, b = 1.0f;    // sRGB, 0-1.
-	int   strength = 2;
+	int   strength = 2;                    // 0 (a hint: reagents) to 3.
 };
 
 /*
@@ -115,6 +116,17 @@ public:
 	bool is_glass(int shape);
 	// Is this shape gold (coins, nuggets, bars): it shines and sparkles?
 	bool is_gold(int shape);
+
+	// Non-emissive finishes use the free normal-plane tags (gbuffer.h).
+	enum Finish : uint8 {
+		Plain,
+		Brush,
+		Timber  = 13,
+		Masonry = 14,
+		Wall    = 15
+	};
+
+	Finish finish(int shape);
 	// Does this shape mark a dusty place (cobwebs, bones, coffins)?
 	bool is_dusty(int shape);
 	// Does nothing settle on this shape (flags, banners, signs: snow)?
@@ -127,6 +139,19 @@ public:
 	bool is_dunes(int shape);
 	// Paved ground (streets, squares, docks): the land is kept level on it.
 	bool is_paved(int shape);
+	// Ground that is always snow or ice (Serpent Isle's north).
+	bool is_snow(int shape);
+	// A patch of the ground itself (a snowdrift), though the game gives it
+	// a box: lit as the ground it lies in.
+	bool is_patch(int shape, int frame);
+	// Rock with snow lying on it (a mountain's snowy top): the snow in its
+	// art is lit as snow, the rest as the rock it is.
+	bool is_snowcap(int shape);
+	// A piece of a range that's a slope from its box's top down to the
+	// ground (Gbuf_stamp::ramp), or 0.
+	uint8 slope(int shape, int frame);
+	// Does this game have any such pieces?
+	bool has_slopes();
 	// How many lifts tall to light this shape as (its art lower and more
 	// open than its box), or -1: as tall as its box.
 	int lit_height(int shape);
@@ -175,15 +200,21 @@ private:
 	std::vector<bool>                     dusty;               // By shape.
 	std::vector<bool>                     bare;                // By shape.
 	std::vector<bool>                     joined;              // By shape.
+	std::vector<bool>                     snowy;               // By shape.
+	std::vector<bool>                     patch;               // By shape.
+	std::vector<bool>                     snowcap;             // By shape.
+	std::set<std::pair<int, int>>         patch_frames;        // By shape and frame.
+	std::map<std::pair<int, int>, uint8>  slopes;              // By shape and frame.
 	std::vector<bool>                     flat;                // By shape.
 	std::vector<bool>                     dunes;               // By shape.
 	std::vector<bool>                     paved;               // By shape.
 	std::vector<int>                      lit_heights;         // By shape (-1: its box's).
 	std::vector<bool>                     surf;                // By shape.
 	std::vector<Hd_river>                 rivers;
-	std::vector<bool>                     dusted;       // By shape.
-	std::vector<bool>                     laden;        // By shape.
-	std::vector<bool>                     glass;        // By shape.
+	std::vector<bool>                     dusted;    // By shape.
+	std::vector<bool>                     laden;     // By shape.
+	std::vector<bool>                     glass;     // By shape.
+	std::vector<Finish>                   finishes;
 	std::vector<bool>                     gold;         // By shape.
 	std::vector<bool>                     daylight;     // By shape.
 	std::vector<bool>                     shut;         // By shape.

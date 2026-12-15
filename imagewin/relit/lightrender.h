@@ -23,6 +23,7 @@
 
 #include "common_types.h"
 
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -37,6 +38,7 @@ struct SDL_GPUTexture;
 struct SDL_GPUSampler;
 struct SDL_GPUShader;
 struct SDL_GPUTransferBuffer;
+struct SDL_Vertex;
 struct SDL_GPURenderState;
 
 /*
@@ -72,7 +74,19 @@ struct Fountain {
 struct Magic_motes {
 	float x, y, z, spread;
 	float r, g, b;
-	bool  portal;
+
+	// Sent as motes[2*i+1].w in frame.glsl. Gates can face either way.
+	enum Style {
+		Item,
+		Gate_x,
+		Gate_y,
+		Enchantment,
+		Spell,
+		Reagent,
+		Sleep
+	};
+
+	Style style = Item;
 };
 
 /*
@@ -184,6 +198,14 @@ struct Drip {
 	float x, y, z, phase;
 };
 
+// An inward shaft of direct sun. Kept apart from diffuse openings:
+// high stained glass can be a storey above the room's ordinary windows.
+struct Sun_window {
+	float x, y, sill, half_width;    // Middle of the sill at the inside face.
+	float out_x, out_y, height, strength;
+	float glass[3][3];    // Linear RGB, west to east or north to south.
+};
+
 /*
  *  A doorway (an open door, an archway) between a roofed room and the open
  *  air: the middle of its threshold (world units, at the floor), the way
@@ -292,11 +314,16 @@ struct Light_frame {
 	// view: a dark band sliding along the edge as the view moved.)  The
 	// shaders have it in the blue and alpha of the map under the roof map.
 	std::vector<uint16> leaf_map;
+	// Below the terrain plane, per tile: root cover, canopy cover and
+	// the red and green of the leaf litter, weighted by root cover.
+	using Woodland = std::array<unsigned char, 4>;
+	std::vector<Woodland> woodland;
 	// The lie of the land (terrain.h) at the corners of the roof map's
 	// tiles (corner [0, 0] the north-west one of tile roof_tx, roof_ty), in
 	// quarter world units; the shaders have it under the roof map
 	// (frame.glsl: terrain_under).  Empty: all level.
 	std::vector<unsigned char> terrain_map;
+	std::vector<unsigned char> desert_map;                // Inland sand coverage at the same corners.
 	bool                       terrain_raised = false;    // The land drawn raised too (terrain.h, stage 2).
 	// Relief (terrain.h): 0 off, 1 subtle, 2 normal, 3 bold.
 	int terrain_level = 2;
@@ -316,12 +343,23 @@ struct Light_frame {
 	float                      overcast_held = -1;      // Set by hand (testing), 0-1, else -1.
 	float                      fog           = 0;       // 0-1.
 	bool                       light_spell   = false;
-	float                      flash         = 0;        // Lightning, 0-1.
-	float                      rain          = 0;        // 0-1.
-	float                      snow          = 0;        // 0-1.
-	float                      wetness       = 0;        // Surfaces: 0 = dry, 1 = soaked.
-	float                      snow_cover    = 0;        // 0 = none, 1 = white over.
-	bool                       ground_held   = false;    // Set by hand (testing): wetness and snow stay as they are.
+	float                      flash         = 0;    // Lightning, 0-1.
+	float                      rain          = 0;    // 0-1 at the Avatar.
+
+	// Rain on a world-aligned grid. The last row of metadata describes
+	// the moving edge of rain started by an egg or a script.
+	struct Rain_field {
+		float grid[4][4] = {};
+		float x = 0, y = 0, spacing = 0, peak = 0;
+		float front_x = 0, front_y = 0, age = 0, amount = 0;
+		float initial_wetness = 0;
+		int   minute          = -1;
+	} showers;
+
+	float snow        = 0;        // 0-1.
+	float wetness     = 0;        // Surfaces: 0 = dry, 1 = soaked.
+	float snow_cover  = 0;        // 0 = none, 1 = white over.
+	bool  ground_held = false;    // Set by hand (testing): wetness and snow stay as they are.
 	// Wetness and snow from the game's own weather effects (eggs, scripts,
 	// the test window), building up and going in real seconds.
 	float fx_wetness    = 0;
@@ -332,7 +370,10 @@ struct Light_frame {
 	// 0-1, else -1.
 	float gale       = 0;
 	float gale_drift = 0;
-	float gale_held  = -1;
+	// How hard the weather tosses the trees (compose_scene): 0 a breeze,
+	// about half in rain, 1 in a thunderstorm or a gale; eased.
+	float tree_wind = 0;
+	float gale_held = -1;
 	// Puddles frozen over, 0-1 (how full the hollows are; with
 	// ground_held, as set by hand).
 	float ice    = 0;
@@ -385,6 +426,10 @@ struct Light_frame {
 	float depth_haze   = 0;
 	float depth_radius = 10;
 	float depth_range  = 24;
+	// Motion parallax (post.frag, parallax_uv): how much higher land
+	// spreads out from the middle of the view, a world unit of height (0
+	// none).
+	float parallax = 0;
 	// The strength for a level of the hills (0 off, 1 subtle, 2 normal, 3
 	// bold).
 	static float depth_relief_for(int level);
@@ -451,6 +496,47 @@ struct Light_frame {
 	};
 
 	bool effect_on[Fx_count] = {true, true, true, true, true, true, true, true, true, true, true};
+
+	// Trees the lighting draws by itself, so they can sway in the wind
+	// (treelayer.h): each is painted once onto a sheet, whole, and drawn
+	// from there every frame as a mesh the wind bends.
+	struct Tree_sprite {
+		int   x, y, w, h;        // Where it's drawn (window pixels: its top left), how big.
+		int   ax, ay;            // Its place on the sheet.
+		float foot_x, foot_y;    // Its foot, from its top left.
+		float z;                 // How high it stands (world units).
+		float height;            // How tall it is (world units).
+		float top;               // Rows of its art above where it bends from (a tree's own, for what rides in it too).
+		float low   = 0;         // Rows below its foot it bends from: leaves down to the ground there.
+		float skirt = 0;         // Such leaves (1) or a bare trunk (0): how it bends.
+		float limber;            // How much of the sway it takes, 0-1 (a bare, dead tree: hardly any).
+		int   bit;               // Its bit in the plane of what's in front of which tree.
+	};
+
+	struct Tree_sheet {
+		constexpr static int width  = 1024;
+		constexpr static int height = 2048;
+		// How far (pixels) a tree may be bent aside from where it stands
+		// (Tree_layer::reach: what's in front of it is known that far).
+		constexpr static int reach = 10;
+		// Clear columns kept to each side of a tree on the sheet (and one
+		// row above and below): the meshes read that far beside it.
+		constexpr static int side = 4;
+		// (Testing: the meshes as they're next drawn are written here.)
+		mutable std::string                     dump_mesh;
+		std::vector<Tree_sprite>                sprites;    // Back to front.
+		mutable std::vector<std::array<int, 4>> fresh;      // Parts of the sheet painted since they were last taken (x, y, w, h).
+		mutable std::vector<float>              bent;       // How far aside each one's crown was when last drawn (pixels).
+		const unsigned char*                    index   = nullptr;    // The sheet: pixels,
+		const uint32*                           surface = nullptr;    // surface plane (alpha 255: no tree there),
+		const uint32*                           normal  = nullptr;    // normal plane.
+		float                                   sway    = 1.0f;       // How far they sway, times (dev).
+		bool                                    held    = false;      // Held bent by 'hold', not swaying (dev).
+		float                                   hold    = 0.0f;       // (How far aside, texels.)
+		float                                   clock   = -1.0f;      // The shaders' clock held here, seconds (dev; < 0: runs).
+	};
+
+	Tree_sheet tree_sheet;
 	// Quality: 0 low, 1 medium, 2 high (all on), 3 custom.
 	int quality = 2;
 	// The effects a quality level has on.
@@ -516,6 +602,7 @@ struct Light_frame {
 	std::vector<Impact>       impacts;
 	std::vector<Drip>         drips;
 	std::vector<Opening>      openings;
+	std::vector<Sun_window>   sun_windows;
 	std::vector<Carpet>       carpets;
 	std::vector<Dragon_fire>  dragons;
 	int                       gold = 0;    // Gold lying about in view (coins, nuggets, bars).
@@ -566,11 +653,12 @@ public:
 	// 'view' the part of the surface that draw() will show.
 	// 'ceiling_plane' is the surface plane of hidden roofs; 'effects' the
 	// effects layer and 'glass' the glass layer (255 = none), laid out like
-	// the surface.
+	// the surface; and so is 'tree_front', which trees each pixel is in
+	// front of (null: no trees are drawn apart, frame.tree_sheet).
 	bool prepare(
 			const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
-			const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
-			const Light_frame& frame, int origin_x, int origin_y, const SDL_FRect& view);
+			const unsigned char* effects, const unsigned char* glass, const uint32* tree_front, const unsigned char* albedo,
+			const unsigned char* live, const Light_frame& frame, int origin_x, int origin_y, const SDL_FRect& view);
 
 	// Draw the prepared frame's view to 'dst' on the window (null = all of
 	// it).  The window must be the render target.
@@ -602,14 +690,18 @@ private:
 	SDL_GPURenderState* make_post_state();
 	void                free_textures();
 	void                run_pass(Pass& pass);
-	void                step_sea(const Light_frame& frame, int origin_x, int origin_y);
+	// The trees' sheet and what's in front of them, to the GPU; then the
+	// scene made of the picture and the trees, swaying (tree.frag).
+	bool upload_trees(const SDL_Surface* surface, const uint32* tree_front, const Light_frame& frame);
+	void compose_scene(const Light_frame& frame, int origin_x, int origin_y, float time, float gale, float gale_drift);
+	void step_sea(const Light_frame& frame, int origin_x, int origin_y);
 	// Give a render state this frame's uniforms (all four blocks).
 	void set_uniforms(SDL_GPURenderState* state);
 	bool upload(
 			const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 			const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
-			const unsigned char* roofs, const unsigned char* heights, bool raised, const uint16* leaves,
-			const unsigned char* prints, const unsigned char* rivers);
+			const unsigned char* roofs, const unsigned char* heights, const unsigned char* desert, bool raised,
+			const uint16* leaves, const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers);
 
 	SDL_Renderer*   renderer;
 	SDL_GPUDevice*  device;
@@ -617,6 +709,7 @@ private:
 	SDL_GPUShader*  ao_shader        = nullptr;
 	SDL_GPUShader*  blur_shader      = nullptr;
 	SDL_GPUShader*  lighting_shader  = nullptr;
+	SDL_GPUShader*  depth_shader     = nullptr;
 	SDL_GPUShader*  glow_shader      = nullptr;
 	SDL_GPUShader*  bloom_shader     = nullptr;
 	SDL_GPUShader*  post_shader      = nullptr;
@@ -624,6 +717,7 @@ private:
 	SDL_GPUShader*  water_shader     = nullptr;
 	SDL_GPUShader*  shore_shader     = nullptr;
 	SDL_GPUShader*  mask_shader      = nullptr;
+	SDL_GPUShader*  tree_shader      = nullptr;
 	SDL_GPUShader*  air_shader       = nullptr;
 	SDL_GPUShader*  sea_flow_shader  = nullptr;
 	SDL_GPUShader*  sea_level_shader = nullptr;
@@ -642,14 +736,44 @@ private:
 	SDL_GPUTexture* roof_tex         = nullptr;
 	SDL_GPUTexture* print_tex        = nullptr;
 	SDL_GPUTexture* river_tex        = nullptr;
+	// The trees' sheet (pixels, surface, normals) and what's in front of
+	// which tree (treelayer.h).  The sheet's kept: only what's new on it
+	// is sent (all of it after it was made anew: sheet_stale).
+	SDL_GPUTexture*        sheet_tex[3]       = {};
+	SDL_GPUTexture*        front_tex          = nullptr;
+	SDL_GPUTransferBuffer* tree_transfer      = nullptr;
+	size_t                 tree_transfer_size = 0;
+	bool                   sheet_stale        = true;
+	bool                   trees_drawn        = false;    // (The sheet and the front plane are there for this frame.)
+	// The scene the shaders read: the picture's planes with the trees
+	// drawn in (tree.frag): pixels, surface, normals.
+	SDL_Texture*            scene[3]      = {};
+	SDL_Texture*            scene_raw     = nullptr;    // The pixels' plane before what laps over is put in,
+	SDL_Texture*            scene_over    = nullptr;    // and where the trees lap over the texels beside their own.
+	SDL_GPURenderState*     halo_state    = nullptr;
+	SDL_GPURenderState*     over_state    = nullptr;
+	SDL_GPURenderState*     tree_state[3] = {};
+	std::vector<SDL_Vertex> tree_verts;
+	std::vector<int>        tree_indices;
 	// The look's table (post.frag): a 3D texture, kept across resizes.
-	SDL_GPUTexture*        lut_tex     = nullptr;
-	int                    lut_size    = 0;
-	bool                   lut_nearest = false;    // Sampled nearest-neighbour (Color_lut::nearest).
-	std::string            lut_loaded;             // The Light_frame::lut it was made from.
-	bool                   lut_ok      = false;    // A table was read (else it changes nothing).
-	SDL_GPUTransferBuffer* transfer    = nullptr;
-	SDL_Texture*           placeholder = nullptr;    // Drawn to run a shader.
+	SDL_GPUTexture* lut_tex     = nullptr;
+	int             lut_size    = 0;
+	bool            lut_nearest = false;    // Sampled nearest-neighbour (Color_lut::nearest).
+	std::string     lut_loaded;             // The Light_frame::lut it was made from.
+	bool            lut_ok = false;         // A table was read (else it changes nothing).
+
+	// Each light's seed (its flicker and the glints it strikes run on it),
+	// kept from frame to frame: the lights come nearest the Avatar first,
+	// so their places in the list change as the Avatar walks.
+	struct Light_seed {
+		float x, y, z;    // Where it was last frame, in the world.
+		int   seed;
+	};
+
+	std::vector<Light_seed> light_seeds;
+	int                     next_light_seed = 1;
+	SDL_GPUTransferBuffer*  transfer        = nullptr;
+	SDL_Texture*            placeholder     = nullptr;    // Drawn to run a shader.
 	// Shadow passes (occlusion.frag): the first does the sun, the contact
 	// shadows and lights 0-1, each after it four more lights; so lighting.frag's
 	// MAX_SHADOW_LIGHTS is 2 + 4 * (shadow_passes - 1).
@@ -658,6 +782,7 @@ private:
 	Pass                 blur[shadow_passes];    // Each softened.
 	Pass                 ao;                     // Ambient occlusion over a few tiles...
 	Pass                 ao_blur;                // ...softened.
+	Pass                 depth;                  // Height and relief at game resolution.
 	Pass                 glow;                   // Half size.
 	Pass                 mask;                   // Which pixels are water.
 	Pass                 shore;                  // Distance to the shoreline.

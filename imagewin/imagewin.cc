@@ -634,9 +634,12 @@ void Image_window::alloc_gbuffer() {
 	delete glass_buf;
 	glass_buf = nullptr;
 	ib8->set_glass_plane(nullptr);
+	ib8->set_tree_planes(nullptr, nullptr);
+	tree_tracking = false;    // (Whoever wants it sets it again: treelayer.cc.)
 	if (!hd_lighting_wanted || guard_band != 4 + light_margin || !draw_surface) {
 		ib8->set_gbuffer(nullptr, nullptr);
 		gbuffer_store.clear();
+		tree_store.clear();
 		fx_store.clear();
 		glass_store.clear();
 		ceiling_pixels.clear();
@@ -649,6 +652,7 @@ void Image_window::alloc_gbuffer() {
 	std::fill(gbuffer_store.begin() + plane, gbuffer_store.end(), Gbuf::up_normal);
 	gbuffer_origin = ibuf->bits - static_cast<unsigned char*>(draw_surface->pixels);
 	ib8->set_gbuffer(gbuffer_store.data() + gbuffer_origin, gbuffer_store.data() + plane + gbuffer_origin);
+	tree_store.assign(2 * plane, 0);
 
 	// The effects layer, laid out exactly like ibuf.
 	fx_store.assign(plane, 255);
@@ -692,6 +696,39 @@ void Image_window::alloc_gbuffer() {
 
 Image_buffer8* Image_window::get_glass_buffer() {
 	return lighting ? static_cast<Image_buffer8*>(glass_buf) : nullptr;
+}
+
+bool Image_window::set_tree_tracking(bool on) {
+	auto* ib8 = static_cast<Image_buffer8*>(ibuf);
+	if (tree_store.empty() || !lighting) {
+		on = false;
+	}
+	if (on != tree_tracking) {
+		tree_tracking = on;
+		std::fill(tree_store.begin(), tree_store.end(), 0);
+		const size_t plane = tree_store.size() / 2;
+		if (on) {
+			ib8->set_tree_planes(tree_store.data() + gbuffer_origin, tree_store.data() + plane + gbuffer_origin);
+		} else {
+			ib8->set_tree_planes(nullptr, nullptr);
+		}
+	}
+	return tree_tracking;
+}
+
+uint32* Image_window::get_tree_planes(uint32*& seen, int& pitch, int& x0, int& y0, int& x1, int& y1) {
+	if (!tree_tracking || tree_store.empty()) {
+		seen = nullptr;
+		return nullptr;
+	}
+	const size_t plane = tree_store.size() / 2;
+	seen               = tree_store.data() + plane + gbuffer_origin;
+	pitch              = draw_surface->pitch;
+	x0                 = -int(gbuffer_origin % draw_surface->pitch);
+	y0                 = -int(gbuffer_origin / draw_surface->pitch);
+	x1                 = x0 + draw_surface->w;
+	y1                 = y0 + draw_surface->h;
+	return tree_store.data() + gbuffer_origin;
 }
 
 Image_buffer8* Image_window::get_fx_buffer() {
@@ -2744,8 +2781,8 @@ bool Image_window::prepare_lit() {
 	// is being painted.)
 	return lighting->prepare(
 			draw_surface, gbuffer_store.data(), gbuffer_store.data() + plane, ceiling_store.data(), fx_store.data(),
-			glass_store.data(), albedo, live, frame, int(gbuffer_origin % draw_surface->pitch),
-			int(gbuffer_origin / draw_surface->pitch), view);
+			glass_store.data(), tree_tracking && !tree_store.empty() ? tree_store.data() : nullptr, albedo, live, frame,
+			int(gbuffer_origin % draw_surface->pitch), int(gbuffer_origin / draw_surface->pitch), view);
 }
 
 /*

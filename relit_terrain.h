@@ -60,7 +60,7 @@ public:
 		return false;
 	}
 
-	void fill(int, int, int, int, unsigned char*, int) const {}
+	void fill(int, int, int, int, unsigned char*, int, unsigned char*) const {}
 };
 
 #endif

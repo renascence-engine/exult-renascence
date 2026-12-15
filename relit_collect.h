@@ -23,8 +23,11 @@
 
 #include "relit/lightrender.h"
 
+#include <SDL3/SDL_render.h>    // (For the vector of SDL_Vertex in lightrender.h.)
+
 #include <cstddef>
 #include <vector>
+class Game_window;
 
 // How many openings (doorways and windows letting the day in) the lighting is given; the nearest come first.
 constexpr std::size_t relit_max_openings = 32;
@@ -38,4 +41,6 @@ bool Relit_add_window_opening(std::vector<Opening>& openings, const Opening& o);
 // the order they were found in (changed from f2fdb21: a stable sort, so the order doesn't depend on the library).
 void Relit_sort_lights(std::vector<Point_light>& lights, int ax, int ay);
 
+// How much of the ground in view is always snow and ice (Serpent Isle's north), 0-1.
+float Frozen_ground(Game_window* gwin);
 #endif

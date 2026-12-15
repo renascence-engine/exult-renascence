@@ -291,6 +291,13 @@ public:
 		return TileRect(win->get_start_x(), win->get_start_y(), win->get_full_width(), win->get_full_height());
 	}
 
+	// The area painted: the window, and with the lighting a margin round it that the lighting sees but isn't shown (for
+	// shadows cast from just off the screen).
+	TileRect get_paint_rect() const {
+		TileRect r = get_full_rect();
+		r.enlarge(win->get_paint_margin());
+		return r;
+	}
 	TileRect get_win_tile_rect() const {    // Get it in tiles, rounding up.
 		return TileRect(
 				get_scrolltx(), get_scrollty(), (win->get_game_width() + c_tilesize - 1) / c_tilesize,

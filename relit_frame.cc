@@ -34,9 +34,11 @@
 #include "relit/hdlights.h"
 #include "relit/lightrender.h"
 #include "relit_climate.h"
+#include "relit_collect.h"
 #include "relit_data.h"
 #include "relit_shim.h"
 #include "relit_solids.h"
+#include "relit_stamp.h"
 #include "relit_terrain.h"
 #include "shapeinf.h"
 
@@ -165,6 +167,17 @@ void Game_window::update_lighting() {
 	// on smoothly too).
 	Climate::moons_for(
 			clock->get_total_minutes() + clock->get_ticks() / double(ticks_per_minute), frame.moon_phase, frame.lunar_day_held);
+	// Keep the last frame's shadow casters in world coordinates before
+	// updating the camera. The shadow maps hold 2 + 3 * 4 lights.
+	constexpr size_t                               shadow_slots = 14;
+	std::array<std::array<float, 3>, shadow_slots> previous;
+	size_t                                         nprevious = 0;
+	for (const auto& l : frame.lights) {
+		if (!l.shadow || nprevious == shadow_slots) {
+			break;
+		}
+		previous[nprevious++] = {l.x + frame.world_x, l.y + frame.world_y, l.z};
+	}
 	frame.world_x = float(scrolltx * c_tilesize + get_scrolltx_lo());
 	frame.world_y = float(scrollty * c_tilesize + get_scrollty_lo());
 	if (frame.hd_water && !in_dungeon) {
@@ -203,8 +216,9 @@ void Game_window::update_lighting() {
 				}
 			}
 		}
-		auto fill_rect = [&](int i0, int j0, int i1, int j1) {    // (Map cells, in the new origin.)
-			const Chunk_solids* sol     = nullptr;
+		const bool inside_now = is_main_actor_inside();
+		auto       fill_rect  = [&](int i0, int j0, int i1, int j1) {    // (Map cells, in the new origin.)
+            const Chunk_solids* sol     = nullptr;
 			int                 sol_key = -1;
 			for (int j = std::max(j0, 0); j < std::min(j1, H); j++) {
 				for (int i = std::max(i0, 0); i < std::min(i1, W); i++) {
@@ -220,8 +234,31 @@ void Game_window::update_lighting() {
 					// (Caves have their own ceiling.)
 					if (chunk && !(chunk->has_dungeon() && chunk->is_dungeon(ix, iy))) {
 						r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
-						r1 = lift > 0 ? std::min(chunk->is_roof(ix, iy, lift), 255) : r0;
-						// (Over raised land, the roof's raised with what it's on:
+                        // (The roof over the Avatar's own floor: asked for only
+                        // while it's inside, upstairs, where the floor it stands
+                        // on would be taken for the roof.  Outside, on a bridge's
+                        // steps say, what it found four lifts up was the body of
+                        // the rail beside them, so the rail counted as sheltered
+                        // from the rain, and dried and wetted again as the Avatar
+                        // went up.)
+                        r1 = lift > 0 && inside_now ? std::min(chunk->is_roof(ix, iy, lift), 255) : r0;
+                        // (A mountain's slope is no roof over its own ground:
+                        // the game's test finds its body, four lifts up.  With
+                        // the range's top hidden, the Avatar in a cave's mouth,
+                        // the slopes round the opening were lit as indoors, a
+                        // grey band along them.  Only what's above it counts.)
+                        if (r0 != 255 || r1 != 255) {
+                            if (const uint16 body = Slope_at(tx, ty, now); body != 0) {
+                                int top = 0;
+                                while (top < 16 && (body >> top) != 0) {
+                                    top++;
+                                }
+                                const int above = std::min(chunk->is_roof(ix, iy, std::max(top - 4, 0)), 255);
+                                r0              = r0 < top ? above : r0;
+                                r1              = r1 < top ? above : r1;
+                            }
+                        }
+                        // (Over raised land, the roof's raised with what it's on:
 						// lifts above the land there, as what's drawn is.)
 						if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
 							const int up = int(std::lround(
@@ -242,7 +279,8 @@ void Game_window::update_lighting() {
 					cell[1]           = uint8(r1);
 					cell[2]           = uint8(bits & 0xff);
 					cell[3]           = uint8(bits >> 8);
-					frame.leaf_map[size_t(j * W + i)]
+                    frame.woodland[size_t(j * W + i)] = sol->woodland[size_t(iy * c_tiles_per_chunk + ix)];
+                    frame.leaf_map[size_t(j * W + i)]
 							= frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy * c_tiles_per_chunk + ix)]) : 0;
 				}
 			}
@@ -251,10 +289,11 @@ void Game_window::update_lighting() {
 		int dy = oy - frame.roof_ty;
 		dx     = (dx + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
 		dy     = (dy + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
-		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W * H) || lift != frame.avatar_lift || std::abs(dx) >= W / 2
-			|| std::abs(dy) >= H / 2 || newly_read) {
+		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W * H) || lift != frame.avatar_lift
+			|| inside_now != frame.inside || std::abs(dx) >= W / 2 || std::abs(dy) >= H / 2 || newly_read) {
 			frame.roof_map.assign(size_t(B * W * H), 255);
 			frame.leaf_map.assign(size_t(W * H), 0);
+			frame.woodland.resize(size_t(W * H));
 			fill_rect(0, 0, W, H);
 		} else {
 			if (dx != 0 || dy != 0) {
@@ -277,6 +316,7 @@ void Game_window::update_lighting() {
 				};
 				shift(frame.roof_map.data(), B);
 				shift(frame.leaf_map.data(), 1);
+				shift(frame.woodland.data(), 1);
 				// Fill what's come in.
 				if (dy > 0) {
 					fill_rect(0, H - dy, W, H);
@@ -304,9 +344,11 @@ void Game_window::update_lighting() {
 		frame.terrain_raised = Terrain::get().raised();
 		if (Terrain& terrain = Terrain::get(); terrain.active()) {
 			frame.terrain_map.resize(size_t(W) * H);
-			terrain.fill(ox, oy, W, H, frame.terrain_map.data(), W);
+			frame.desert_map.resize(size_t(W) * H);
+			terrain.fill(ox, oy, W, H, frame.terrain_map.data(), W, frame.desert_map.data());
 		} else {
 			frame.terrain_map.clear();
+			frame.desert_map.clear();
 		}
 		frame.inside = is_main_actor_inside();
 
@@ -503,17 +545,49 @@ void Game_window::update_lighting() {
 	frame.light_spell = is_special_light() || in_infravision();
 	frame.flash       = frame.palette == Relit_data::get().palettes.lightning ? 1.0f : 0.0f;
 	render->collect_lights(frame.lights);
+	// Avoid trading a shadow back and forth every step past two equally
+	// distant lamps. Within half a tile either side of the cutoff, keep
+	// the previous casters first. Closer lights always take priority.
+	auto& lights = frame.lights;
+	if (nprevious && lights.size() > shadow_slots && lights[shadow_slots].shadow) {
+		int ax, ay;
+		get_shape_location(main_actor, ax, ay);
+		auto distance = [ax, ay](const Point_light& l) {
+			return std::hypot(l.x - l.z - ax, l.y - l.z - ay);
+		};
+		const float cutoff = distance(lights[shadow_slots - 1]);
+		auto        first  = lights.begin() + shadow_slots - 1;
+		while (first != lights.begin() && distance(*(first - 1)) >= cutoff - 4.0f) {
+			--first;
+		}
+		auto last = lights.begin() + shadow_slots;
+		while (last != lights.end() && last->shadow && distance(*last) <= cutoff + 4.0f) {
+			++last;
+		}
+		if (last != lights.begin() + shadow_slots) {
+			std::stable_partition(first, last, [&](const Point_light& l) {
+				return std::any_of(previous.begin(), previous.begin() + nprevious, [&](const auto& p) {
+					const float dx = l.x + frame.world_x - p[0];
+					const float dy = l.y + frame.world_y - p[1];
+					const float dz = l.z - p[2];
+					return dx * dx + dy * dy + dz * dz < 9.0f;
+				});
+			});
+		}
+	}
 
 	// Rain and snow, if out in them.
 	float rain   = 0;
 	float snow   = 0;
-	float gale   = 0;
-	bool  clouds = false;
-	bool  fog    = false;
+	float gale    = 0;
+	bool  clouds  = false;
+	bool  fog     = false;
+	bool  thunder = false;
 	effects->for_each_effect([&](const Special_effect& effect) {
-		clouds = clouds || effect.is_clouds();
-		fog    = fog || effect.is_fog();
-		gale   = std::max(gale, effect.gale());
+		clouds  = clouds || effect.is_clouds();
+		fog     = fog || effect.is_fog();
+		thunder = thunder || effect.is_thunder();
+		gale    = std::max(gale, effect.gale());
 		float     amount;
 		const int kind = effect.precipitation(amount);
 		float&    dest = kind == 1 ? rain : snow;
@@ -537,8 +611,33 @@ void Game_window::update_lighting() {
 	if (in_dungeon) {
 		rain = snow = 0;
 	}
-	frame.rain = rain;
-	frame.snow = snow;
+	frame.rain = frame.hd_weather ? rain : 0;
+	frame.snow = frame.hd_weather ? snow : 0;
+	// Rain on a world-aligned grid.  (Changed from v0.2.1: no weather map here yet: the grid of Climate::sample is
+	// left empty, as when the seasons are off; scripted rain still has its leading edge.)
+	auto& showers = frame.showers;
+	if (in_dungeon || !frame.hd_weather || !main_actor) {
+		showers = {};
+	} else {
+		showers.peak = showers.spacing = 0;
+		// Scripted rain has no position. Start its leading edge upwind
+		// once, then let it pass the Avatar independently of the camera.
+		const Tile_coord at = main_actor->get_tile();
+		const float      x  = float(at.tx * c_tilesize + c_tilesize / 2);
+		const float      y  = float(at.ty * c_tilesize + c_tilesize / 2);
+		if (fall_rain > 0 && showers.amount == 0) {
+			showers.front_x         = x;
+			showers.front_y         = y;
+			showers.age             = 0;
+			showers.initial_wetness = frame.wetness;
+		} else if (fall_rain > 0) {
+			showers.age = std::min(16.0f, showers.age + cloud_dt);
+			if (std::abs(x - showers.front_x) + std::abs(y - showers.front_y) > 512) {
+				showers.age = 16.0f;    // Teleported into an ongoing storm.
+			}
+		}
+		showers.amount = fall_rain;
+	}
 	// (The game itself has no fog at night; the lighting keeps it.)
 	const float fog_amount = std::max((fog || clock->is_foggy()) ? 1.0f : 0.0f, seasons ? sky.fog : 0.0f);
 	frame.fog              = !in_dungeon && frame.hd_weather ? fog_amount : 0.0f;
@@ -546,7 +645,10 @@ void Game_window::update_lighting() {
 	// set; eased in and out.
 	float cloud_target = clouds ? 1.0f : seasons ? 0.1f + 0.9f * sky.cloud : 0.35f;
 	// Fireflies and butterflies keep to warm days and nights, not over snow.
-	frame.insects = seasons ? std::clamp((sky.temp - 6.0f) / 4.0f, 0.0f, 1.0f) * (frame.snow_cover < 0.15f ? 1.0f : 0.0f) : 1.0f;
+	// (Without seasons: not on ground that is always snow and ice.)
+	frame.insects = seasons ? std::clamp((sky.temp - 6.0f) / 4.0f, 0.0f, 1.0f) * (frame.snow_cover < 0.15f ? 1.0f : 0.0f)
+					: frame.snow_cover < 0.15f && Frozen_ground(Game_window::get_instance()) < 0.15f ? 1.0f
+																									 : 0.0f;
 	switch (frame.cloud_mode) {
 	case 1:
 		cloud_target = 0;
@@ -599,6 +701,16 @@ void Game_window::update_lighting() {
 	}
 	frame.gale += (gale - frame.gale) * (1.0f - std::exp(-dt / 4.0f));
 	frame.gale_drift += frame.gale * dt;
+	// The trees: rain comes on a wind that tosses them, a thunderstorm on
+	// one that's nearly a gale.  (Theirs alone: what else goes by the wind
+	// keeps to the breeze and the gale.)
+	float blow = gale;
+	if (frame.hd_weather && !in_dungeon) {
+		const float storm = std::max(thunder && rain > 0.05f ? 1.0f : 0.0f, seasons ? sky.storm : 0.0f);
+		blow              = std::max(
+                {blow, 0.9f * storm, 0.5f * std::clamp(rain / 0.3f, 0.0f, 1.0f), 0.25f * std::clamp(snow / 0.3f, 0.0f, 1.0f)});
+	}
+	frame.tree_wind += (blow - frame.tree_wind) * (1.0f - std::exp(-dt / 4.0f));
 }
 
 /*

@@ -43,6 +43,7 @@
 #include "relit/gbuffer.h"
 #include "relit_data.h"
 #include "shadedlight.h"
+#include "treelayer.h"
 #include "ui_frame_timing.h"
 
 #include <algorithm>
@@ -412,7 +413,13 @@ void Game_window::paint(
 		if (!relit) {
 			Shaded_light::get().begin_paint(*win, full_paint);
 		}
+		if (relit) {
+			Tree_layer::get().begin_pass(this, gx, gy, gw, gh);
+		}
 		light_sources = render->paint_map(gx, gy, gw, gh);
+		if (relit) {
+			Tree_layer::get().end_pass(this);
+		}
 		if (!relit) {
 			Shaded_light::get().end_paint(*win, full_paint);
 		}
@@ -750,6 +757,9 @@ void Game_window::paint_dirty() {
 	const Uint64 prof_t0 = SDL_GetPerformanceCounter();
 #endif
 
+	// Trees the lighting draws apart from the picture (treelayer.h): if they're to be from now on, or no longer,
+	// everything's painted again.
+	Tree_layer::get().sync(this);
 	// Relit mode: each area by itself when that paints less than half of their union (two flames at either side of
 	// the view), else the union (people walking about the middle: painting each would redo the chunks and objects
 	// between them). (Changed from f2fdb21, which always paints each: our paint calls cost more apiece.)
@@ -785,7 +795,11 @@ void Game_window::paint_dirty() {
 #endif
 		long                  painted_area = 0;
 		std::vector<TileRect> later;
-		for (const TileRect& r : rects) {
+		for (TileRect r : rects) {
+			// (A swaying tree comes a little way out of its place: what's painted next to one is told it's there.)
+			if (win->get_tree_tracking()) {
+				r.enlarge(Tree_layer::reach);
+			}
 			TileRect box = clip_to_win(r);
 			if (box.w <= 0 || box.h <= 0) {
 				continue;
@@ -802,7 +816,11 @@ void Game_window::paint_dirty() {
 			add_dirty(r);
 		}
 	} else {
-		TileRect box = clip_to_win(dirty);
+		TileRect grown = dirty;
+		if (win->get_tree_tracking()) {
+			grown.enlarge(Tree_layer::reach);
+		}
+		TileRect box = clip_to_win(grown);
 		if (box.w > 0 && box.h > 0) {
 			paint(box);    // (Could create new dirty rects.)
 		}
@@ -834,6 +852,21 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 	// The blackness is a roof at the dungeon's lift in the scene record.
 	Shaded_light* const shaded = Shaded_light::recording();
 	const int           roof   = static_cast<int>(gwin->in_dungeon);
+	// Round an ice cave (Serpent Isle) it's the pale colour of ice, not black: the snow and ice the cave lies in.  Lit as
+	// that, at the height of the cave's roof; left as a flat colour it glared, the brightest thing in view beside the
+	// dark cave.
+	Image_buffer8*   ib   = gwin->get_win()->get_ib8();
+	const bool       ice  = index != 0 && ib->get_gbuffer();
+	const Gbuf_stamp prev = ib->get_gstamp();
+	if (ice) {
+		ib->set_gstamp(Gbuf_stamp::constant(Gbuf::pack(std::min(off, 255), 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Snow)));
+	}
+	auto fill = [&](int w, int h, int x, int y) {
+		gwin->win->fill8(index, w, h, x, y);
+		if (ice) {
+			ib->gstamp_rect(x, y, w, h);
+		}
+	};
 
 	// For each chunk that might be renderable
 	for (int cy = start_chunky; cy != stop_chunky; cy = INCR_CHUNK(cy)) {
@@ -846,7 +879,7 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 			// Need the chunk cache (needs to be setup!)
 			Map_chunk* mc = gwin->map->get_chunk(cx, cy);
 			if (!mc->has_dungeon()) {
-				gwin->win->fill8(index, c_tilesize * c_tiles_per_chunk, c_tilesize * c_tiles_per_chunk, xoff, y);
+				fill(c_tilesize * c_tiles_per_chunk, c_tilesize * c_tiles_per_chunk, xoff, y);
 				if (shaded) {
 					shaded->record_plane(xoff, y, c_chunksize, c_chunksize, roof, shaded_face_top);
 				}
@@ -868,7 +901,7 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 					// If not blocked and have area,
 					else if (w) {
 						// Draw blackness
-						gwin->win->fill8(index, w, c_tilesize, x, y);
+						fill(w, c_tilesize, x, y);
 						if (shaded) {
 							shaded->record_plane(x, y, w, c_tilesize, roof, shaded_face_top);
 						}
@@ -888,7 +921,7 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 
 				// If we have an area, paint it.
 				if (w) {
-					gwin->win->fill8(index, w, c_tilesize, x, y);
+					fill(w, c_tilesize, x, y);
 					if (shaded) {
 						shaded->record_plane(x, y, w, c_tilesize, roof, shaded_face_top);
 					}
@@ -899,4 +932,5 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 			}
 		}
 	}
+	ib->set_gstamp(prev);
 }
