@@ -53,6 +53,7 @@
 #include "game.h"
 #include "gameclk.h"
 #include "gamemap.h"
+#include "gamerend.h"
 #include "gamewin.h"
 #include "gumpinf.h"
 #include "ignore_unused_variable_warning.h"
@@ -2297,7 +2298,21 @@ void Actor::paint_weapon() {
 		if (flags & (1L << Obj_flags::invisible)) {
 			wsid.paint_invisible(xoff, yoff);
 		} else {
-			wsid.paint_shape(xoff, yoff);
+			// A magic weapon glows in hand as it does on the ground (Relit lighting).
+			Image_buffer8* ib = gwin->get_win()->get_ib8();
+			if (ib->get_gbuffer()) {
+				const Gbuf_stamp prev = ib->get_gstamp();
+				Gbuf_stamp       s    = prev;
+				Game_render::apply_magic_glow(s, shnum);
+				if ((s.flags & Gbuf::Actor) != 0 && (s.material & 15) == Gbuf::Person) {
+					s.material |= Gbuf::Held;
+				}
+				ib->set_gstamp(s);
+				wsid.paint_shape(xoff, yoff);
+				ib->set_gstamp(prev);
+			} else {
+				wsid.paint_shape(xoff, yoff);
+			}
 		}
 	} else {
 		weapon_rect.w = 0;
