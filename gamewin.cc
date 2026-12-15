@@ -1238,7 +1238,8 @@ void Game_window::set_camera_actor(Actor* a) {
 #ifdef RELIT_CAPTURE_SHIM
 void Game_window::trace_dirty_obj(const Game_object* obj, const TileRect& r) const {
 	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
-	if (trace && (r.w > 100 || r.h > 100)) {
+	static const bool all   = trace && SDL_strcmp(SDL_getenv("EXULT_TRACE_DIRTY"), "all") == 0;
+	if (trace && (all || r.w > 100 || r.h > 100)) {
 		const Tile_coord t = obj->get_tile();
 		std::cout << "[dirtyobj] " << SDL_GetTicks() << " shape " << obj->get_shapenum() << ":" << obj->get_framenum() << " at "
 				  << t.tx << "," << t.ty << "," << t.tz << " rect " << r.x << "," << r.y << " " << r.w << "x" << r.h << std::endl;
