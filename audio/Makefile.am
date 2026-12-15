@@ -37,6 +37,10 @@ libaudio_la_SOURCES =	\
 	Speech.h          \
 	Tts.cc            \
 	Tts.h             \
+	Voice_pack.cc     \
+	Voice_pack.h      \
+	Voice_player.cc   \
+	Voice_player.h    \
 	speech_cmd.cc     \
 	speech_fake.cc    \
 	speech_speechd.cc \
@@ -48,10 +52,13 @@ libaudio_la_SOURCES += speech_mac.mm
 libaudio_la_OBJCXXFLAGS = -std=gnu++17 -stdlib=libc++ -fobjc-arc $(AM_OBJCXXFLAGS) $(CXXFLAGS)
 endif
 # Unit tests of the speech engine layer (text clean-up, queue, fake backend).
-check_PROGRAMS = speech_test
+check_PROGRAMS = speech_test voice_pack_test
 speech_test_SOURCES = Speech_test.cc Speech.cc Speech.h speech_cmd.cc speech_fake.cc speech_speechd.cc
 speech_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS)
-TESTS = speech_test
+# Unit tests of the voice clip pack layer (hash, index, lookup, gain and pan).
+voice_pack_test_SOURCES = Voice_pack_test.cc Voice_pack.cc Voice_pack.h
+voice_pack_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS)
+TESTS = speech_test voice_pack_test
 
 EXTRA_DIST = 		\
 	module.mk	\

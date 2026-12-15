@@ -32,6 +32,7 @@
 #include "Notebook_gump.h"
 #include "ShortcutBar_gump.h"
 #include "Text_gump.h"
+#include "Voice_player.h"
 #include "actions.h"
 #include "actors.h"
 #include "animate.h"
@@ -934,6 +935,7 @@ void Usecode_internal::item_say(Usecode_value& objval, Usecode_value& strval) {
 		}
 		std::string translated(str);
 		translate_usecode_text(translated);
+		Voice_player::get().bark(translated, obj);    // A clip from a voice pack, if there is one (docs/voice_pack.md).
 		eman->add_text(translated.c_str(), obj);
 	}
 }

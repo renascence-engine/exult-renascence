@@ -27,6 +27,7 @@
 
 #include "Audio.h"
 #include "Gump_manager.h"
+#include "Voice_player.h"
 #include "actors.h"
 #include "ammoinf.h"
 #include "animate.h"
@@ -922,6 +923,9 @@ Game_object* Game_object::get_outermost() {
 void Game_object::say(const char* text) {
 	if (gwin->failed_copy_protection()) {
 		text = get_text_msg(0x6F0 - msg_file_start);    // "Oink!"
+	}
+	if (text && *text) {
+		Voice_player::get().bark(text, this);    // A clip from a voice pack, if there is one (docs/voice_pack.md).
 	}
 	eman->add_text(text, this);
 }
