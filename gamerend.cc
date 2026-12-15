@@ -750,11 +750,24 @@ void Game_window::paint_dirty() {
 	const Uint64 prof_t0 = SDL_GetPerformanceCounter();
 #endif
 
-	TileRect box = clip_to_win(dirty);
-	if (box.w > 0 && box.h > 0) {
-		paint(box);    // (Could create new dirty rects.)
+	if (dirty_apart && dirty_rects.size() > 1) {
+		// Relit mode: each area by itself (changed from f2fdb21: clipped to the window, as ours is).
+		std::vector<TileRect> rects;
+		rects.swap(dirty_rects);    // (Painting could add new ones.)
+		for (const TileRect& r : rects) {
+			TileRect box = clip_to_win(r);
+			if (box.w > 0 && box.h > 0) {
+				paint(box);
+			}
+		}
+		clear_dirty();
+	} else {
+		TileRect box = clip_to_win(dirty);
+		if (box.w > 0 && box.h > 0) {
+			paint(box);    // (Could create new dirty rects.)
+		}
+		clear_dirty();
 	}
-	clear_dirty();
 #ifdef RELIT_CAPTURE_SHIM
 	prof.paint = Relit_shim::micros_since(prof_t0);
 #endif

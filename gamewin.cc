@@ -360,6 +360,7 @@ Game_window::Game_window(
 		Image_window::set_hd_lighting_wanted(relit);
 		Light_frame::get().load_settings(config);
 		Game_object::order_beside = relit;
+		dirty_apart               = relit;
 	}
 	win = new Image_window8(width, height, gwidth, gheight, scale, fullscreen, scaler, fillmode, fillsclr);
 	win->set_title("Exult Ultima VII Engine");
@@ -1227,6 +1228,40 @@ void Game_window::set_camera_actor(Actor* a) {
 }
 
 /*
+ *  Relit mode: a new dirty rectangle is merged with any it overlaps or nearly
+ *  touches; past a couple of dozen they're all merged into one.
+ *  (From f2fdb21 Game_window::add_dirty, kept beside our one rectangle.)
+ */
+void Game_window::add_dirty_apart(const TileRect& r0) {
+	if (r0.w <= 0 || r0.h <= 0) {
+		return;
+	}
+	TileRect r      = r0;
+	bool     merged = true;
+	while (merged) {
+		merged = false;
+		for (size_t i = 0; i < dirty_rects.size(); i++) {
+			TileRect near = dirty_rects[i];
+			near.enlarge(c_tilesize);
+			if (near.intersects(r)) {
+				r = dirty_rects[i].add(r);
+				dirty_rects.erase(dirty_rects.begin() + long(i));
+				merged = true;
+				break;
+			}
+		}
+	}
+	dirty_rects.push_back(r);
+	if (dirty_rects.size() > 24) {
+		TileRect all = dirty_rects[0];
+		for (const TileRect& d : dirty_rects) {
+			all = all.add(d);
+		}
+		dirty_rects.assign(1, all);
+	}
+}
+
+/*
  *  Scroll if necessary.
  *
  *  Output: 1 if scrolled (screen updated).
@@ -1963,6 +1998,9 @@ void Game_window::view_right() {
 	paint(w - c_tilesize, 0, c_tilesize, h);
 	dirty.x -= c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_rcx = ((scrolltx + (w - 1) / c_tilesize) / c_tiles_per_chunk) % c_num_chunks;
 	if (new_rcx != old_rcx) {
@@ -1985,6 +2023,9 @@ void Game_window::view_left() {
 	paint(0, 0, c_tilesize, h);
 	dirty.x += c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_lcx = (scrolltx / c_tiles_per_chunk) % c_num_chunks;
 	if (new_lcx != old_lcx) {
@@ -2008,6 +2049,9 @@ void Game_window::view_down() {
 	paint(0, h - c_tilesize, w, c_tilesize);
 	dirty.y -= c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_bcy = ((scrollty + (h - 1) / c_tilesize) / c_tiles_per_chunk) % c_num_chunks;
 	if (new_bcy != old_bcy) {
@@ -2030,6 +2074,9 @@ void Game_window::view_up() {
 	paint(0, 0, w, c_tilesize);
 	dirty.y += c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_tcy = (scrollty / c_tiles_per_chunk) % c_num_chunks;
 	if (new_tcy != old_tcy) {

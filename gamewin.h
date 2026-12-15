@@ -169,6 +169,16 @@ private:
 	int      scrolltx, scrollty;    // Top-left tile of screen.
 	TileRect scroll_bounds;         // Walking outside this scrolls.
 	TileRect dirty;                 // Dirty rectangle.
+	// Relit mode: the dirty areas kept apart as the reference keeps them (changed from f2fdb21 gamewin.h: beside the
+	// one rectangle, which stays their union), so two small changes far apart don't repaint all between them.
+	std::vector<TileRect> dirty_rects;
+	void                  add_dirty_apart(const TileRect& r);
+	void                  collapse_dirty() {    // (After a scroll shifted the union.)
+        dirty_rects.clear();
+        if (dirty.w > 0 && dirty.h > 0) {
+            dirty_rects.push_back(dirty);
+        }
+	}
 	// Savegames:
 	std::array<std::string, 10> save_names;    // Names of saved games.
 	// Play time: seconds recorded in the save this game came from, plus
@@ -816,7 +826,9 @@ public:
 
 	void clear_dirty() {    // Clear dirty rectangle.
 		dirty.w = 0;
+		dirty_rects.clear();
 	}
+	bool dirty_apart = false;    // Relit mode: paint the dirty areas one by one (set in the constructor).
 
 	bool is_dirty() const {
 		return dirty.w > 0;
@@ -837,10 +849,16 @@ public:
 
 	void set_all_dirty() {    // Whole window.
 		dirty = TileRect(win->get_start_x(), win->get_start_y(), win->get_full_width(), win->get_full_height());
+		if (dirty_apart) {
+			dirty_rects.assign(1, dirty);
+		}
 	}
 
 	void add_dirty(const TileRect& r) {    // Add rectangle to dirty area.
 		dirty = dirty.w > 0 ? dirty.add(r) : r;
+		if (dirty_apart) {
+			add_dirty_apart(r);
+		}
 	}
 
 	// Add dirty rect. for obj. Rets. false
