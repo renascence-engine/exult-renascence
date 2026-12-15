@@ -477,6 +477,18 @@ def explain_run(ref: Path, test: Path, cfg: dict, crop_dir=None) -> str:
     lines.append("mask: " + "; ".join(f"x {r[0]}-{r[2]} y {r[1]}-{r[3]}" for r in rects))
     a, b = (dr / ia["file"]).read_bytes(), (dt / ib["file"]).read_bytes()
     b, _ = apply_mask(a, b, ia["w"], ia["h"], rects)
+    for name in L1_EXACT:  # (The other planes and maps: where they differ, texel and channel.)
+        x, y = mr["items"].get(name), mt["items"].get(name)
+        if name == "index" or not x or not y or x["hash"] == y["hash"] or not x["w"] or not x["h"]:
+            continue
+        ra, rb = (dr / x["file"]).read_bytes(), (dt / y["file"]).read_bytes()
+        bpp = max(1, len(ra) // (x["w"] * x["h"]))
+        if (x["w"], x["h"]) == (ia["w"], ia["h"]):
+            rb, _ = apply_mask(ra, rb, x["w"], x["h"], rects)
+        offs = [i for i, (p, q) in enumerate(zip(ra, rb)) if p != q]
+        if offs:
+            lines.append(f"{name} ({x['w']}x{x['h']}, {bpp} B/texel) differs at {len(offs)} bytes: " + "; ".join(
+                f"x {(i // bpp) % x['w']} y {(i // bpp) // x['w']} ch {i % bpp} {ra[i]}->{rb[i]}" for i in offs[:12]))
     clusters = diff_clusters(a, b, ia["w"])
     for c in clusters[:12]:
         lines.append(f"index still differs: {c[0]} px at x {c[1]}-{c[2]} y {c[3]}-{c[4]}")
