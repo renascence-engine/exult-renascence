@@ -775,9 +775,9 @@ void Game_window::paint_dirty() {
 		std::vector<TileRect> rects;
 		rects.swap(dirty_rects);    // (Painting could add new ones.)
 		// Relit mode: a burst (the base animates objects on the same tick, ~40 small areas at once) is spread over
-		// the next frames, about a twelfth of the window a frame; the areas left stay dirty for the next frame.
+		// the next frames, about a sixteenth of the window a frame; the areas left stay dirty for the next frame.
 		// (Not in the reference. Not while the test build is held still, so a capture paints all at once.)
-		long budget = long(get_width()) * get_height() / 12;
+		long budget = long(get_width()) * get_height() / 16;
 #ifdef RELIT_CAPTURE_SHIM
 		if (Relit_shim::still()) {
 			budget = -1;
