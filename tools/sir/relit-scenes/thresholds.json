@@ -18,7 +18,8 @@
  "actor_mask": {
   "runs": ["trinsic-night-walk__"],
   "margin": 8,
-  "reason": "Kiro 15 Dec: town NPCs step at other times in our base than in the reference fork (game logic and rand() order, not lighting). Walkers present in only one run are masked (a box from the foot point up and left by the sprite height, plus margin) in L1 images and L2 targets of the index size, and the walker uniforms; L3 is not masked."
+  "shadow_margin": 48,
+  "reason": "Kiro 15 Dec: town NPCs step at other times in our base than in the reference fork (game logic and rand() order, not lighting). Walkers present in only one run are masked (a box from the foot point up and left by the sprite height, plus margin) in L1 images and L2 targets of the index size (L2 boxes 48 px wider for the NPCs' shadows), the roof and leaf maps (their tiles) and the walker uniforms; L3 is not masked. Golden for this scene: golden\\phase1-walk-nowild (the reference with its wildlife off, which is phase 5)."
  },
  "noise": {
   "cave-day__1830__2560x1440": {

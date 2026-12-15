@@ -391,7 +391,6 @@ def actor_mask_rects(wr: list, wt: list, margin: int) -> list:
     return rects
 
 
-SHADOW_TARGETS = ("occlusion", "blur", "ao", "mask")  # (L2 targets made from the shadow traces.)
 ROOF_MAP_MARGIN = 24  # (Tiles round the view: lightrender/relit_frame roof map origin = scroll - 24.)
 
 
@@ -551,7 +550,7 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
         """Bytes of both items, the test's masked with the reference's where non-party actors are."""
         x, y = raw(dr, da), raw(dt, db)
         if rects and (da["w"], da["h"]) == mask_dims:
-            use = shadow_rects if any(da["file"].startswith(t) for t in SHADOW_TARGETS) else rects
+            use = shadow_rects if da["file"].rsplit(".", 1)[0] in L2_TARGETS else rects  # (Pass targets: shadows too.)
             y, n = apply_mask(x, y, da["w"], da["h"], use)
             out["masked"]["pixels"] = max(out["masked"]["pixels"], n)
         elif rects and view and da["file"].startswith(("roof_map", "leaf_map")):
