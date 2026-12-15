@@ -432,7 +432,36 @@ def diff_clusters(a: bytes, b: bytes, w: int, gap: int = 3) -> list:
     return sorted(out, reverse=True)
 
 
-def explain_run(ref: Path, test: Path, cfg: dict) -> str:
+def write_crops(path: Path, a: bytes, b: bytes, w: int, pal: bytes, clusters: list, pad: int = 24) -> None:
+    """A PNG of the largest differing clusters: per cluster, the reference beside the test, as the palette shows them."""
+    tiles = []
+    for c in clusters[:6]:
+        x0, x1, y0, y1 = max(0, c[1] - pad), c[2] + pad, max(0, c[3] - pad), c[4] + pad
+        tw, th = x1 - x0 + 1, y1 - y0 + 1
+        rows = []
+        for y in range(y0, y0 + th):
+            row = bytearray()
+            for src in (a, b):
+                for x in range(x0, x0 + tw):
+                    i = y * w + x
+                    v = src[i] if 0 <= x < w and i < len(src) else 0
+                    row += pal[3 * v:3 * v + 3]
+                row += b"\xff\x00\xff" * 2
+            rows.append(bytes(row))
+        tiles.append((2 * tw + 2, rows))
+    if not tiles:
+        return
+    width = max(t[0] for t in tiles)
+    out = bytearray()
+    for tw, rows in tiles:
+        for r in rows:
+            out += r + b"\x00\x00\x00" * (width - tw)
+        out += b"\xff\xff\xff" * width * 2
+    height = len(out) // (3 * width)
+    write_png(path, width, height, 3, bytes(out))
+
+
+def explain_run(ref: Path, test: Path, cfg: dict, crop_dir=None) -> str:
     """For --explain: the walkers of both runs, the mask, and where the index plane still differs after it."""
     dr, dt = find_dump_dir(ref), find_dump_dir(test)
     mr, mt = read_manifest(dr), read_manifest(dt)
@@ -448,8 +477,14 @@ def explain_run(ref: Path, test: Path, cfg: dict) -> str:
     lines.append("mask: " + "; ".join(f"x {r[0]}-{r[2]} y {r[1]}-{r[3]}" for r in rects))
     a, b = (dr / ia["file"]).read_bytes(), (dt / ib["file"]).read_bytes()
     b, _ = apply_mask(a, b, ia["w"], ia["h"], rects)
-    for c in diff_clusters(a, b, ia["w"])[:12]:
+    clusters = diff_clusters(a, b, ia["w"])
+    for c in clusters[:12]:
         lines.append(f"index still differs: {c[0]} px at x {c[1]}-{c[2]} y {c[3]}-{c[4]}")
+    pal = mr["items"].get("palette_live")
+    if crop_dir and pal and clusters:
+        crop_dir.mkdir(parents=True, exist_ok=True)
+        write_crops(crop_dir / f"{ref.name}.png", a, b, ia["w"], (dr / pal["file"]).read_bytes(), clusters)
+        lines.append(f"crops: {crop_dir / (ref.name + '.png')} (reference left, test right; largest clusters first)")
     return "\n".join(lines)
 
 
@@ -662,6 +697,7 @@ def main(argv=None) -> int:
     ap.add_argument("--scene", action="append", help="only runs whose folder name contains this text")
     ap.add_argument("--explain", action="store_true",
                     help="print, for each run, both runs' walkers, the actor mask and where the index still differs")
+    ap.add_argument("--crops", type=Path, help="with --explain: write PNG crops of the differences here")
     ap.add_argument("--write-noise", type=Path, help="measure ref against test as the noise floor and write it here")
     args = ap.parse_args(argv)
     try:
@@ -670,7 +706,7 @@ def main(argv=None) -> int:
             rr, tr = scene_runs(args.ref), scene_runs(args.test)
             for n in sorted(set(rr) & set(tr)):
                 if not args.scene or any(sub in n for sub in args.scene):
-                    print(explain_run(rr[n], tr[n], cfg))
+                    print(explain_run(rr[n], tr[n], cfg, args.crops))
             return 0
         results, only = run_compare(args.ref, args.test, cfg, args.scene)
     except (CompareError, OSError, ValueError) as e:
