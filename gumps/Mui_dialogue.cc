@@ -750,7 +750,7 @@ void Mui_dialogue::show_page(const std::vector<std::string>& lines) {
 	}
 	dirty = true;
 	paint();
-	if (Tts::get().enabled()) {
+	if (Tts::get().lines_wanted()) {    // Read-aloud or a voice clip pack.
 		Tts::get().say(page_text, Speech_kind::conversation, speaker_info());
 	}
 }
@@ -1761,7 +1761,7 @@ int Mui_dialogue::wait_input(Wait mode) {
 		Ui_frame_timing::frame_end(true, gwin->blits != bench_b0);
 	}
 	g_waiting_for_click = false;
-	if (Tts::get().enabled()) {    // The page was advanced, an answer chosen, or Escape pressed.
+	if (Tts::get().lines_wanted()) {    // The page was advanced, an answer chosen, or Escape pressed.
 		Tts::get().stop(result == -2 ? "escape" : mode == Wait::choice ? "answered" : "advance");
 	}
 	gwin->get_tqueue()->resume(Game::get_ticks());

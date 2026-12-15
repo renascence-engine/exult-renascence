@@ -28,6 +28,7 @@
 #include "Audio.h"
 #include "Gump_manager.h"
 #include "Tts.h"
+#include "Voice_player.h"
 #include "actors.h"
 #include "ammoinf.h"
 #include "animate.h"
@@ -926,8 +927,12 @@ void Game_object::say(const char* text) {
 	if (gwin->failed_copy_protection()) {
 		text = get_text_msg(0x6F0 - msg_file_start);    // "Oink!"
 	}
-	eman->add_text(text, this);
+	bool clip = false;
 	if (text && *text) {
+		clip = Voice_player::get().bark(text, this);    // A clip from a voice pack, if there is one (docs/voice_pack.md).
+	}
+	eman->add_text(text, this);
+	if (text && *text && !clip) {    // A line that has a clip is not read live as well.
 		Tts::get().bark(text, this);    // Spoken if read-aloud and spoken barks are on (docs/tts.md).
 	}
 }

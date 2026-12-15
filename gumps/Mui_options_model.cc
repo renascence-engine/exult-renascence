@@ -215,10 +215,12 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("voice_per_character", -1, 0x100D, 0x100E, "config/audio/tts/voice_per_character"),
                 row("tts_pace", -1, 0x100F, 0x1010, "config/audio/tts/rate"),
                 row("tts_creatures", -1, 0x1011, 0x1012, "config/audio/tts/creatures"),
+                row("voice_clips", -1, 0x13A0, 0x13A1, "config/audio/voice/enabled"),
+                row("voice_clip_barks", -1, 0x13A2, 0x13A3, "config/audio/voice/barks"),
         };
-		for (size_t k = rows.size() - 6; k < rows.size(); k++) {    // The read-aloud rows.
+		for (size_t k = rows.size() - 8; k < rows.size(); k++) {    // The read-aloud and voice clip rows.
 			rows[k].native_key = rows[k].keys;
-			rows[k].indent     = k != rows.size() - 6;
+			rows[k].indent     = k != rows.size() - 8;
 		}
 		rows.push_back(row("speak_barks", -1, 0x100B, 0x100C, "config/audio/tts/barks"));
 		rows.back().native_key = rows.back().keys;
@@ -837,8 +839,9 @@ void Mui_options_model::load_native() {
 			}
 			r.native_values = {"off", "on"};
 			r.choices       = {msg(0x1004), msg(0x1005)};
-		} else if (r.id == "voice_per_character" || r.id == "tts_creatures") {
-			const bool  per = r.id == "voice_per_character";
+		} else if (
+				r.id == "voice_per_character" || r.id == "tts_creatures" || r.id == "voice_clips" || r.id == "voice_clip_barks") {
+			const bool  per = r.id == "voice_per_character" || r.id == "voice_clip_barks";    // These two default to yes.
 			std::string v;
 			config->value(r.native_key, v, per ? "yes" : "no");
 			cur             = v == "yes" || v == "on" ? "yes" : "no";

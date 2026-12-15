@@ -47,6 +47,10 @@ libaudio_la_SOURCES =	\
 	Bark_filter.h     \
 	Tts.cc            \
 	Tts.h             \
+	Voice_pack.cc     \
+	Voice_pack.h      \
+	Voice_player.cc   \
+	Voice_player.h    \
 	speech_cmd.cc     \
 	speech_fake.cc    \
 	speech_speechd.cc \
@@ -57,8 +61,8 @@ libaudio_la_SOURCES += speech_mac.mm
 # The C++ flags (optimisation, sanitisers) apply to the Objective-C++ file too.
 libaudio_la_OBJCXXFLAGS = -std=gnu++17 -stdlib=libc++ -fobjc-arc $(AM_OBJCXXFLAGS) $(CXXFLAGS)
 endif
-check_PROGRAMS = sound_map_test speech_test audiomix_test bark_filter_test
-TESTS = sound_map_test speech_test audiomix_test bark_filter_test
+check_PROGRAMS = sound_map_test speech_test audiomix_test bark_filter_test voice_pack_test
+TESTS = sound_map_test speech_test audiomix_test bark_filter_test voice_pack_test
 sound_map_test_SOURCES = sound_map_test.cc sound_map.cc sound_map.h sound_categories.cc sound_categories.h
 # Own flags, so the test gets its own objects (libaudio is built with libtool).
 sound_map_test_CPPFLAGS = $(AM_CPPFLAGS)
@@ -71,6 +75,9 @@ speech_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS) -DTTS_LEXICON_PATH=\"$(abs_src
 # Unit tests of the bark filter and pending list (no engine).
 bark_filter_test_SOURCES = Bark_filter_test.cc Bark_filter.cc Bark_filter.h
 bark_filter_test_CPPFLAGS = $(AM_CPPFLAGS)
+# Unit tests of the voice clip pack layer (hash, index, lookup, gain and pan).
+voice_pack_test_SOURCES = Voice_pack_test.cc Voice_pack.cc Voice_pack.h
+voice_pack_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS)
 
 EXTRA_DIST = 		\
 	module.mk	\

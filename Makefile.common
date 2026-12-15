@@ -139,6 +139,8 @@ AUDIO_OBJS:=\
 	audio/Speech.o    \
 	audio/Tts.o    \
 	audio/Bark_filter.o    \
+	audio/Voice_pack.o    \
+	audio/Voice_player.o    \
 	audio/speech_cmd.o    \
 	audio/speech_fake.o    \
 	audio/speech_speechd.o    \
