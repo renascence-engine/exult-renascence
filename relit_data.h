@@ -102,11 +102,11 @@ public:
 		int grassy[2] = {12, 12};
 	};
 
-	Calendar         calendar;
-	Moons            moons;
-	Sky              sky;
-	Palettes         palettes;
-	Shore            shore;
+	Calendar calendar;
+	Moons    moons;
+	Sky      sky;
+	Palettes palettes;
+	Shore    shore;
 	// (No game's shape numbers here: they come from a game's rows in hd_lights.txt.)
 	std::vector<int> rock_flats;
 	int              star_shape  = -1;

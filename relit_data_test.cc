@@ -55,7 +55,8 @@ int main() {
 		CHECK(log.empty());
 		CHECK(d.rock_flats.empty() && d.ship_shapes.empty() && d.street_lights.empty() && d.star_shape < 0);
 		CHECK(d.palettes.day < 0 && d.palettes.lightning < 0 && d.palettes.replace.empty());
-		const Relit_data si = parse("[bg]\nrock_flats 48 12\nships 791\npalettes day=0 lightning=10 replace=1\n[si]\nsky sun_gain=2\n", "[si]", log);
+		const Relit_data si = parse(
+				"[bg]\nrock_flats 48 12\nships 791\npalettes day=0 lightning=10 replace=1\n[si]\nsky sun_gain=2\n", "[si]", log);
 		CHECK(si.rock_flats.empty() && si.ship_shapes.empty() && si.street_lights.empty() && si.star_shape < 0);
 		CHECK(si.palettes.day < 0 && si.palettes.replace.empty() && !si.is_rock(48));
 		CHECK(d.calendar.year_days == 40 && d.calendar.start_day == 17);
