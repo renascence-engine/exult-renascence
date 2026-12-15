@@ -69,6 +69,7 @@ libimagewin_la_SOURCES += \
 	relit/shaders/bloom.frag.spv.h \
 	relit/shaders/blur.frag.spv.h \
 	relit/shaders/crt.frag.spv.h \
+	relit/shaders/depth.frag.spv.h \
 	relit/shaders/glow.frag.spv.h \
 	relit/shaders/lighting.frag.spv.h \
 	relit/shaders/mask.frag.spv.h \
@@ -79,6 +80,7 @@ libimagewin_la_SOURCES += \
 	relit/shaders/sea_foam.frag.spv.h \
 	relit/shaders/sea_level.frag.spv.h \
 	relit/shaders/shore.frag.spv.h \
+	relit/shaders/tree.frag.spv.h \
 	relit/shaders/wake.frag.spv.h \
 	relit/shaders/water.frag.spv.h
 endif
@@ -90,8 +92,10 @@ EXTRA_DIST = \
 	relit/shaders/bloom.frag \
 	relit/shaders/blur.frag \
 	relit/shaders/crt.frag \
+	relit/shaders/depth.frag \
 	relit/shaders/frame.glsl \
 	relit/shaders/glow.frag \
+	relit/shaders/land.glsl \
 	relit/shaders/lighting.frag \
 	relit/shaders/mask.frag \
 	relit/shaders/occlusion.frag \
@@ -104,6 +108,7 @@ EXTRA_DIST = \
 	relit/shaders/shore.frag \
 	relit/shaders/spv_to_msl.py \
 	relit/shaders/trace.glsl \
+	relit/shaders/tree.frag \
 	relit/shaders/wake.frag \
 	relit/shaders/water.frag \
 	tests/validate_spirv.py \

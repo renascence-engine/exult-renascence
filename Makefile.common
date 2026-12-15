@@ -41,6 +41,7 @@ MAIN_OBJS:=actions.o \
 	relit_data.o \
 	relit_data_game.o \
 	relit_stamp.o \
+	treelayer.o \
 	relit_frame.o \
 	relit_climate.o \
 	relit_devscript.o \

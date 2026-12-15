@@ -605,6 +605,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\relit_devscript.cc" />
     <ClCompile Include="..\..\relit_frame.cc" />
     <ClCompile Include="..\..\relit_stamp.cc" />
+    <ClCompile Include="..\..\treelayer.cc" />
     <ClCompile Include="..\..\party.cc" />
     <ClCompile Include="..\..\pathfinder\Astar.cc" />
     <ClCompile Include="..\..\pathfinder\path.cc" />
@@ -950,6 +951,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\imagewin\relit\shaders\bloom.frag.spv.h" />
     <ClInclude Include="..\..\imagewin\relit\shaders\blur.frag.spv.h" />
     <ClInclude Include="..\..\imagewin\relit\shaders\crt.frag.spv.h" />
+    <ClInclude Include="..\..\imagewin\relit\shaders\depth.frag.spv.h" />
+    <ClInclude Include="..\..\imagewin\relit\shaders\tree.frag.spv.h" />
     <ClInclude Include="..\..\imagewin\relit\shaders\glow.frag.spv.h" />
     <ClInclude Include="..\..\imagewin\relit\shaders\lighting.frag.spv.h" />
     <ClInclude Include="..\..\imagewin\relit\shaders\mask.frag.spv.h" />
@@ -968,6 +971,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\relit_shim.h" />
     <ClInclude Include="..\..\relit_solids.h" />
     <ClInclude Include="..\..\relit_stamp.h" />
+    <ClInclude Include="..\..\treelayer.h" />
     <ClInclude Include="..\..\relit_terrain.h" />
     <ClInclude Include="..\..\party.h" />
     <ClInclude Include="..\..\pathfinder\Astar.h" />

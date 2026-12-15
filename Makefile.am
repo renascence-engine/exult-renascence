@@ -120,6 +120,8 @@ EXULTSOURCES =	\
 	relit_data.cc	\
 	relit_stamp.cc	\
 	relit_stamp.h	\
+	treelayer.cc	\
+	treelayer.h	\
 	relit_terrain.h	\
 	relit_data.h	\
 	relit_data_game.cc	\

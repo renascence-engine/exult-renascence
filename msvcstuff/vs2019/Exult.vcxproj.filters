@@ -341,6 +341,9 @@
     <ClCompile Include="..\..\relit_stamp.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\treelayer.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\party.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1273,6 +1276,12 @@
     <ClInclude Include="..\..\imagewin\relit\shaders\crt.frag.spv.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\shaders\depth.frag.spv.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\shaders\tree.frag.spv.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\imagewin\relit\shaders\glow.frag.spv.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -1325,6 +1334,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\relit_stamp.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\treelayer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\relit_terrain.h">
