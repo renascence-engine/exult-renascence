@@ -56,7 +56,7 @@ DEFAULT_CONFIG = {
     "uniform_mask": {"0": [2]},
     # Runs (folder-name substrings) whose non-party actors are masked (Kiro, 15 Dec: the walking scene's town NPCs step
     # at other times in a different game build; see the README). Empty: nothing masked.
-    "actor_mask": {"runs": [], "margin": 8},
+    "actor_mask": {"runs": [], "margin": 8, "shadow_margin": 0},
     "noise": {},
 }
 # Walkers (people, as capsules) in uniform block 2 (frame.glsl std140 layout, lightrender.cc Frame_uniforms):
@@ -391,6 +391,21 @@ def actor_mask_rects(wr: list, wt: list, margin: int) -> list:
     return rects
 
 
+SHADOW_TARGETS = ("occlusion", "blur", "ao", "mask")  # (L2 targets made from the shadow traces.)
+ROOF_MAP_MARGIN = 24  # (Tiles round the view: lightrender/relit_frame roof map origin = scroll - 24.)
+
+
+def tile_rects(rects: list, index_w: int, index_h: int, view_w: int, view_h: int) -> list:
+    """The pixel rects as roof/leaf map cells (8-pixel tiles; the G-buffer's margin taken off; one tile more round)."""
+    mx, my = (index_w - view_w) // 2, (index_h - view_h) // 2
+    return [((x0 - mx) // 8 + ROOF_MAP_MARGIN - 1, (y0 - my) // 8 + ROOF_MAP_MARGIN - 1,
+             (x1 - mx) // 8 + ROOF_MAP_MARGIN + 1, (y1 - my) // 8 + ROOF_MAP_MARGIN + 1) for x0, y0, x1, y1 in rects]
+
+
+def grow(rects: list, m: int) -> list:
+    return [(x0 - m, y0 - m, x1 + m, y1 + m) for x0, y0, x1, y1 in rects]
+
+
 def apply_mask(a: bytes, b: bytes, w: int, h: int, rects: list):
     """b with the masked pixels copied from a (same size, w x h pixels of len/(w*h) bytes); and how many pixels."""
     if not rects or w <= 0 or h <= 0 or len(a) != len(b) or len(a) % (w * h):
@@ -485,6 +500,9 @@ def explain_run(ref: Path, test: Path, cfg: dict, crop_dir=None) -> str:
         bpp = max(1, len(ra) // (x["w"] * x["h"]))
         if (x["w"], x["h"]) == (ia["w"], ia["h"]):
             rb, _ = apply_mask(ra, rb, x["w"], x["h"], rects)
+        elif name in ("roof_map", "leaf_map") and "__" in ref.name:
+            vw, vh = [int(v) for v in ref.name.rsplit("__", 1)[-1].split("x")]
+            rb, _ = apply_mask(ra, rb, x["w"], x["h"], tile_rects(rects, ia["w"], ia["h"], vw, vh))
         offs = [i for i, (p, q) in enumerate(zip(ra, rb)) if p != q]
         if offs:
             lines.append(f"{name} ({x['w']}x{x['h']}, {bpp} B/texel) differs at {len(offs)} bytes: " + "; ".join(
@@ -526,13 +544,18 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
             rects = actor_mask_rects(walkers_of(raw(dr, a)), walkers_of(raw(dt, b)), int(am.get("margin", 8)))
             mask_dims = (ia["w"], ia["h"])
     out["masked"] = {"rects": len(rects), "pixels": 0}
+    view = [int(v) for v in ref.name.rsplit("__", 1)[-1].split("x")] if "__" in ref.name else None
+    shadow_rects = grow(rects, int(am.get("shadow_margin", 0)))
 
     def masked(a, b, da, db):
         """Bytes of both items, the test's masked with the reference's where non-party actors are."""
         x, y = raw(dr, da), raw(dt, db)
         if rects and (da["w"], da["h"]) == mask_dims:
-            y, n = apply_mask(x, y, da["w"], da["h"], rects)
+            use = shadow_rects if any(da["file"].startswith(t) for t in SHADOW_TARGETS) else rects
+            y, n = apply_mask(x, y, da["w"], da["h"], use)
             out["masked"]["pixels"] = max(out["masked"]["pixels"], n)
+        elif rects and view and da["file"].startswith(("roof_map", "leaf_map")):
+            y, _ = apply_mask(x, y, da["w"], da["h"], tile_rects(rects, mask_dims[0], mask_dims[1], view[0], view[1]))
         return x, y
 
     for name in L1_EXACT:
