@@ -14,9 +14,9 @@
 #           and still draw the game (the screenshot is not one flat colour).
 # stock     Relit mode off: the base build (-Base, fix/upstream-sync-2026-12-12) and our build (-Ours, the branch
 #           without the shim) on trinsic-day, trinsic-night-still and britain-bakery. SDL's dummy video driver (no
-#           window at all; both builds draw with SDL's software renderer). The base is run twice for the noise
-#           between two runs of one build (the time queue is paused from the start, but colour cycling and the
-#           random seed follow the real clock).
+#           window at all; both builds draw with SDL's software renderer). Each build is run -Repeat times, for
+#           the noise between runs of one build (the time queue is paused from the start, but colour cycling and
+#           the random seed follow the real clock).
 # Output: <Out>\<case>\ (exult.cfg, test.mui, run.out/.err/.watch, shot.png) and <Out>\summary.tsv, then
 # relit-port-scenarios.py compares the stock shots. Removes nothing.
 param(
@@ -26,7 +26,8 @@ param(
 	[string]$Shim = '',
 	[string]$Cases = 'fallback,stock',
 	[string]$GameDir = 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate',
-	[int]$TimeoutSec = 150
+	[int]$TimeoutSec = 150,
+	[int]$Repeat = 3                      # stock: runs of each build (the noise between runs of one build)
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -111,8 +112,9 @@ if ($want -contains 'stock') {
 		'britain-bakery'      = $start + @('teleport 884 1404 0') + $ctrl_t * 4 + @('wait 2500')     # 18:00
 	}
 	foreach ($s in $scenes.Keys) {
-		Run-Case "stock-$s-base" $Base (Join-Path (Split-Path $Base -Parent) 'data') $false '' $dummy $scenes[$s]
-		Run-Case "stock-$s-base2" $Base (Join-Path (Split-Path $Base -Parent) 'data') $false '' $dummy $scenes[$s]
-		Run-Case "stock-$s-ours" $Ours (Join-Path (Split-Path $Ours -Parent) 'data') $false '' $dummy $scenes[$s]
+		for ($i = 1; $i -le $Repeat; $i++) {
+			Run-Case "stock-$s-base$i" $Base (Join-Path (Split-Path $Base -Parent) 'data') $false '' $dummy $scenes[$s]
+			Run-Case "stock-$s-ours$i" $Ours (Join-Path (Split-Path $Ours -Parent) 'data') $false '' $dummy $scenes[$s]
+		}
 	}
 }

@@ -2,9 +2,10 @@
 """relit-port-scenarios.py: the results of relit-port-scenarios.ps1 (Relit port fallbacks and stock-unchanged proof).
   relit-port-scenarios.py <Out folder of relit-port-scenarios.ps1>
 Fallback cases pass if the log has 'RELIT: fallback' and the screenshot is not one flat colour; the control case
-(Relit on, nothing wrong) must not log it. Stock cases: our build's screenshot against the base build's, pixel for
-pixel, beside two runs of the base (the noise between runs of one build). Pass: identical, or no further from the base
-than the base's second run is (mean absolute error, and pixels more than 4 levels off). Exit 0 if all pass, 1 if not.
+(Relit on, nothing wrong) must not log it. Stock cases: every run of our build against every run of the base build,
+beside every pair of base runs (the noise between runs of one build). Pass: the largest ours-against-base mean
+absolute error and share of pixels more than 4 levels off are no larger than the largest base-against-base ones (or
+all identical). The places the frames differ are listed (clusters of differing pixels). Exit 0 if all pass, 1 if not.
 Standard library only (the PC's MSYS2 Python has no numpy).
 """
 import sys
@@ -45,23 +46,40 @@ def main() -> int:
         ok = drawn and (fb if case.name != "relit-on-control" else not fb)
         bad += not ok
         print(f"| {case.name} | {'yes' if fb else 'no'} | {'yes' if drawn else 'no'} | {'PASS' if ok else 'FAIL'} |")
-    print("\n| Scene | base vs base (2nd run) | base vs ours | Result |\n|---|---|---|---|")
-    for b1 in sorted(root.glob("stock-*-base")):
-        scene = b1.name[len("stock-"):-len("-base")]
-        b2, ours = root / f"stock-{scene}-base2", root / f"stock-{scene}-ours"
-        shots = [p / "shot.png" for p in (b1, b2, ours)]
-        if not all(s.is_file() for s in shots):
+    print("\n| Scene | runs | base vs base, worst | ours vs base, worst | Result |\n|---|---|---|---|---|")
+    where = []
+    scenes = sorted({p.name[len("stock-"):p.name.rindex("-")] for p in root.glob("stock-*-base*") if p.is_dir()})
+    for scene in scenes:
+        base = [p / "shot.png" for p in sorted(root.glob(f"stock-{scene}-base*")) if (p / "shot.png").is_file()]
+        ours = [p / "shot.png" for p in sorted(root.glob(f"stock-{scene}-ours*")) if (p / "shot.png").is_file()]
+        if len(base) < 2 or not ours:
             bad += 1
-            print(f"| {scene} | missing shot | missing shot | FAIL |")
+            print(f"| {scene} | {len(base)}+{len(ours)} | too few shots | | FAIL |")
             continue
-        noise, ours_d = diff(shots[0], shots[1]), diff(shots[0], shots[2])
-        ok = ours_d["same"] or (ours_d["mae"] <= noise["mae"] and ours_d["outside4"] <= noise["outside4"])
+        noise = [diff(a, b) for i, a in enumerate(base) for b in base[i + 1:]]
+        cross = [diff(a, b) for a in base for b in ours]
+        n_mae, n_out = max(d["mae"] for d in noise), max(d["outside4"] for d in noise)
+        o_mae, o_out = max(d["mae"] for d in cross), max(d["outside4"] for d in cross)
+        ok = all(d["same"] for d in cross) or (o_mae <= n_mae and o_out <= n_out)
         bad += not ok
-
-        def show(d):
-            return "identical" if d["same"] else f"MAE {d['mae']:.3f}, outside4 {d['outside4']:.4f}"
-        print(f"| {scene} ({noise['size']}) | {show(noise)} | {show(ours_d)} | {'PASS' if ok else 'FAIL'} |")
+        print(f"| {scene} | {len(base)} base, {len(ours)} ours | MAE {n_mae:.3f}, outside4 {n_out:.4f} | "
+              f"MAE {o_mae:.3f}, outside4 {o_out:.4f} | {'PASS' if ok else 'FAIL'} |")
+        for tag, a, b in (("base vs base", base[0], base[1]), ("ours vs base", base[0], ours[0])):
+            where.append(f"- {scene}, {tag}: " + "; ".join(f"{c[0]} px at x {c[1]}-{c[2]} y {c[3]}-{c[4]}"
+                                                         for c in clusters(a, b)[:6]))
+    if where:
+        print("\nWhere the frames differ (largest clusters):\n")
+        print("\n".join(where))
     return 1 if bad else 0
+
+
+def clusters(a: Path, b: Path) -> list:
+    wa, ha, ca, pa = rc.read_png(a)
+    wb, hb, cb, pb = rc.read_png(b)
+    if (wa, ha, ca) != (wb, hb, cb):
+        return []
+    x = bytes(0 if pa[i:i + ca] == pb[i:i + ca] else 1 for i in range(0, len(pa), ca))
+    return rc.diff_clusters(x, bytes(len(x)), wa)
 
 
 if __name__ == "__main__":
