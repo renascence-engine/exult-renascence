@@ -218,7 +218,7 @@ def main():
     cf_bin, cf_ver = find_clang_format()
     touched = [f for f in git("diff", "--name-only", "--diff-filter=ACMR", "%s...%s" % (base, branch)).split("\n")
                if f.endswith(SRC_EXT)]
-    ignore = [l.strip() for l in (show(base, ".clang-format-ignore") or "").splitlines()
+    ignore = [l.strip() for l in (show(base, ".clang-format-ignore") or show(branch, ".clang-format-ignore") or "").splitlines()
               if l.strip() and not l.startswith("#")]
     touched = [f for f in touched if not any(fnmatch.fnmatch(f, p) for p in ignore)]
     if not cf_bin:
