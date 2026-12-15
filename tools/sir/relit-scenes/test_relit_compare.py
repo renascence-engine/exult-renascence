@@ -32,7 +32,7 @@ def make_dump(root: Path, name: str, tweak=None) -> Path:
     final_pixels = files.pop("final_pixels", None)
     fmts = {"index": ("R8", W, H), "surface_plane": ("RGBA8", W, H), "palette_live": ("RGB8", 256, 1),
             "uniform_block0": ("std140", 0, 0), "occlusion0": ("SDL_PIXELFORMAT_ABGR8888", W, H),
-            "lit": ("SDL_PIXELFORMAT_RGBA64_FLOAT", W, H)}
+            "lit": ("SDL_PIXELFORMAT_RGBA64_FLOAT", W, H), "uniform_block2": ("std140", 0, 0)}
     d = root / name / "dump"
     d.mkdir(parents=True)
     lines = ["# relit capture manifest v1", "clock_ms\t10000", "seed\t12345"]
@@ -192,6 +192,29 @@ class Tests(unittest.TestCase):
             rc.main(["--ref", str(tmp / "ref"), "--test", str(tmp / "bad"), "--write-noise", str(noise)])
             self.assertGreater(json.loads(noise.read_text())["noise"]["s__2300__960x600"]["index"]["diff_bytes"], 0)
 
+    def test_actor_mask_hides_only_unmatched_walkers(self):
+        # One walker in both (the party), one only in each run (a town NPC elsewhere): only the NPCs' boxes are masked.
+        def block2(walkers):
+            f = [0.0] * 600
+            for i, w in enumerate(walkers):
+                f[192 + 8 * i:192 + 8 * i + 8] = w
+            return struct.pack(f"<{len(f)}f", *f)
+        party = [20.0, 20.0, 0.0, 2.5, 0.0, 0.0, 0.0, 6.0]
+        def ref_tw(f):
+            f["uniform_block2"] = block2([party, [8.0, 8.0, 0.0, 2.5, 0.0, 0.0, 0.0, 4.0]])
+        def tst_tw(npc_pixel):
+            def tw(f):
+                f["uniform_block2"] = block2([party, [8.0, 12.0, 0.0, 2.5, 0.0, 0.0, 0.0, 4.0]])
+                b = bytearray(f["index"]); b[npc_pixel[1] * W + npc_pixel[0]] ^= 1; f["index"] = bytes(b)
+            return tw
+        for pixel, want, runs in (((6, 9), "pass", ["scene__"]), ((6, 9), "fail", []), ((19, 18), "fail", ["scene__"])):
+            with tempfile.TemporaryDirectory() as t:
+                tmp = Path(t)
+                make_dump(tmp / "ref", "scene__2300__960x600", ref_tw)
+                make_dump(tmp / "tst", "scene__2300__960x600", tst_tw(pixel))
+                (tmp / "thr.json").write_text(json.dumps({"actor_mask": {"runs": runs, "margin": 2}}))
+                results, _ = rc.run_compare(tmp / "ref", tmp / "tst", rc.load_config(tmp / "thr.json"))
+                self.assertEqual(results[0]["judge"]["layers"]["L1"], want, (pixel, runs))
     def test_png_roundtrip_and_filters(self):
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / "x.png"

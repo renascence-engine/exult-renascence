@@ -54,8 +54,15 @@ DEFAULT_CONFIG = {
     "level_tol_l3": 4,
     # uniform block -> float indices set from the clock by the shim (tex_size[2] is float 2 of block 0)
     "uniform_mask": {"0": [2]},
+    # Runs (folder-name substrings) whose non-party actors are masked (Kiro, 15 Dec: the walking scene's town NPCs step
+    # at other times in a different game build; see the README). Empty: nothing masked.
+    "actor_mask": {"runs": [], "margin": 8},
     "noise": {},
 }
+# Walkers (people, as capsules) in uniform block 2 (frame.glsl std140 layout, lightrender.cc Frame_uniforms):
+# after 24 x 2 vec4 of leaves, 24 x 2 vec4 per walker: x, y (render-target pixels), z, radius; vx, vy, ground, height.
+WALKER_FLOAT0, WALKER_SLOTS = 192, 24
+WALKER_COUNT_BLOCK0 = 62  # counts[2] in block 0
 
 # Layer membership by manifest name.
 L1_EXACT = (
@@ -338,6 +345,8 @@ def load_config(path) -> dict:
                 cfg["limits"].update(v)
             elif k == "uniform_mask":
                 cfg["uniform_mask"].update(v)
+            elif k == "actor_mask":
+                cfg["actor_mask"].update(v)
             else:
                 cfg[k] = v
     return cfg
@@ -352,6 +361,53 @@ def threshold_for(cfg: dict, run: str, item: str, metric: str) -> float:
 
 
 # ---------------------------------------------------------------- compare one run
+
+def walkers_of(block2: bytes) -> list:
+    n = len(block2) // 4
+    f = struct.unpack(f"<{n}f", block2[:n * 4])
+    out = []
+    for i in range(WALKER_SLOTS):
+        w = tuple(f[WALKER_FLOAT0 + 8 * i:WALKER_FLOAT0 + 8 * i + 8])
+        if len(w) == 8 and any(w):
+            out.append(w)
+    return out
+
+
+def actor_mask_rects(wr: list, wt: list, margin: int) -> list:
+    """Rectangles (x0, y0, x1, y1, inclusive, render-target pixels) round every walker present in only one run.
+    The party (the Avatar and companions) steps the same in both builds, so its walkers match and stay unmasked.
+    A walker is drawn up and left of its foot point by its height (the sprite above the feet), as gamerend paints it."""
+    only_r = list(wr)
+    only_t = []
+    for w in wt:
+        if w in only_r:
+            only_r.remove(w)
+        else:
+            only_t.append(w)
+    rects = []
+    for x, y, z, r, vx, vy, ground, h in only_r + only_t:
+        rects.append((int(math.floor(x - h - r - margin)), int(math.floor(y - h - r - margin)),
+                      int(math.ceil(x + r + margin)), int(math.ceil(y + r + margin))))
+    return rects
+
+
+def apply_mask(a: bytes, b: bytes, w: int, h: int, rects: list):
+    """b with the masked pixels copied from a (same size, w x h pixels of len/(w*h) bytes); and how many pixels."""
+    if not rects or w <= 0 or h <= 0 or len(a) != len(b) or len(a) % (w * h):
+        return b, 0
+    bpp = len(a) // (w * h)
+    out = bytearray(b)
+    seen = set()
+    for x0, y0, x1, y1 in rects:
+        lo, hi = max(0, x0), min(w - 1, x1)
+        if lo > hi:
+            continue
+        for y in range(max(0, y0), min(h - 1, y1) + 1):
+            o0, o1 = (y * w + lo) * bpp, (y * w + hi + 1) * bpp
+            out[o0:o1] = a[o0:o1]
+            seen.update(range(y * w + lo, y * w + hi + 1))
+    return bytes(out), len(seen)
+
 
 def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
     """Returns {layer: {item: {"status": ..., "metrics": {...}} }}; status is measured / missing-one / absent."""
@@ -370,6 +426,24 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
     def raw(d, it):
         return (d / it["file"]).read_bytes()
 
+    am = cfg.get("actor_mask", {})
+    rects, mask_dims = [], None
+    if any(sub in ref.name for sub in am.get("runs", [])):
+        a, b, st = pair("uniform_block2")
+        ia = mr["items"].get("index")
+        if st == "ok" and ia:
+            rects = actor_mask_rects(walkers_of(raw(dr, a)), walkers_of(raw(dt, b)), int(am.get("margin", 8)))
+            mask_dims = (ia["w"], ia["h"])
+    out["masked"] = {"rects": len(rects), "pixels": 0}
+
+    def masked(a, b, da, db):
+        """Bytes of both items, the test's masked with the reference's where non-party actors are."""
+        x, y = raw(dr, da), raw(dt, db)
+        if rects and (da["w"], da["h"]) == mask_dims:
+            y, n = apply_mask(x, y, da["w"], da["h"], rects)
+            out["masked"]["pixels"] = max(out["masked"]["pixels"], n)
+        return x, y
+
     for name in L1_EXACT:
         a, b, st = pair(name)
         if st == "absent":
@@ -379,7 +453,7 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
         elif a["hash"] == b["hash"] and a["bytes"] == b["bytes"]:
             out["L1"][name] = {"status": "ok", "metrics": {"diff_bytes": 0}}
         else:
-            out["L1"][name] = {"status": "ok", "metrics": metric_exact(raw(dr, a), raw(dt, b))}
+            out["L1"][name] = {"status": "ok", "metrics": metric_exact(*masked(a, b, a, b))}
     for i, name in enumerate(L1_UNIFORMS):
         a, b, st = pair(name)
         if st == "absent":
@@ -388,6 +462,10 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
             out["L1"][name] = {"status": st, "metrics": {}}
         else:
             mask = set(cfg["uniform_mask"].get(str(i), []))
+            if rects and i == 2:  # (The walkers: compared one by one above, for the mask.)
+                mask |= set(range(WALKER_FLOAT0, WALKER_FLOAT0 + 8 * WALKER_SLOTS))
+            if rects and i == 0:
+                mask.add(WALKER_COUNT_BLOCK0)
             out["L1"][name] = {"status": "ok", "metrics": metric_uniform(raw(dr, a), raw(dt, b), mask)}
     for name in L2_TARGETS:
         a, b, st = pair(name)
@@ -399,9 +477,9 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
         if a["hash"] == b["hash"] and a["bytes"] == b["bytes"]:
             m = {"float_rel": 0.0} if is_float_fmt(a["fmt"]) else {"outside2": 0.0, "max_err": 0}
         elif is_float_fmt(a["fmt"]):
-            m = metric_float16(raw(dr, a), raw(dt, b), cfg["float_floor"])
+            m = metric_float16(*masked(a, b, a, b), cfg["float_floor"])
         else:
-            m = metric_rgba8(raw(dr, a), raw(dt, b), channels_of(a["fmt"]), cfg["level_tol_l2"])
+            m = metric_rgba8(*masked(a, b, a, b), channels_of(a["fmt"]), cfg["level_tol_l2"])
         out["L2"][name] = {"status": "ok", "metrics": m}
     a, b, st = pair("final")
     if st != "absent":
@@ -478,6 +556,12 @@ def build_report(title: str, results: list, cfg: dict, only_missing: list) -> st
             worst = f"{item} {metric}" + (f" {fmt_num(val)} > {fmt_num(thr)}" if val is not None else "")
         lines.append(f"| {r['run']} | " + " | ".join(j["layers"][L].upper() for L in LAYERS)
                      + f" | {j['first_fail'] or '-'} | {worst} |")
+    masked = [r for r in results if r["measured"].get("masked", {}).get("rects")]
+    if masked:
+        lines += ["", "Non-party actors masked (actor_mask in the thresholds file; L1 images and L2 targets, and the "
+                  "walker uniforms):", ""]
+        lines += [f"- {r['run']}: {r['measured']['masked']['rects']} actors, {r['measured']['masked']['pixels']} pixels"
+                  for r in masked]
     if only_missing:
         lines += ["", "Runs present in only one tree (counted as failures):", ""]
         lines += [f"- {m}" for m in only_missing]
