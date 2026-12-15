@@ -27,7 +27,9 @@ param(
 	[string]$Cases = 'fallback,stock',
 	[string]$GameDir = 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate',
 	[int]$TimeoutSec = 150,
-	[int]$Repeat = 3                      # stock: runs of each build (the noise between runs of one build)
+	[int]$Repeat = 3,                     # stock: runs of each build (the noise between runs of one build)
+	[switch]$Deterministic                # stock: still from the first frame (EXULT_SHIM_STILL); both builds made with
+	                                      # RELIT_CAPTURE_SHIM=1 (the base with relit-ref/stock-base-shim.patch)
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -105,6 +107,7 @@ if ($want -contains 'fallback') {
 if ($want -contains 'stock') {
 	if (-not $Base -or -not $Ours) { throw '-Base and -Ours are needed for the stock cases' }
 	$dummy = @{ SDL_VIDEODRIVER = 'dummy'; SDL_VIDEO_DRIVER = 'dummy' }
+	if ($Deterministic) { $dummy['EXULT_SHIM_STILL'] = '1' }    # (Held clock, fixed seed, nothing moves: byte-comparable.)
 	$ctrl_t = @('key ctrl+t', 'wait 300')
 	$scenes = [ordered]@{
 		'trinsic-day'         = $start + @('teleport 1040 2214 0', 'wait 2500')
