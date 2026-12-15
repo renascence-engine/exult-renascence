@@ -68,12 +68,15 @@ WALKER_COUNT_BLOCK0 = 62  # counts[2] in block 0
 L1_EXACT = (
     "index", "surface_plane", "normal_plane", "ceiling_plane", "fx_layer", "glass_layer",
     "palette_albedo", "palette_live", "roof_map", "terrain_map", "leaf_map", "print_map", "river_map",
+    # (v0.2.1 shim: the trees drawn apart, and the new maps.  Absent from both in older dumps, so skipped there.)
+    "tree_front", "tree_sheet_index", "tree_sheet_surface", "tree_sheet_normal", "tree_sprites", "woodland", "desert_map",
 )
 L1_UNIFORMS = ("uniform_block0", "uniform_block1", "uniform_block2", "uniform_block3")
 # Pass targets L2 (all that `dump` can write; a target absent from both runs is skipped).
 L2_TARGETS = (
     "occlusion0", "occlusion1", "occlusion2", "occlusion3", "blur0", "blur1", "blur2", "blur3",
     "ao", "ao_blur", "mask", "shore", "glow", "bloom0", "bloom1", "bloom2", "bloom3", "lit", "wet", "air",
+    "scene0", "scene1", "scene2", "depth",  # (v0.2.1: the scene with the trees in, and the depth pass.)
 )
 
 
