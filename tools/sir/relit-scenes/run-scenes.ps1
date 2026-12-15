@@ -19,7 +19,8 @@ param(
 	[string]$Res = '960x600',
 	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out
 	[int]$Repeat = 1,
-	[string]$GameDir = 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate',
+	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
+	[string]$GameDir = '',                   # default: the Steam folder of the chosen game
 	[string]$DataPath = '',                  # default: <Exe folder>\data
 	[int]$TimeoutSec = 180,
 	[string]$Video = '',                     # extra <video> keys for both builds: 'hd_terrain=0,hd_seasons=no'
@@ -31,11 +32,15 @@ $ErrorActionPreference = 'Stop'
 $VideoXml = ($Video.Split(',') | Where-Object { $_ } | ForEach-Object { $k, $v = $_.Split('='); $p = $k.Split('/')
 	(($p | ForEach-Object { "<$_>" }) -join '') + $v + ((($p[($p.Count - 1)..0]) | ForEach-Object { "</$_>" }) -join '') }) -join ''
 $here = $PSScriptRoot
+$gkey = if ($Game -eq 'si') { 'silverseed' } else { 'blackgate' }
+$scenefile = if ($Game -eq 'si') { 'scenes-si.tsv' } else { 'scenes.tsv' }
+$waves = if ($Game -eq 'si') { 'sqsfxsi.flx' } else { 'relitsfx.flx' }
+if (-not $GameDir) { $GameDir = if ($Game -eq 'si') { 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - Serpent Isle' } else { 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate' } }
 $runner = Join-Path $here 'run-hidden.ps1'
 # The MSYS2 CLANG64 runtime DLLs (SDL3, libc++, libpng...) are not on an SSH session's PATH.
 if ($env:PATH -notlike '*C:\msys64\clang64\bin*') { $env:PATH = 'C:\msys64\clang64\bin;' + $env:PATH }
 if (-not $DataPath) { $DataPath = Join-Path (Split-Path $Exe -Parent) 'data' }
-$all = @(Get-Content (Join-Path $here 'scenes.tsv') | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object {
+$all = @(Get-Content (Join-Path $here $scenefile) | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object {
 	$f = $_.Split("`t"); [pscustomobject]@{ Name = $f[0]; Times = $f[4]; Desc = $f[5] } })
 $wanted = if ($Scenes -eq 'all') { $all } else { $names = $Scenes.Split(','); $all | Where-Object { $names -contains $_.Name } }
 if (-not $wanted) { Write-Output "no scene matches '$Scenes'"; exit 2 }
@@ -67,12 +72,12 @@ foreach ($sc in $wanted) {
 <config>
   <disk>
     <data_path>$(Fwd $DataPath)</data_path>
-    <game><blackgate>
+    <game><$gkey>
       <path>$(Fwd $GameDir)</path>
       <gamedat_path>$(Fwd "$dir\gamedat")</gamedat_path>
       <savegame_path>$(Fwd "$dir\saves")</savegame_path>
-      <waves>relitsfx.flx</waves><keys>(default)</keys><autonotes>(default)</autonotes>
-    </blackgate></game>
+      <waves>$waves</waves><keys>(default)</keys><autonotes>(default)</autonotes>
+    </$gkey></game>
     <save_compression_level>1</save_compression_level>
   </disk>
   <gameplay><skip_splash>yes</skip_splash><skip_intro>yes</skip_intro><cheat>yes</cheat>
@@ -98,7 +103,7 @@ foreach ($sc in $wanted) {
 				$env:EXULT_SHIM_STEP_MS = '16'    # the game clock moves 16 ms a main-loop pass (walking, waits), not with real time
 				Get-ChildItem Env: | Where-Object { $_.Name -like 'EXULT_SHADED_*' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 				$sw = [Diagnostics.Stopwatch]::StartNew()
-				& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Direct -Tag run -OutDir $dir -Exe $Exe -ExeArgs "-c `"$dir\exult.cfg`" --game blackgate --nomenu" -WorkDir (Split-Path $Exe -Parent) -TimeoutSec $TimeoutSec | Out-Null
+				& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Direct -Tag run -OutDir $dir -Exe $Exe -ExeArgs "-c `"$dir\exult.cfg`" --game $gkey --nomenu" -WorkDir (Split-Path $Exe -Parent) -TimeoutSec $TimeoutSec | Out-Null
 				$code = $LASTEXITCODE
 				$sw.Stop()
 				$n = if (Test-Path "$dir\dump") { @(Get-ChildItem "$dir\dump").Count } else { 0 }
