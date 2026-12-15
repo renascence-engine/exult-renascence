@@ -219,21 +219,21 @@ void Game_window::update_lighting() {
 		const bool inside_now = is_main_actor_inside();
 		auto       fill_rect  = [&](int i0, int j0, int i1, int j1) {    // (Map cells, in the new origin.)
             const Chunk_solids* sol     = nullptr;
-			int                 sol_key = -1;
-			for (int j = std::max(j0, 0); j < std::min(j1, H); j++) {
-				for (int i = std::max(i0, 0); i < std::min(i1, W); i++) {
-					const int  tx    = (ox + i + c_num_tiles) % c_num_tiles;
-					const int  ty    = (oy + j + c_num_tiles) % c_num_tiles;
-					const int  cx    = tx / c_tiles_per_chunk;
-					const int  cy    = ty / c_tiles_per_chunk;
-					const int  ix    = tx % c_tiles_per_chunk;
-					const int  iy    = ty % c_tiles_per_chunk;
-					Map_chunk* chunk = map->get_chunk(cx, cy);
-					int        r0    = 255;
-					int        r1    = 255;
-					// (Caves have their own ceiling.)
-					if (chunk && !(chunk->has_dungeon() && chunk->is_dungeon(ix, iy))) {
-						r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
+            int                 sol_key = -1;
+            for (int j = std::max(j0, 0); j < std::min(j1, H); j++) {
+                for (int i = std::max(i0, 0); i < std::min(i1, W); i++) {
+                    const int  tx    = (ox + i + c_num_tiles) % c_num_tiles;
+                    const int  ty    = (oy + j + c_num_tiles) % c_num_tiles;
+                    const int  cx    = tx / c_tiles_per_chunk;
+                    const int  cy    = ty / c_tiles_per_chunk;
+                    const int  ix    = tx % c_tiles_per_chunk;
+                    const int  iy    = ty % c_tiles_per_chunk;
+                    Map_chunk* chunk = map->get_chunk(cx, cy);
+                    int        r0    = 255;
+                    int        r1    = 255;
+                    // (Caves have their own ceiling.)
+                    if (chunk && !(chunk->has_dungeon() && chunk->is_dungeon(ix, iy))) {
+                        r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
                         // (The roof over the Avatar's own floor: asked for only
                         // while it's inside, upstairs, where the floor it stands
                         // on would be taken for the roof.  Outside, on a bridge's
@@ -259,31 +259,31 @@ void Game_window::update_lighting() {
                             }
                         }
                         // (Over raised land, the roof's raised with what it's on:
-						// lifts above the land there, as what's drawn is.)
-						if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
-							const int up = int(std::lround(
-									terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
-							r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
-							r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
-						}
-					}
-					if (cy * c_num_chunks + cx != sol_key) {
-						sol_key = cy * c_num_chunks + cx;
-						sol     = &Solids_of(map, cx, cy, now, skip_lift);
-					}
-					const uint16 bits = frame.off_view_solids == 2 ? 0xffff
-										: frame.off_view_solids    ? sol->lifts[size_t(iy * c_tiles_per_chunk + ix)]
-																   : 0;
-					uint8*       cell = &frame.roof_map[size_t(B * (j * W + i))];
-					cell[0]           = uint8(r0);
-					cell[1]           = uint8(r1);
-					cell[2]           = uint8(bits & 0xff);
-					cell[3]           = uint8(bits >> 8);
+                        // lifts above the land there, as what's drawn is.)
+                        if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
+                            const int up = int(std::lround(
+                                    terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
+                            r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
+                            r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
+                        }
+                    }
+                    if (cy * c_num_chunks + cx != sol_key) {
+                        sol_key = cy * c_num_chunks + cx;
+                        sol     = &Solids_of(map, cx, cy, now, skip_lift);
+                    }
+                    const uint16 bits                 = frame.off_view_solids == 2 ? 0xffff
+															   : frame.off_view_solids ? sol->lifts[size_t(iy * c_tiles_per_chunk + ix)]
+																					   : 0;
+                    uint8*       cell                 = &frame.roof_map[size_t(B * (j * W + i))];
+                    cell[0]                           = uint8(r0);
+                    cell[1]                           = uint8(r1);
+                    cell[2]                           = uint8(bits & 0xff);
+                    cell[3]                           = uint8(bits >> 8);
                     frame.woodland[size_t(j * W + i)] = sol->woodland[size_t(iy * c_tiles_per_chunk + ix)];
                     frame.leaf_map[size_t(j * W + i)]
-							= frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy * c_tiles_per_chunk + ix)]) : 0;
-				}
-			}
+                            = frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy * c_tiles_per_chunk + ix)]) : 0;
+                }
+            }
 		};
 		int dx = ox - frame.roof_tx;
 		int dy = oy - frame.roof_ty;
@@ -577,8 +577,8 @@ void Game_window::update_lighting() {
 	}
 
 	// Rain and snow, if out in them.
-	float rain   = 0;
-	float snow   = 0;
+	float rain    = 0;
+	float snow    = 0;
 	float gale    = 0;
 	bool  clouds  = false;
 	bool  fog     = false;

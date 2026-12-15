@@ -36,10 +36,10 @@ class Game_map;
  */
 struct Chunk_solids {
 	std::array<Light_frame::Woodland, c_tiles_per_chunk * c_tiles_per_chunk> woodland{};
-	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk> lifts{};
-	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk> hard{};    // (Lifts with more than leaves.)
-	uint64                                                    made      = 0;
-	int                                                       skip_lift = -1;
+	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk>                lifts{};
+	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk>                hard{};    // (Lifts with more than leaves.)
+	uint64                                                                   made      = 0;
+	int                                                                      skip_lift = -1;
 };
 
 extern std::map<int, Chunk_solids> chunk_solids;

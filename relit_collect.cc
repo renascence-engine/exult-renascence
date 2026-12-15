@@ -143,7 +143,7 @@ namespace {
 	struct Glass_colours {
 		float rgb[3][3];
 		float panes[3][3];    // Transmitted colour of each pane in direct sun.
-		bool  along_y;    // Long axis on screen: true = up/down.
+		bool  along_y;        // Long axis on screen: true = up/down.
 	};
 }    // namespace
 
@@ -983,6 +983,7 @@ float Frozen_ground(Game_window* gwin) {
 	frozen = count ? float(snowy) / float(count) : 0.0f;
 	return frozen;
 }
+
 void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	lights.clear();
 	Light_frame& frame_out = Light_frame::get();
@@ -1081,7 +1082,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	std::vector<std::pair<float, Smoke_source>> smokes;       // Likewise.
 	// The cold (Britannia's seasons; without them, only over snow): homes
 	// are heated (chimneys smoke more, windows glow), and breath shows.
-	const bool  seasons = Climate::active();
+	const bool seasons = Climate::active();
 	// (Nor without them on ground that is always snow and ice, as Serpent
 	// Isle's north: the more of it in view, the colder.)
 	const float frozen  = seasons ? 0.0f : Frozen_ground(gwin);
@@ -1090,8 +1091,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 														: 15.0f - 21.0f * std::clamp((frozen - 0.1f) / 0.4f, 0.0f, 1.0f);
 	const float heating = seasons ? std::clamp((14.0f - temp) / 14.0f, 0.0f, 1.0f) : 0.0f;
 	// (Changed from f2fdb21: 'chill', for breath in the cold, is not in phase 1.)
-	const float                              mid_x = gwin->get_width() * 0.5f;
-	const float                              mid_y = gwin->get_height() * 0.5f;
+	const float mid_x = gwin->get_width() * 0.5f;
+	const float mid_y = gwin->get_height() * 0.5f;
 
 	// One pool of spill light per eight tiles across. Anchor the groups
 	// to the world so scrolling never repositions them.
@@ -1591,8 +1592,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	const Light_frame& lf        = Light_frame::get();
 	const float        clouds    = (1.0f - 0.8f * lf.overcast) * (lf.rain > 0.05f ? 0.3f : 1.0f);
 	{
-		Beam&       b = beams[num_beams];
-		float       elevation;
+		Beam& b = beams[num_beams];
+		float elevation;
 		// In the room the GPU already knows the sun colour and cloud cover.
 		const float sunshine = lf.sun_direction(b.dir, elevation) * (inside_now ? 1.0f : clouds);
 		const float k        = 2.4f * sunshine * smoothstep_f(0.2f, 0.3f, sunshine) * smoothstep_f(6.0f, 8.0f, elevation);
