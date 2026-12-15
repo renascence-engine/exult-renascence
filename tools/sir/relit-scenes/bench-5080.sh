@@ -8,6 +8,7 @@
 # Environment (to time another build the same way, e.g. the Relit port's shim build):
 #   BENCH_EXE_DIR  folder with Exult.exe and data\ (default C:\sir\relit-ref\br-hidden)
 #   BENCH_VIDEO    extra <video> keys, key=value,... (default none), e.g. hd_terrain=0,hd_seasons=no
+#   BENCH_ENV      one extra environment variable for the game, NAME=value (diagnosis only, not for timing)
 set -u
 OUT=$1; SCENES=$2; RES=$3; MODES=$4; REPEAT=${5:-1}; WAITMS=${6:-30000}; WARM=120; FRAMES=600
 here=${0:A:h}; mkdir -p "$OUT"; ob=${OUT:t}
@@ -33,8 +34,9 @@ New-Item -ItemType Directory -Force "\$d\\gamedat","\$d\\saves"|Out-Null;\$g='D:
 Set-Content -LiteralPath "\$d\\exult.cfg" -Value \$c -Encoding ASCII
 \$env:SDL_VIDEODRIVER='windows';\$env:SDL_GPU_DRIVER='vulkan';\$env:EXULT_HIDDEN_WINDOW='1';\$env:EXULT_DEV_SCRIPT='$cmds'
 Get-ChildItem Env:|?{\$_.Name -like 'EXULT_SHADED_*' -or \$_.Name -like 'EXULT_SHIM_*'}|%{Remove-Item "Env:\$(\$_.Name)"}
+${BENCH_ENV:+\$env:${BENCH_ENV%%=*}='${BENCH_ENV#*=}'}
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\sir\\relit-harness\\tools\\sir\\relit-scenes\\run-hidden.ps1 -Direct -Tag run -OutDir \$d -Exe $EXED\\Exult.exe -ExeArgs "-c \`"\$d\\exult.cfg\`" --game blackgate --nomenu" -WorkDir $EXED -TimeoutSec 400|Out-Null
-"EXIT \$LASTEXITCODE";Get-Content "\$d\\run.out"|?{\$_ -like '[[]track]*'};if(Select-String "\$d\\run.watch" -Pattern ' visible=1\$' -Quiet){'VISIBLE'}
+"EXIT \$LASTEXITCODE";Get-Content "\$d\\run.out"|?{\$_ -like '[[]track]*' -or \$_ -like '[[]dirty]*'};if(Select-String "\$d\\run.watch" -Pattern ' visible=1\$' -Quiet){'VISIBLE'}
 PS
 )
   enc=$(printf '%s' "$ps" | iconv -t UTF-16LE | base64 | tr -d '\n')

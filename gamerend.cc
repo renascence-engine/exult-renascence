@@ -759,6 +759,13 @@ void Game_window::paint_dirty() {
 		apart_area += c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
 	}
 	const TileRect whole = clip_to_win(dirty);
+#ifdef RELIT_CAPTURE_SHIM
+	static const bool trace_dirty = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;    // (Test build: what's painted.)
+	if (trace_dirty) {
+		std::cout << "[dirty] " << SDL_GetTicks() << " union " << whole.x << "," << whole.y << " " << whole.w << "x" << whole.h
+				  << " rects " << dirty_rects.size() << " area " << apart_area << std::endl;
+	}
+#endif
 	if (dirty_apart && dirty_rects.size() > 1 && 2 * apart_area < long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
 		// (Clipped to the window, as ours is.)
 		std::vector<TileRect> rects;
