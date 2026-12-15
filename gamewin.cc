@@ -109,6 +109,7 @@
 #endif
 
 #include "relit/lightrender.h"
+#include "relit_data.h"
 #include "relit_shim.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
@@ -350,9 +351,15 @@ Game_window::Game_window(
 		if (const char* env = SDL_getenv("EXULT_HD_LIGHTING")) {
 			relit_mode = env;
 		}
-		Image_window::set_hd_lighting_wanted(relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1");
+		bool        relit = relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1";
+		std::string why;
+		if (relit && !Relit_data::file_usable(why)) {
+			cout << "RELIT: fallback (" << why << ")" << endl;
+			relit = false;
+		}
+		Image_window::set_hd_lighting_wanted(relit);
 		Light_frame::get().load_settings(config);
-		Game_object::order_beside = relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1";
+		Game_object::order_beside = relit;
 	}
 	win = new Image_window8(width, height, gwidth, gheight, scale, fullscreen, scaler, fillmode, fillsclr);
 	win->set_title("Exult Ultima VII Engine");

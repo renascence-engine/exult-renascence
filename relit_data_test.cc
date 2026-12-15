@@ -117,6 +117,15 @@ int main() {
 		CHECK(log.find("t.txt:3: can't understand") != std::string::npos);
 		CHECK(log.find("t.txt:2:") != std::string::npos);
 	}
+	// A file with a game's section is an hd_lights.txt; garbage or another file is not (Relit mode falls back).
+	{
+		std::istringstream good("# lights\n  [BG]  # Black Gate\nlight 1 0 1 #ffffff 0 0\n");
+		std::istringstream bad("\x89PNG\r\n\x1a\n garbage [bg is not a section\n");
+		std::istringstream empty("");
+		CHECK(Relit_data::has_section(good));
+		CHECK(!Relit_data::has_section(bad));
+		CHECK(!Relit_data::has_section(empty));
+	}
 	// Row words that are the light loader's are not this class's.
 	CHECK(Relit_data::is_row("sky") && Relit_data::is_row("rock_flats") && !Relit_data::is_row("light"));
 	if (failures != 0) {

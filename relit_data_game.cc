@@ -49,6 +49,19 @@ void Relit_data::reload() {
 	table().load(in, Game::get_game_type() == SERPENT_ISLE ? "[si]" : "[bg]", std::cerr, path);
 }
 
+bool Relit_data::file_usable(std::string& why) {
+	const std::string path = get_data_file_path("hd_lights.txt");
+	std::ifstream     in(path);
+	if (!in) {
+		return true;    // (Missing: the reference's own defaults, as it does.)
+	}
+	if (!has_section(in)) {
+		why = "'" + path + "' has no [bg] or [si] section";
+		return false;
+	}
+	return true;
+}
+
 const Relit_data& Relit_data::get() {
 	if (loaded_game != int(Game::get_game_type())) {
 		reload();

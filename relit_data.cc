@@ -90,6 +90,21 @@ bool Relit_data::replaces_palette(int id) const {
 	return std::find(palettes.replace.begin(), palettes.replace.end(), id) != palettes.replace.end();
 }
 
+bool Relit_data::has_section(std::istream& in) {
+	std::string line;
+	while (std::getline(in, line)) {
+		std::istringstream ls(strip_comment(line));
+		std::string        cmd;
+		if (ls >> cmd) {
+			cmd = lower(cmd);
+			if (cmd == "[bg]" || cmd == "[si]") {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 void Relit_data::load(std::istream& in, const std::string& section, std::ostream& log, const std::string& name) {
 	*this = Relit_data();
 	bool        ours = false;

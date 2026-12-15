@@ -110,6 +110,12 @@ public:
 	void load(std::istream& in, const std::string& section, std::ostream& log, const std::string& name = "hd_lights.txt");
 	// Is 'cmd' a row type of this class? (The light loader skips them.)
 	static bool is_row(const std::string& cmd);
+	// Does the text of an hd_lights.txt have a game's section ([bg] or [si])? A file without one is not an
+	// hd_lights.txt (corrupt, or another file), and Relit mode falls back (gamewin.cc).
+	static bool has_section(std::istream& in);
+	// The data folder's hd_lights.txt is missing (the reference's defaults are used) or has a section; else false,
+	// with why in 'why'.
+	static bool file_usable(std::string& why);
 	bool        is_rock(int shape) const;
 	bool        is_street_light(int shape) const;
 	bool        is_unlit(int shape) const;

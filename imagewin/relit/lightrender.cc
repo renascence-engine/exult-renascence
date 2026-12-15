@@ -786,6 +786,13 @@ std::unique_ptr<Light_renderer> Light_renderer::create(SDL_Renderer* renderer) {
 	if (!lr->init()) {
 		return nullptr;
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build, changed from f2fdb21: EXULT_RELIT_FAIL_INIT fails the pipeline after it is made, for the fallback test.)
+	if (SDL_getenv("EXULT_RELIT_FAIL_INIT")) {
+		std::cerr << "Lighting: pipeline failure forced (EXULT_RELIT_FAIL_INIT)" << std::endl;
+		return nullptr;
+	}
+#endif
 	std::cout << "Lighting: using GPU driver '" << SDL_GetGPUDeviceDriver(device) << "'" << std::endl;
 	return lr;
 }
