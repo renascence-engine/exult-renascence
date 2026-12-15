@@ -82,7 +82,7 @@ function Run-Case([string]$name, [string]$exe, [string]$data, [bool]$relit, [str
 	"$name`t$code`t$fb`t$has" | Add-Content $summary
 	Write-Output ("{0}: exit={1} fallback_logged={2} shot={3}" -f $name, $code, $fb, $has)
 }
-$start = @('wait 3000', 'pause-world on')
+$start = @('pause-world on', 'wait 3000')    # (Paused first: no idle animation or schedules from the real clock.)
 $want = $Cases.Split(',')
 if ($want -contains 'fallback') {
 	if (-not $Shim) { throw '-Shim is needed for the fallback cases' }
