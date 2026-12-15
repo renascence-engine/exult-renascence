@@ -1245,10 +1245,22 @@ void Game_window::trace_dirty_obj(const Game_object* obj, const TileRect& r) con
 	}
 }
 #endif
+#if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
+extern "C" char __ImageBase;    // (Test build: to name who adds a big dirty area, with nm.)
+#endif
 void Game_window::add_dirty_apart(const TileRect& r0) {
 	if (r0.w <= 0 || r0.h <= 0) {
 		return;
 	}
+#if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
+	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
+	if (trace && (r0.w > 100 || r0.h > 100)) {
+		const auto at = reinterpret_cast<uintptr_t>(__builtin_return_address(0)) - reinterpret_cast<uintptr_t>(&__ImageBase)
+						+ uintptr_t(0x140000000);
+		std::cout << "[dirtyadd] " << SDL_GetTicks() << " " << r0.x << "," << r0.y << " " << r0.w << "x" << r0.h << " from 0x"
+				  << std::hex << at << std::dec << std::endl;
+	}
+#endif
 	TileRect r      = r0;
 	bool     merged = true;
 	while (merged) {
