@@ -3,9 +3,11 @@
   relit-port-scenarios.py <Out folder of relit-port-scenarios.ps1>
 Fallback cases pass if the log has 'RELIT: fallback' and the screenshot is not one flat colour; the control case
 (Relit on, nothing wrong) must not log it. Stock cases: every run of our build against every run of the base build,
-beside every pair of base runs (the noise between runs of one build). Pass: the largest ours-against-base mean
-absolute error and share of pixels more than 4 levels off are no larger than the largest base-against-base ones (or
-all identical). The places the frames differ are listed (clusters of differing pixels). Exit 0 if all pass, 1 if not.
+beside every pair of base runs (the noise between runs of one build: the Avatar's idle pose, NPCs and colour
+cycling follow the real clock). Pass: every pixel where a run of ours differs from a run of the base is one that also
+differs between two base runs (that set widened by 4 pixels), so our build differs from the base nowhere the base
+doesn't differ from itself; or all identical. The worst errors and where the frames differ are listed.
+Exit 0 if all pass, 1 if not.
 Standard library only (the PC's MSYS2 Python has no numpy).
 """
 import sys
@@ -60,10 +62,17 @@ def main() -> int:
         cross = [diff(a, b) for a in base for b in ours]
         n_mae, n_out = max(d["mae"] for d in noise), max(d["outside4"] for d in noise)
         o_mae, o_out = max(d["mae"] for d in cross), max(d["outside4"] for d in cross)
-        ok = all(d["same"] for d in cross) or (o_mae <= n_mae and o_out <= n_out)
+        noise_px = set()
+        for i, a in enumerate(base):
+            for b in base[i + 1:]:
+                noise_px |= diff_pixels(a, b)
+        w = rc.read_png(base[0])[0]
+        widened = {(x + dx, y + dy) for (x, y) in noise_px for dx in range(-4, 5) for dy in range(-4, 5)}
+        outside = max(len(diff_pixels(a, b) - widened) for a in base for b in ours)
+        ok = all(d["same"] for d in cross) or outside == 0
         bad += not ok
         print(f"| {scene} | {len(base)} base, {len(ours)} ours | MAE {n_mae:.3f}, outside4 {n_out:.4f} | "
-              f"MAE {o_mae:.3f}, outside4 {o_out:.4f} | {'PASS' if ok else 'FAIL'} |")
+              f"MAE {o_mae:.3f}, outside4 {o_out:.4f}; {outside} px where the base runs agree | {'PASS' if ok else 'FAIL'} |")
         for tag, a, b in (("base vs base", base[0], base[1]), ("ours vs base", base[0], ours[0])):
             where.append(f"- {scene}, {tag}: " + "; ".join(f"{c[0]} px at x {c[1]}-{c[2]} y {c[3]}-{c[4]}"
                                                          for c in clusters(a, b)[:6]))
@@ -71,6 +80,14 @@ def main() -> int:
         print("\nWhere the frames differ (largest clusters):\n")
         print("\n".join(where))
     return 1 if bad else 0
+
+
+def diff_pixels(a: Path, b: Path) -> set:
+    wa, ha, ca, pa = rc.read_png(a)
+    wb, hb, cb, pb = rc.read_png(b)
+    if (wa, ha, ca) != (wb, hb, cb):
+        return {(x, y) for y in range(max(ha, hb)) for x in range(max(wa, wb))}
+    return {((i // ca) % wa, (i // ca) // wa) for i in range(0, len(pa), ca) if pa[i:i + ca] != pb[i:i + ca]}
 
 
 def clusters(a: Path, b: Path) -> list:
