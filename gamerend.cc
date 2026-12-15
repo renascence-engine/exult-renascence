@@ -774,13 +774,33 @@ void Game_window::paint_dirty() {
 		// (Clipped to the window, as ours is.)
 		std::vector<TileRect> rects;
 		rects.swap(dirty_rects);    // (Painting could add new ones.)
+		// Relit mode: a burst (the base animates objects on the same tick, ~40 small areas at once) is spread over
+		// the next frames, about a twelfth of the window a frame; the areas left stay dirty for the next frame.
+		// (Not in the reference. Not while the test build is held still, so a capture paints all at once.)
+		long budget = long(get_width()) * get_height() / 12;
+#ifdef RELIT_CAPTURE_SHIM
+		if (Relit_shim::still()) {
+			budget = -1;
+		}
+#endif
+		long                  painted_area = 0;
+		std::vector<TileRect> later;
 		for (const TileRect& r : rects) {
 			TileRect box = clip_to_win(r);
-			if (box.w > 0 && box.h > 0) {
-				paint(box);
+			if (box.w <= 0 || box.h <= 0) {
+				continue;
 			}
+			if (budget >= 0 && painted_area > 0 && painted_area + long(box.w) * box.h > budget) {
+				later.push_back(r);
+				continue;
+			}
+			paint(box);
+			painted_area += long(box.w) * box.h;
 		}
 		clear_dirty();
+		for (const TileRect& r : later) {
+			add_dirty(r);
+		}
 	} else {
 		TileRect box = clip_to_win(dirty);
 		if (box.w > 0 && box.h > 0) {
