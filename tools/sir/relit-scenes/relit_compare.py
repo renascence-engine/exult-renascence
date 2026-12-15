@@ -409,6 +409,50 @@ def apply_mask(a: bytes, b: bytes, w: int, h: int, rects: list):
     return bytes(out), len(seen)
 
 
+def diff_clusters(a: bytes, b: bytes, w: int, gap: int = 3) -> list:
+    """Clusters of differing pixels of two single-byte planes: (count, x0, x1, y0, y1), largest first."""
+    pts = {(i % w, i // w) for i, (x, y) in enumerate(zip(a, b)) if x != y}
+    seen, out = set(), []
+    for p in pts:
+        if p in seen:
+            continue
+        stack, xs, ys = [p], [], []
+        seen.add(p)
+        while stack:
+            x, y = stack.pop()
+            xs.append(x)
+            ys.append(y)
+            for dx in range(-gap, gap + 1):
+                for dy in range(-gap, gap + 1):
+                    q = (x + dx, y + dy)
+                    if q in pts and q not in seen:
+                        seen.add(q)
+                        stack.append(q)
+        out.append((len(xs), min(xs), max(xs), min(ys), max(ys)))
+    return sorted(out, reverse=True)
+
+
+def explain_run(ref: Path, test: Path, cfg: dict) -> str:
+    """For --explain: the walkers of both runs, the mask, and where the index plane still differs after it."""
+    dr, dt = find_dump_dir(ref), find_dump_dir(test)
+    mr, mt = read_manifest(dr), read_manifest(dt)
+    lines = [f"### {ref.name}"]
+    ia, ib = mr["items"].get("index"), mt["items"].get("index")
+    ua, ub = mr["items"].get("uniform_block2"), mt["items"].get("uniform_block2")
+    if not (ia and ib and ua and ub):
+        return "\n".join(lines + ["(no index or uniform_block2)"])
+    wr, wt = walkers_of((dr / ua["file"]).read_bytes()), walkers_of((dt / ub["file"]).read_bytes())
+    for tag, ws in (("ref", wr), ("test", wt)):
+        lines.append(f"{tag} walkers: " + "; ".join(f"{w[0]:g},{w[1]:g} r{w[3]:g} h{w[7]:g}" for w in ws))
+    rects = actor_mask_rects(wr, wt, int(cfg.get("actor_mask", {}).get("margin", 8)))
+    lines.append("mask: " + "; ".join(f"x {r[0]}-{r[2]} y {r[1]}-{r[3]}" for r in rects))
+    a, b = (dr / ia["file"]).read_bytes(), (dt / ib["file"]).read_bytes()
+    b, _ = apply_mask(a, b, ia["w"], ia["h"], rects)
+    for c in diff_clusters(a, b, ia["w"])[:12]:
+        lines.append(f"index still differs: {c[0]} px at x {c[1]}-{c[2]} y {c[3]}-{c[4]}")
+    return "\n".join(lines)
+
+
 def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
     """Returns {layer: {item: {"status": ..., "metrics": {...}} }}; status is measured / missing-one / absent."""
     dr, dt = find_dump_dir(ref), find_dump_dir(test)
@@ -616,10 +660,18 @@ def main(argv=None) -> int:
     ap.add_argument("--title", default="Relit parity")
     ap.add_argument("--phase", help="phase label added to the title")
     ap.add_argument("--scene", action="append", help="only runs whose folder name contains this text")
+    ap.add_argument("--explain", action="store_true",
+                    help="print, for each run, both runs' walkers, the actor mask and where the index still differs")
     ap.add_argument("--write-noise", type=Path, help="measure ref against test as the noise floor and write it here")
     args = ap.parse_args(argv)
     try:
         cfg = load_config(args.thresholds)
+        if args.explain:
+            rr, tr = scene_runs(args.ref), scene_runs(args.test)
+            for n in sorted(set(rr) & set(tr)):
+                if not args.scene or any(sub in n for sub in args.scene):
+                    print(explain_run(rr[n], tr[n], cfg))
+            return 0
         results, only = run_compare(args.ref, args.test, cfg, args.scene)
     except (CompareError, OSError, ValueError) as e:
         print(f"relit_compare: {e}", file=sys.stderr)
