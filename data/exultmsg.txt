@@ -1464,3 +1464,7 @@
 0x100E:How fast the voices read. 100% is a little slower than the system's own pace. Applies from the next conversation.
 0x100F:Creatures speak
 0x1010:Also read what animals, monsters and ghosts say. Off: only people are read. Applies from the next conversation.
+0x13A0:Voice clips
+0x13A1:Play pre-made voice clips for the lines that have one in a voice pack (a folder made from your own game). Lines with no clip are read aloud if Read aloud is on. Off: nothing is read from the pack. Applies from the next conversation.
+0x13A2:Voice clips for barks
+0x13A3:Play clips for the short remarks over people's heads, fading with distance and panning left and right. Needs Voice clips.
