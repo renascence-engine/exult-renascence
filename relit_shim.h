@@ -83,6 +83,19 @@ namespace Relit_shim {
 			}
 		}
 	};
+	// The reference's per-frame timers (dev command 'track', bench-5080.sh), microseconds; and where the camera
+	// and the Avatar were when last painted.
+	struct Prof {
+		int logic = 0, paint = 0, lights = 0, present = 0;
+		int cam_x = 0, cam_y = 0, av_x = 0, av_y = 0;
+	};
+	inline Prof& prof() {
+		static Prof p;
+		return p;
+	}
+	inline int micros_since(Uint64 t0) {
+		return int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
+	}
 	inline State& state() {
 		static State s;
 		return s;

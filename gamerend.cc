@@ -736,13 +736,28 @@ void Game_render::paint_object(Game_object* obj) {
  */
 
 void Game_window::paint_dirty() {
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build: the reference's timers, for bench-5080.sh.)
+	Relit_shim::Prof& prof = Relit_shim::prof();
+	prof.cam_x             = scrolltx * c_tilesize + scrolltx_lo;
+	prof.cam_y             = scrollty * c_tilesize + scrollty_lo;
+	if (main_actor) {
+		get_shape_location(main_actor, prof.av_x, prof.av_y);
+	}
+#endif
 	effects->update_dirty_text();
+#ifdef RELIT_CAPTURE_SHIM
+	const Uint64 prof_t0 = SDL_GetPerformanceCounter();
+#endif
 
 	TileRect box = clip_to_win(dirty);
 	if (box.w > 0 && box.h > 0) {
 		paint(box);    // (Could create new dirty rects.)
 	}
 	clear_dirty();
+#ifdef RELIT_CAPTURE_SHIM
+	prof.paint = Relit_shim::micros_since(prof_t0);
+#endif
 }
 
 /*

@@ -5,9 +5,14 @@
 # logic, paint, lights (update_lighting) and present, in microseconds. The build is br-hidden: f2fdb21 with the one hidden-window line.
 # Usage: bench-5080.sh <out-dir> <scene,...> <WxH,...> <all|p1,...> [repeat] [wait_ms]
 # Needs the bench lock (.agents/tasks/bench.lock on the Mac, C:\sir\bench\bench.lock on the PC) held by the caller.
+# Environment (to time another build the same way, e.g. the Relit port's shim build):
+#   BENCH_EXE_DIR  folder with Exult.exe and data\ (default C:\sir\relit-ref\br-hidden)
+#   BENCH_VIDEO    extra <video> keys, key=value,... (default none), e.g. hd_terrain=0,hd_seasons=no
 set -u
 OUT=$1; SCENES=$2; RES=$3; MODES=$4; REPEAT=${5:-1}; WAITMS=${6:-30000}; WARM=120; FRAMES=600
 here=${0:A:h}; mkdir -p "$OUT"; ob=${OUT:t}
+EXED=${BENCH_EXE_DIR:-'C:\sir\relit-ref\br-hidden'}; EXEF=${EXED//\\//}
+VXML=''; for kv in ${(s:,:)BENCH_VIDEO:-}; do VXML+="<${kv%%=*}>${kv#*=}</${kv%%=*}>"; done
 typeset -A SETUP   # scene -> "tp;time;extra"
 SETUP=(night-still 'tp 1046 2218 0;time 23 0;' day-street 'tp 1040 2214 0;time 12 0;' dusk 'tp 1040 2214 0;time 18 30;'
   fight-night 'tp 1040 2214 0;time 23 0;spawn 528 6' fight-day 'tp 1040 2214 0;time 12 0;spawn 528 6' bakery 'tp 884 1404 0;time 18 30;'
@@ -24,11 +29,11 @@ for sc in ${(s:,:)SCENES}; do for r in ${(s:,:)RES}; do for m in ${(s:,:)MODES};
 \$ErrorActionPreference='Stop';\$env:PATH='C:\\msys64\\clang64\\bin;'+\$env:PATH
 \$d='C:\\sir\\relit-ref\\timings\\$ob-$run';if(Test-Path \$d){throw 'exists'}
 New-Item -ItemType Directory -Force "\$d\\gamedat","\$d\\saves"|Out-Null;\$g='D:/SteamLibrary/steamapps/common/Ultima VII/Ultima VII - The Black Gate'
-\$c="<config><disk><data_path>C:/sir/relit-ref/br-hidden/data</data_path><game><blackgate><path>\$g</path><gamedat_path>C:/sir/relit-ref/timings/$ob-$run/gamedat</gamedat_path><savegame_path>C:/sir/relit-ref/timings/$ob-$run/saves</savegame_path><waves>relitsfx.flx</waves><keys>(default)</keys><autonotes>(default)</autonotes></blackgate></game><save_compression_level>1</save_compression_level></disk><gameplay><skip_splash>yes</skip_splash><skip_intro>yes</skip_intro><cheat>yes</cheat><smooth_walk>yes</smooth_walk><smooth_walk_everyone>no</smooth_walk_everyone><enhancements>yes</enhancements><bg_paperdolls>yes</bg_paperdolls><monster_respawn>7</monster_respawn></gameplay><audio><enabled>no</enabled></audio><video><game><width>$w</width><height>$h</height><border><red>0</red><green>0</green><blue>0</blue></border></game><scale>1</scale><vsync>0</vsync><hd_lighting>yes</hd_lighting><fullscreen>no</fullscreen><display><width>$w</width><height>$h</height></display><scale_method>Point</scale_method><fill_mode>Fit</fill_mode><fill_scaler>Point</fill_scaler><share_video_settings>yes</share_video_settings></video></config>"
+\$c="<config><disk><data_path>$EXEF/data</data_path><game><blackgate><path>\$g</path><gamedat_path>C:/sir/relit-ref/timings/$ob-$run/gamedat</gamedat_path><savegame_path>C:/sir/relit-ref/timings/$ob-$run/saves</savegame_path><waves>relitsfx.flx</waves><keys>(default)</keys><autonotes>(default)</autonotes></blackgate></game><save_compression_level>1</save_compression_level></disk><gameplay><skip_splash>yes</skip_splash><skip_intro>yes</skip_intro><cheat>yes</cheat><smooth_walk>yes</smooth_walk><smooth_walk_everyone>no</smooth_walk_everyone><enhancements>yes</enhancements><bg_paperdolls>yes</bg_paperdolls><monster_respawn>7</monster_respawn></gameplay><audio><enabled>no</enabled></audio><video><game><width>$w</width><height>$h</height><border><red>0</red><green>0</green><blue>0</blue></border></game><scale>1</scale><vsync>0</vsync><hd_lighting>yes</hd_lighting><fullscreen>no</fullscreen><display><width>$w</width><height>$h</height></display><scale_method>Point</scale_method><fill_mode>Fit</fill_mode><fill_scaler>Point</fill_scaler><share_video_settings>yes</share_video_settings>$VXML</video></config>"
 Set-Content -LiteralPath "\$d\\exult.cfg" -Value \$c -Encoding ASCII
 \$env:SDL_VIDEODRIVER='windows';\$env:SDL_GPU_DRIVER='vulkan';\$env:EXULT_HIDDEN_WINDOW='1';\$env:EXULT_DEV_SCRIPT='$cmds'
 Get-ChildItem Env:|?{\$_.Name -like 'EXULT_SHADED_*' -or \$_.Name -like 'EXULT_SHIM_*'}|%{Remove-Item "Env:\$(\$_.Name)"}
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\sir\\relit-harness\\tools\\sir\\relit-scenes\\run-hidden.ps1 -Direct -Tag run -OutDir \$d -Exe C:\\sir\\relit-ref\\br-hidden\\Exult.exe -ExeArgs "-c \`"\$d\\exult.cfg\`" --game blackgate --nomenu" -WorkDir C:\\sir\\relit-ref\\br-hidden -TimeoutSec 400|Out-Null
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\sir\\relit-harness\\tools\\sir\\relit-scenes\\run-hidden.ps1 -Direct -Tag run -OutDir \$d -Exe $EXED\\Exult.exe -ExeArgs "-c \`"\$d\\exult.cfg\`" --game blackgate --nomenu" -WorkDir $EXED -TimeoutSec 400|Out-Null
 "EXIT \$LASTEXITCODE";Get-Content "\$d\\run.out"|?{\$_ -like '[[]track]*'};if(Select-String "\$d\\run.watch" -Pattern ' visible=1\$' -Quiet){'VISIBLE'}
 PS
 )

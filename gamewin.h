@@ -84,6 +84,7 @@ class ShapeID;
 class Shape_info;
 class Game_render;
 #ifdef RELIT_CAPTURE_SHIM
+#	include "relit_shim.h"
 void Relit_dev_script_tick();    // relit_devscript.cc (test build only).
 #endif
 class Effects_manager;
@@ -791,13 +792,21 @@ public:
 	}
 
 	bool show(bool force = false) {    // Returns true if blit occurred.
+#ifdef RELIT_CAPTURE_SHIM
+		const Uint64 prof_t0 = SDL_GetPerformanceCounter();
+#endif
 		update_lighting();    // (Relit mode; nothing without it.)
 #ifdef RELIT_CAPTURE_SHIM
+		const Uint64 prof_t1          = SDL_GetPerformanceCounter();
+		Relit_shim::prof().lights     = Relit_shim::micros_since(prof_t0);
 		Relit_dev_script_tick();    // (Test build: after the lighting's caught up with the view, for screenshots.)
 #endif
 		// Lit frames animate (flickering flames), so keep presenting them (Relit mode).
 		if (painted || force || relit_animates()) {
 			win->show();
+#ifdef RELIT_CAPTURE_SHIM
+			Relit_shim::prof().present = Relit_shim::micros_since(prof_t1);
+#endif
 			++blits;
 			painted = false;
 			return true;

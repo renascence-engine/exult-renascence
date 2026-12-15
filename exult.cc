@@ -1654,7 +1654,13 @@ static void Handle_events() {
 
 		// Animate unless dormant.
 		if (gwin->have_focus() && !dragging && !Relit_shim::still()) {
+#ifdef RELIT_CAPTURE_SHIM
+			const Uint64 prof_t0 = SDL_GetPerformanceCounter();
+#endif
 			gwin->get_tqueue()->activate(ticks);
+#ifdef RELIT_CAPTURE_SHIM
+			Relit_shim::prof().logic = Relit_shim::micros_since(prof_t0);
+#endif
 		}
 
 		// Moved this out of the animation loop, since we want movement to be
