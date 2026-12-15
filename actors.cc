@@ -953,6 +953,22 @@ inline void Actor::movef(Map_chunk* old_chunk, Map_chunk* new_chunk, int new_sx,
 				  << (this == gwin->get_main_actor() ? "avatar" : is_in_party() ? "party" : "other") << " " << frame_time << " "
 				  << t.tx << "," << t.ty << std::endl;
 	}
+	// (The reference's smooth walking, on by its default: the party's steps straight left or right are quicker.)
+	if (old_chunk && !is_pos_invalid() && (this == gwin->get_main_actor() || this == gwin->get_camera_actor() || is_in_party())) {
+		const Tile_coord old  = get_tile();
+		const int        ntx  = new_chunk->get_cx() * c_tiles_per_chunk + new_sx;
+		const int        nty  = new_chunk->get_cy() * c_tiles_per_chunk + new_sy;
+		auto             wrap = [](int d) {
+            return (d + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
+		};
+		const int dtx = wrap(old.tx - ntx);
+		const int dty = wrap(old.ty - nty);
+		const int dz  = old.tz - (new_lift >= 0 ? new_lift : old.tz);
+		if (std::abs(dtx) <= 2 && std::abs(dty) <= 2 && std::abs(dz) <= 5) {
+			relit_walk_side = dty == 0 && dz == 0 && dtx != 0 ? (dtx < 0 ? 1 : -1) : 0;
+			relit_steps++;
+		}
+	}
 #endif
 	// Smooth walking. Portions adapted from XCAST3D (Quest of the Companions),
 	// GPL-2.0, github.com/xcast3d/exult-co-op-mode (standalone/smooth-walking).
@@ -1547,6 +1563,11 @@ void Actor::follow(const Actor* leader) {
 	if (leader->is_moving()) {    // Figure where to aim.
 		// Aim for leader's dest.
 		dist    = 2 + party_id / 3;
+#ifdef RELIT_CAPTURE_SHIM
+		if (party_id >= 0) {
+			dist = 3 + party_id;    // (The reference's smooth walking: further back, each in turn.)
+		}
+#endif
 		goal    = leader->get_dest();
 		goal.tx = Approach(pos.tx, goal.tx, dist);
 		goal.ty = Approach(pos.ty, goal.ty, dist);
@@ -4933,7 +4954,16 @@ void Main_actor::handle_event(
 	if (action) {    // Doing anything?
 		// Do what we should.
 		const int speed = action->get_speed();
-		int       delay = action->handle_event(this);
+#ifdef RELIT_CAPTURE_SHIM
+		const unsigned stepped = relit_steps;
+#endif
+		int delay = action->handle_event(this);
+#ifdef RELIT_CAPTURE_SHIM
+		if (delay > 0 && relit_steps != stepped && relit_walk_side != 0) {
+			// (The reference's smooth walking: a step straight left or right is quicker, its walk_sideways 75%.)
+			delay = std::max(1, delay * 75 / 100);
+		}
+#endif
 		if (!delay) {
 			// Action finished.
 			// This makes for a smoother scrolling and prevents the
@@ -4946,7 +4976,11 @@ void Main_actor::handle_event(
 			set_action(nullptr);
 		}
 
+#ifdef RELIT_CAPTURE_SHIM
+		gwin->get_tqueue()->add(next_step_time(curtime, delay), this, udata);
+#else
 		gwin->get_tqueue()->add(curtime + delay, this, udata);
+#endif
 	} else if (in_usecode_control() || get_flag(Obj_flags::paralyzed)) {
 		frame_time = 0;
 		// Keep trying if we are in usecode control.
@@ -5525,7 +5559,11 @@ void Npc_actor::handle_event(
 				set_action(nullptr);
 			}
 		}
+#ifdef RELIT_CAPTURE_SHIM
+		gwin->get_tqueue()->add(next_step_time(curtime, delay), this, udata);
+#else
 		gwin->get_tqueue()->add(curtime + delay, this, udata);
+#endif
 	}
 }
 
