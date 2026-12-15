@@ -763,7 +763,11 @@ void Game_window::paint_dirty() {
 	static const bool trace_dirty = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;    // (Test build: what's painted.)
 	if (trace_dirty) {
 		std::cout << "[dirty] " << SDL_GetTicks() << " union " << whole.x << "," << whole.y << " " << whole.w << "x" << whole.h
-				  << " rects " << dirty_rects.size() << " area " << apart_area << std::endl;
+				  << " rects " << dirty_rects.size() << " area " << apart_area;
+		for (const TileRect& r : dirty_rects) {
+			std::cout << " [" << r.x << "," << r.y << " " << r.w << "x" << r.h << "]";
+		}
+		std::cout << std::endl;
 	}
 #endif
 	if (dirty_apart && dirty_rects.size() > 1 && 2 * apart_area < long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
