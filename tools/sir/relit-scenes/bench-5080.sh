@@ -36,7 +36,7 @@ Set-Content -LiteralPath "\$d\\exult.cfg" -Value \$c -Encoding ASCII
 Get-ChildItem Env:|?{\$_.Name -like 'EXULT_SHADED_*' -or \$_.Name -like 'EXULT_SHIM_*'}|%{Remove-Item "Env:\$(\$_.Name)"}
 ${BENCH_ENV:+\$env:${BENCH_ENV%%=*}='${BENCH_ENV#*=}'}
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\sir\\relit-harness\\tools\\sir\\relit-scenes\\run-hidden.ps1 -Direct -Tag run -OutDir \$d -Exe $EXED\\Exult.exe -ExeArgs "-c \`"\$d\\exult.cfg\`" --game blackgate --nomenu" -WorkDir $EXED -TimeoutSec 400|Out-Null
-"EXIT \$LASTEXITCODE";Get-Content "\$d\\run.out"|?{\$_ -like '[[]track]*' -or \$_ -like '[[]dirty]*'};if(Select-String "\$d\\run.watch" -Pattern ' visible=1\$' -Quiet){'VISIBLE'}
+"EXIT \$LASTEXITCODE";Get-Content "\$d\\run.out"|?{\$_ -like '[[]track]*' -or \$_ -like '[[]dirty*'};if(Select-String "\$d\\run.watch" -Pattern ' visible=1\$' -Quiet){'VISIBLE'}
 PS
 )
   enc=$(printf '%s' "$ps" | iconv -t UTF-16LE | base64 | tr -d '\n')

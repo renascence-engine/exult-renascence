@@ -1235,6 +1235,16 @@ void Game_window::set_camera_actor(Actor* a) {
  *  touches; past a couple of dozen they're all merged into one.
  *  (From f2fdb21 Game_window::add_dirty, kept beside our one rectangle.)
  */
+#ifdef RELIT_CAPTURE_SHIM
+void Game_window::trace_dirty_obj(const Game_object* obj, const TileRect& r) const {
+	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
+	if (trace && (r.w > 100 || r.h > 100)) {
+		const Tile_coord t = obj->get_tile();
+		std::cout << "[dirtyobj] " << SDL_GetTicks() << " shape " << obj->get_shapenum() << ":" << obj->get_framenum() << " at "
+				  << t.tx << "," << t.ty << "," << t.tz << " rect " << r.x << "," << r.y << " " << r.w << "x" << r.h << std::endl;
+	}
+}
+#endif
 void Game_window::add_dirty_apart(const TileRect& r0) {
 	if (r0.w <= 0 || r0.h <= 0) {
 		return;

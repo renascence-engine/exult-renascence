@@ -173,6 +173,9 @@ private:
 	// one rectangle, which stays their union), so two small changes far apart don't repaint all between them.
 	std::vector<TileRect> dirty_rects;
 	void                  add_dirty_apart(const TileRect& r);
+#ifdef RELIT_CAPTURE_SHIM
+	void trace_dirty_obj(const Game_object* obj, const TileRect& r) const;
+#endif
 	void                  collapse_dirty() {    // (After a scroll shifted the union.)
         dirty_rects.clear();
         if (dirty.w > 0 && dirty.h > 0) {
@@ -867,6 +870,9 @@ public:
 		TileRect rect = get_shape_rect(obj);
 		rect.enlarge(1 + c_tilesize / 2);
 		rect = clip_to_win(rect);
+#ifdef RELIT_CAPTURE_SHIM
+		trace_dirty_obj(obj, rect);    // (Test build, EXULT_TRACE_DIRTY.)
+#endif
 		if (rect.w > 0 && rect.h > 0) {
 			add_dirty(rect);
 			return true;
