@@ -1564,7 +1564,7 @@ void Actor::follow(const Actor* leader) {
 		// Aim for leader's dest.
 		dist    = 2 + party_id / 3;
 #ifdef RELIT_CAPTURE_SHIM
-		if (party_id >= 0) {
+		if (party_id >= 0 && Game_object::order_beside) {    // (Test build, Relit mode.)
 			dist = 3 + party_id;    // (The reference's smooth walking: further back, each in turn.)
 		}
 #endif
@@ -4959,7 +4959,7 @@ void Main_actor::handle_event(
 #endif
 		int delay = action->handle_event(this);
 #ifdef RELIT_CAPTURE_SHIM
-		if (delay > 0 && relit_steps != stepped && relit_walk_side != 0) {
+		if (delay > 0 && relit_steps != stepped && relit_walk_side != 0 && Game_object::order_beside) {    // (Relit mode.)
 			// (The reference's smooth walking: a step straight left or right is quicker, its walk_sideways 75%.)
 			delay = std::max(1, delay * 75 / 100);
 		}
@@ -4977,7 +4977,8 @@ void Main_actor::handle_event(
 		}
 
 #ifdef RELIT_CAPTURE_SHIM
-		gwin->get_tqueue()->add(next_step_time(curtime, delay), this, udata);
+		// (Test build, Relit mode: timed from when the step was due, as the reference's smooth walking.)
+		gwin->get_tqueue()->add(Game_object::order_beside ? next_step_time(curtime, delay) : curtime + delay, this, udata);
 #else
 		gwin->get_tqueue()->add(curtime + delay, this, udata);
 #endif
@@ -5560,7 +5561,8 @@ void Npc_actor::handle_event(
 			}
 		}
 #ifdef RELIT_CAPTURE_SHIM
-		gwin->get_tqueue()->add(next_step_time(curtime, delay), this, udata);
+		// (Test build, Relit mode: timed from when the step was due, as the reference's smooth walking.)
+		gwin->get_tqueue()->add(Game_object::order_beside ? next_step_time(curtime, delay) : curtime + delay, this, udata);
 #else
 		gwin->get_tqueue()->add(curtime + delay, this, udata);
 #endif

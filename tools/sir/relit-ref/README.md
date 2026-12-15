@@ -88,3 +88,19 @@ Full table: `.agents/tasks/relit/phase0/noise-floor.md`. Before the painter's or
 - Weather, water, ships and the sea were not exercised. A scene with a moving effect (rain, a ship) needs its own check that frame count doesn't matter.
 - With `still` the game clock does not tick. `tp`, `god` and `time` took effect in a script that was still from the first frame (the scene above). `weather`, `seasons` and `clouds` were not tried that way.
 - The patch changes nothing in the engine's logic without the define. Our port (`feature/relit-port`) needs the same hook points under its own test define; this patch is the list of them.
+## Deterministic base build for the stock-unchanged proof (`stock-base-shim.patch`, 15 Dec)
+The base of feature/relit-port is `fix/upstream-sync-2026-12-12` 56970e0ff. Without a shim it isn't deterministic: the random seed, colour cycling and the painter's dependency sets follow the clock or addresses. `stock-base-shim.patch` adds to the base the same test hooks that our test build has, all under `RELIT_CAPTURE_SHIM`:
+- `relit_shim.h`, copied unchanged from feature/relit-port;
+- the held game clock (`Relit_shim::step`, `game_ticks`) in `exult.cc`, `game.cc`, `gamewin.cc`, `actors.cc`, `combat.cc` and `schedule.cc`;
+- the fixed seed, and no colour cycling while still (`gamewin.cc`);
+- `EXULT_SHIM_STILL` in the main loop (`exult.cc`);
+- dependency sets in the order objects were made (`objs/objs.h`);
+- the hidden window and vsync off (`imagewin/imagewin.cc`);
+- `RELIT_CAPTURE_SHIM=1` in `Makefile.mingw`.
+
+Without the define it changes nothing. Our test build applies the reference-walking emulation (scroll zone, step timing, follower distance) only in Relit mode, so with the mode off both test builds run the same code apart from the feature. Use on the PC:
+
+    git -C C:\sir\relit-port\stock-base apply C:\sir\relit-port\src\tools\sir\relit-ref\stock-base-shim.patch
+    make -f Makefile.mingw DISTPATH=dist data/exult_flx.h && make -j 6 -f Makefile.mingw RELIT_CAPTURE_SHIM=1 DISTPATH=dist Exult.exe
+
+Then `relit-port-scenarios.ps1 -Cases stock -Deterministic` takes the shots still from the first frame (`EXULT_SHIM_STILL=1`), which makes them byte-comparable.

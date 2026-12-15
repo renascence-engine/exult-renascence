@@ -1151,12 +1151,15 @@ void Game_window::set_scrolls(int newscrolltx, int newscrollty) {
 	// OFFSET HERE
 	scroll_bounds.y = scrollty + ((get_height()) / c_tilesize - scroll_bounds.h) / 2;
 #ifdef RELIT_CAPTURE_SHIM
-	// (Test build: the reference's smooth walking leaves the view alone while the Avatar is within a free zone round the
-	// middle, 34% x 28% of the screen (config walk_zone_width/height); the same box here, for the walking scene.)
-	scroll_bounds.w = std::max(2, get_width() * 34 / 100 / c_tilesize);
-	scroll_bounds.h = std::max(2, get_height() * 28 / 100 / c_tilesize);
-	scroll_bounds.x = scrolltx + (get_width() / c_tilesize - scroll_bounds.w) / 2;
-	scroll_bounds.y = scrollty + (get_height() / c_tilesize - scroll_bounds.h) / 2;
+	// (Test build, Relit mode: the reference's smooth walking leaves the view alone while the Avatar is within a free
+	// zone round the middle, 34% x 28% of the screen (config walk_zone_width/height); the same box here, for the
+	// walking scene.)
+	if (Game_object::order_beside) {
+		scroll_bounds.w = std::max(2, get_width() * 34 / 100 / c_tilesize);
+		scroll_bounds.h = std::max(2, get_height() * 28 / 100 / c_tilesize);
+		scroll_bounds.x = scrolltx + (get_width() / c_tilesize - scroll_bounds.w) / 2;
+		scroll_bounds.y = scrollty + (get_height() / c_tilesize - scroll_bounds.h) / 2;
+	}
 #endif
 
 	Barge_object* old_active_barge = moving_barge;
