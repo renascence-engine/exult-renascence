@@ -316,9 +316,14 @@ def ssim_blocks(la: list, lb: list, w: int, h: int, bs: int = 8) -> float:
     return total / count if count else 1.0
 
 
-def metric_final(pa: Path, pb: Path, tol: int) -> dict:
+def metric_final(pa: Path, pb: Path, tol: int, mask=None) -> dict:
+    """mask(w, h): rects in the PNG's pixels where the test is taken as the reference's (the actor mask), or None."""
     wa, ha, ca, a = read_png(pa)
     wb, hb, cb, b = read_png(pb)
+    if mask and (wa, ha, ca) == (wb, hb, cb):
+        rects = mask(wa, ha)
+        if rects:
+            b, _ = apply_mask(a, b, wa, ha, rects)
     if (wa, ha, ca) != (wb, hb, cb):
         return {"mae": math.inf, "outside4": 1.0, "ssim_deficit": 1.0}
     if a == b:
@@ -621,7 +626,12 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
         elif a["hash"] == b["hash"]:
             out["L3"]["final"] = {"status": "ok", "metrics": {"mae": 0.0, "outside4": 0.0, "ssim_deficit": 0.0}}
         else:
-            out["L3"]["final"] = {"status": "ok", "metrics": metric_final(dr / a["file"], dt / b["file"], cfg["level_tol_l3"])}
+            l3mask = None
+            if rects and am.get("l3"):  # (The final frame, window-sized, masked like the pass targets.)
+                def l3mask(w, h):
+                    return rects_for(shadow_rects, w, h, mask_dims[0], mask_dims[1], view)
+            out["L3"]["final"] = {"status": "ok",
+                                  "metrics": metric_final(dr / a["file"], dt / b["file"], cfg["level_tol_l3"], l3mask)}
     return out
 
 
