@@ -53,7 +53,7 @@ bool Relit_data::file_usable(std::string& why) {
 	const std::string path = get_data_file_path("hd_lights.txt");
 	std::ifstream     in(path);
 	if (!in) {
-		return true;    // (Missing: the reference's own defaults, as it does.)
+		return true;    // (Missing: the neutral defaults.)
 	}
 	if (!has_section(in)) {
 		why = "'" + path + "' has no [bg] or [si] section";

@@ -27,7 +27,7 @@ The reference's own keys are read as theirs, each with its reference default: `h
 
 ## Data
 
-`data/hd_lights.txt` keeps the reference's light row format. The per-game numbers that the reference has in C++ are rows in its `[bg]` section (`relit_data.cc`): `calendar`, `sky`, `palettes`, `shore`, `rock_flats`, `ships`, `street_lights`, `star_flat` and `unlit`. The values equal the reference's constants. A mod can override the file from its patch folder. With no row, the reference values apply. The `[si]` section is empty until the Serpent Isle phase. The file is read from `<DATA>/hd_lights.txt` on disk; it is not in `exult.flx`, so a build must place it beside the other data files.
+`data/hd_lights.txt` keeps the reference's light row format. The per-game numbers that the reference has in C++ are rows in its `[bg]` section (`relit_data.cc`): `calendar`, `sky`, `palettes`, `shore`, `rock_flats`, `ships`, `street_lights`, `star_flat` and `unlit`. The values equal the reference's constants. A mod can override the file from its patch folder. With no row, a game gets no ships, rock, stars, street lights or palette ids (neutral defaults). The `[si]` section is empty until the Serpent Isle phase. The file is read from `<DATA>/hd_lights.txt` on disk; it is not in `exult.flx`, so a build must place it beside the other data files.
 
 ## Checks
 

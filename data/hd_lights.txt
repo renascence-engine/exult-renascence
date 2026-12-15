@@ -152,7 +152,8 @@
 
 [bg]
 # Per-game numbers of the Relit renderer (relit_data.h).  These are the values
-# Britannia Relit's code has; a missing row leaves them as they are.
+# Britannia Relit's code has.  A game with no row gets none (no ships, rock, stars,
+# street lights or palette ids).
 calendar  season_days=10 year_days=40 start_day=17 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375
 moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7
 sky       day=0.20,0.235,0.31 night=0.070,0.085,0.16 bounce_day=0.10,0.085,0.06 bounce_night=0.015,0.015,0.03

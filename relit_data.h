@@ -29,8 +29,8 @@
  *  The numbers Britannia Relit (f2fdb21) keeps in its C++ and that belong to one game: the calendar, the sun and moon
  *  colours and heights, the palette ids, the colour rules for shore sand and grass, and the flats of solid rock. They
  *  are read from rows of hd_lights.txt (<PATCH> or the bundled file), in the section of the current game. A row that is
- *  missing leaves the value Britannia Relit's code had, which are the Black Gate values, so with no row nothing new
- *  errors. A row that can't be read is logged and skipped. No SDL and no game state.
+ *  missing leaves the value neutral (no shape, no palette id, no replaced palette), so a game with no rows has no
+ *  ships, rock, stars or street lights. A row that can't be read is logged and skipped. No SDL and no game state.
  *
  *  Rows are words, then key=value pairs (values comma-separated):
  *    calendar  season_days=10 year_days=40 start_day=17 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375
@@ -90,9 +90,9 @@ public:
 	};
 
 	struct Palettes {
-		int              day       = 0;
-		int              lightning = 10;
-		std::vector<int> replace   = {0, 1, 2, 4, 5, 6, 7, 10, 11, 12};
+		int              day       = -1;    // -1: no row (Relit mode has no day palette; update_lighting does nothing).
+		int              lightning = -1;
+		std::vector<int> replace;
 	};
 
 	struct Shore {
@@ -107,11 +107,12 @@ public:
 	Sky              sky;
 	Palettes         palettes;
 	Shore            shore;
-	std::vector<int> rock_flats    = {48, 12};
-	int              star_shape    = 48;
-	int              star_frames   = 4;
-	std::vector<int> ship_shapes   = {791, 1017, 700, 680, 775, 199, 251, 405};
-	std::vector<int> street_lights = {526, 739, 825};
+	// (No game's shape numbers here: they come from a game's rows in hd_lights.txt.)
+	std::vector<int> rock_flats;
+	int              star_shape  = -1;
+	int              star_frames = 0;
+	std::vector<int> ship_shapes;
+	std::vector<int> street_lights;
 	std::vector<int> unlit;    // (None unless a row lists them.)
 
 	// The rows of 'section' ("[bg]" or "[si]") from the text of an hd_lights.txt. Problems go to 'log', one line each,
@@ -122,7 +123,7 @@ public:
 	// Does the text of an hd_lights.txt have a game's section ([bg] or [si])? A file without one is not an
 	// hd_lights.txt (corrupt, or another file), and Relit mode falls back (gamewin.cc).
 	static bool has_section(std::istream& in);
-	// The data folder's hd_lights.txt is missing (the reference's defaults are used) or has a section; else false,
+	// The data folder's hd_lights.txt is missing (the neutral defaults are used) or has a section; else false,
 	// with why in 'why'.
 	static bool file_usable(std::string& why);
 	bool        is_rock(int shape) const;

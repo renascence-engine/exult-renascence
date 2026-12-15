@@ -456,7 +456,7 @@ void Palette::load_index(int index) {
 
 void Palette::update_lighting(float fade) {
 	// (Changed from f2fdb21: only in Relit mode, while its G-buffer exists.)
-	if (!win->get_ib8()->get_gbuffer()) {
+	if (!win->get_ib8()->get_gbuffer() || Relit_data::get().palettes.day < 0) {
 		return;
 	}
 	// The day palette, read once per game.

@@ -49,17 +49,19 @@ static Relit_data parse(const std::string& text, const std::string& section, std
 int main() {
 	std::string      log;
 	const Relit_data stock;
-	// No rows: the reference values.
+	// No rows (or another game's section): no game's shapes or palette ids.
 	{
 		const Relit_data d = parse("# nothing\n[bg]\nlight 1 0 1 #ffffff 0 0\n", "[bg]", log);
 		CHECK(log.empty());
+		CHECK(d.rock_flats.empty() && d.ship_shapes.empty() && d.street_lights.empty() && d.star_shape < 0);
+		CHECK(d.palettes.day < 0 && d.palettes.lightning < 0 && d.palettes.replace.empty());
+		const Relit_data si = parse("[bg]\nrock_flats 48 12\nships 791\npalettes day=0 lightning=10 replace=1\n[si]\nsky sun_gain=2\n", "[si]", log);
+		CHECK(si.rock_flats.empty() && si.ship_shapes.empty() && si.street_lights.empty() && si.star_shape < 0);
+		CHECK(si.palettes.day < 0 && si.palettes.replace.empty() && !si.is_rock(48));
 		CHECK(d.calendar.year_days == 40 && d.calendar.start_day == 17);
 		CHECK(d.calendar.day_mid == 13.5f && d.calendar.day_amp == 4.25f);
 		CHECK(d.calendar.peak_mid == 47 && d.calendar.peak_amp == 17);
 		CHECK(d.sky.sun_gain == 2.6f && d.sky.moon_peak[0] == 60 && d.sky.moon_peak[1] == 46);
-		CHECK(d.palettes.lightning == 10 && d.replaces_palette(12) && !d.replaces_palette(3));
-		CHECK(d.is_rock(48) && d.is_rock(12) && !d.is_rock(1));
-		CHECK(d.star_shape == 48 && d.star_frames == 4);
 		CHECK(d.shore.sandy[0] == 20 && d.shore.grassy[1] == 12);
 	}
 	// The bundled [bg] rows equal the defaults (checked here against the same text the data file carries).
@@ -80,8 +82,9 @@ int main() {
 		CHECK(d.sky.moon_colour[1].g == stock.sky.moon_colour[1].g);
 		CHECK(d.sky.still_moon.b == stock.sky.still_moon.b);
 		CHECK(d.moons.felucca == stock.moons.felucca);
-		CHECK(d.palettes.replace == stock.palettes.replace);
-		CHECK(d.rock_flats == stock.rock_flats);
+		CHECK(d.palettes.day == 0 && d.palettes.lightning == 10 && d.replaces_palette(12) && !d.replaces_palette(3));
+		CHECK(d.is_rock(48) && d.is_rock(12) && !d.is_rock(1));
+		CHECK(d.star_shape == 48 && d.star_frames == 4);
 	}
 	// 'unlit': none by default; a row lists them.
 	{
@@ -106,9 +109,9 @@ int main() {
 				"[bg]", log);
 		CHECK(d.sky.sun_gain == stock.sky.sun_gain);
 		CHECK(d.calendar.year_days == 40 && d.calendar.day_mid == 14.0f && d.calendar.day_amp == 3.0f);
-		CHECK(d.palettes.replace == stock.palettes.replace);
-		CHECK(d.star_frames == 4 && d.shore.sandy[0] == 20 && d.moons.trammel[0] == 9);
-		CHECK(d.is_rock(48));
+		CHECK(d.palettes.replace.empty());
+		CHECK(d.star_frames == 0 && d.shore.sandy[0] == 20 && d.moons.trammel[0] == 9);
+		CHECK(!d.is_rock(48));
 		int lines = 0;
 		for (const char c : log) {
 			lines += c == '\n';
