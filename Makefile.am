@@ -141,6 +141,7 @@ EXULTLIBS = \
 	shapes/shapeinf/libshapeinf.la \
 	objs/libobjs.la \
 	gumps/libgumps.la \
+	audio/libaudio.la \
 	files/libu7file.la \
 	files/sha1/libsha1.la \
 	files/zip/libminizip.la \
