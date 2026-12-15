@@ -750,8 +750,17 @@ void Game_window::paint_dirty() {
 	const Uint64 prof_t0 = SDL_GetPerformanceCounter();
 #endif
 
-	if (dirty_apart && dirty_rects.size() > 1) {
-		// Relit mode: each area by itself (changed from f2fdb21: clipped to the window, as ours is).
+	// Relit mode: each area by itself when that paints less than half of their union (two flames at either side of
+	// the view), else the union (people walking about the middle: painting each would redo the chunks and objects
+	// between them). (Changed from f2fdb21, which always paints each: our paint calls cost more apiece.)
+	long apart_area = 0;
+	for (const TileRect& r : dirty_rects) {
+		const TileRect c = clip_to_win(r);
+		apart_area += c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
+	}
+	const TileRect whole = clip_to_win(dirty);
+	if (dirty_apart && dirty_rects.size() > 1 && 2 * apart_area < long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
+		// (Clipped to the window, as ours is.)
 		std::vector<TileRect> rects;
 		rects.swap(dirty_rects);    // (Painting could add new ones.)
 		for (const TileRect& r : rects) {
