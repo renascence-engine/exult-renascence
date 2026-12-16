@@ -79,6 +79,8 @@ public:
 	static void mouse_event(float wx, float wy, int kind, int button);
 	// Run the next command after ms milliseconds.
 	static void set_wait(uint32 ms);
+	// Run the command being run again after ms milliseconds (a script command that waits for something).
+	static void repeat_command(uint32 ms);
 };
 
 #endif

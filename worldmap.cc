@@ -30,6 +30,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "objiter.h"
 #include "questlog.h"
 #include "utils.h"
+#include "worldmap_hires.h"
 
 #include <algorithm>
 #include <chrono>
@@ -79,10 +80,12 @@ void World_map::refresh_config() {
 		load_places();
 		find_pois(std::string());
 		reveal_round_avatar();
+		World_hires::get().arm();
 	}
 }
 
 void World_map::clear() {
+	World_hires::get().reset();
 	explored.clear();
 	place_data.clear();
 	geography.clear();
@@ -294,6 +297,7 @@ void World_map::load() {
 	find_pois(cache);
 	reveal_round_avatar();
 	rev++;
+	World_hires::get().arm();    // The detailed map (Modern) is made in the background a few seconds from now.
 }
 
 void World_map::write() {

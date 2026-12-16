@@ -16,7 +16,7 @@
 # entrance KIND RADIUS | NAME               teleport eggs from the overworld to below ground (a margin block)
 # name KIND X Y RADIUS | NAME               the POI of KIND nearest (X, Y) within RADIUS tiles is called NAME
 # apart KIND OTHER N                        a POI of KIND within N tiles of one of OTHER is dropped
-# KIND: gate, town, shrine, dungeon, dock, poi (a landmark).
+# KIND: gate, town, shrine, dungeon, dock, poi (a landmark). Serpent Isle has no shrines: its rules use poi.
 merge 24
 # Serpent Gates: shape 160 ("serpent gate"), four frames to a gate.
 group gate 16 1 * 10 | Serpent Gate | 160
@@ -24,8 +24,9 @@ group gate 16 1 * 10 | Serpent Gate | 160
 # "roof" over caves and temples). A house is about 30-50 roof pieces.
 group town 16 200 * 24 | Town | 156 161 162 164 165 166 167 169 170 171 172 173 174 175 908 956 962 963 966
 group town 16 60 199 24 | Settlement | 156 161 162 164 165 166 167 169 170 171 172 173 174 175 908 956 962 963 966
-# Shrines: the serpent statue on its pedestal (shapes 305 and 724) of the shrines of the Principles.
-group shrine 16 1 * 40 | Shrine | 305 724
+# Ophidian temples and Grand Shrines: a serpent statue on its pedestal (shapes 305 and 724). They are landmarks with
+# no type word; the proper name shows only where it is confirmed (the "name" rows below).
+group poi 16 1 * 40 | Landmark | 305 724
 # Docks: where a ship lies moored (its mast, 199, and gang planks, 150 and 781).
 group dock 24 1 * 24 | Dock | 150 199 781
 # Ways below ground: teleport eggs, and the cave doors (694) of the mines and caves.
@@ -33,10 +34,10 @@ entrance dungeon 16 | Entrance below ground
 group dungeon 16 1 * 10 | Cave | 694
 # A Serpent Gate's own teleport egg (to the gates' hub, below ground) is the gate, not a way down.
 apart dungeon gate 20
-# Landmarks: stone circles (634), monoliths (894), ophidian obelisks (812) and the Wall of Lights (380, 473, 615).
+# Landmarks: stone circles (634), monoliths (894) and the Wall of Lights (380, 473, 615). (Shape 812 is an iron
+# maiden, not an obelisk, so it is no landmark.)
 group poi 16 3 * 20 | Stone circle | 634
 group poi 16 1 * 30 | Monolith | 894
-group poi 16 1 * 30 | Obelisk | 812
 group poi 16 1 * 12 | Wall of Lights | 380 473 615
 # Names of the places the game's own map is known to hold (tile of the centre, as the scan finds it).
 name town 977 2599 60 | Monitor
@@ -46,3 +47,9 @@ name town 1286 2215 40 | Sleeping Bull
 name town 731 1370 40 | Goblin Village
 name town 2409 1153 40 | Monk Isle
 name town 2066 1333 40 | Mad Mage Isle
+# Confirmed names of the statue landmarks above (scan of the retail data, shrine-pois.md of 16 Dec). The others stay
+# "Landmark" until they are confirmed.
+name poi 2343 424 20 | Grand Shrine of Order
+name poi 1019 1223 20 | Grand Shrine of Chaos
+name poi 1800 635 20 | Temple of Discipline
+name poi 1464 983 20 | Temple of Emotion

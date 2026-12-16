@@ -138,6 +138,8 @@ public:
 	// For the self-test: the map view's rectangle, and whether a terrain picture is loaded.
 	const TileRect& view_rect() const;
 	bool            has_terrain() const;
+	// The window draws the detailed map (the cache is ready and the view uses it).
+	bool detail_view() const;
 	// The picture size in pixels; true when it is the illustrated map (not the cheat map).
 	bool picture_info(int& w, int& h) const;
 	// Self-test: the composed fog image (soft, 3x) and the picture size; see run_command "expect-map-fog".
@@ -172,10 +174,12 @@ private:
 	bool              filters[int(Filter::count)] = {true, true, true, true, true, true, true, true};
 	int               hovered                     = -1;
 	unsigned          paint_count                 = 0;
+	int               detail_key                  = -1;    // State and progress of the detailed map last seen.
 	int               selected                    = -1;
 	int               mapnum                      = 0;
 	World_map_view*   view                        = nullptr;
 	void              load_items();
+	bool              has_shrines() const;
 	void              ask_pin();
 	void              ask_remove();
 	void              refresh(const std::string& focus_id);

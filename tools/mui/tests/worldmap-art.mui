@@ -8,6 +8,8 @@ display 960 600
 pause-world on
 wait 1500
 worldmap on
+# This script is about the plain picture of batch 24; the detailed map has its own script (worldmap-hires.mui).
+set-config config/video/worldmap/detail no
 # Explore the south and middle of the island (Monitor to Moonshade), the Fawn coast and the north-east.
 map-reveal-area 0 600 1500 2500 2900
 map-reveal-area 0 1700 400 2500 1300

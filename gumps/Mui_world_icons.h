@@ -16,6 +16,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define MUI_WORLD_ICONS_H
 #include "Mui_theme.h"
 #include "tiles.h"
+
+#include <cstdint>
 class Mui_painter;
 /*
  *  The world map's icon set (docs/world_map.md): one glyph per kind of thing
@@ -48,6 +50,14 @@ int map_icon_size(const Mui_painter& p);
  *  'light' the inner detail. Pins stand with their point at (cx, cy) instead of being centred.
  */
 void draw_map_icon(Mui_painter& p, Map_icon icon, int cx, int cy, int size, Mui_colour main, Mui_colour edge, Mui_colour light);
+/*
+ *  The marker of the detailed map (Modern): a disc in the colour of the kind of place (map_marker_rgb) with the
+ *  kind's glyph in it, centred at (cx, cy), 'size' pixels (the disc is a quarter larger). Only the kinds of
+ *  places have one (map_marker_icon); quest markers and pins keep their glyphs.
+ */
+void     draw_map_marker(Mui_painter& p, Map_icon icon, int cx, int cy, int size);
+uint32_t map_marker_rgb(Map_icon icon);    // 0x00RRGGBB.
+bool     map_marker_icon(Map_icon icon);
 // The Avatar's arrow pointing in 'dir' (0 = north, then clockwise in steps of 45 degrees; 0-7).
 void draw_map_avatar(Mui_painter& p, int cx, int cy, int size, int dir);
 // True if the patch gumps.vga replaces this glyph (self-test).

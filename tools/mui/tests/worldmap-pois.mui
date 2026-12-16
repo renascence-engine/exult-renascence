@@ -25,11 +25,17 @@ expect-map-poi Monitor yes
 expect-map-poi Sleeping Bull yes
 expect-map-poi Fawn no
 expect-map-poi Moonshade no
-expect-map-pois shrine 7
+# Serpent Isle has no shrines: the statue sites are landmarks, named only where confirmed (James, 16 Dec).
+expect-map-pois shrine 0
+expect-map-poi Grand Shrine of Order yes
+expect-map-poi Grand Shrine of Chaos yes
+expect-map-poi Temple of Discipline yes
+expect-map-poi Temple of Emotion yes
+expect-map-poi Obelisk no
 expect-map-pois dock 5
 expect-map-poi-kind Bull's Wharf poi
 expect-map-pois dungeon 50
-expect-map-pois poi 22
+expect-map-pois poi 21
 # ---- Hidden until visited.
 expect-map-pois all 0 visited
 style modern
@@ -43,20 +49,18 @@ map-poi-goto gate 0
 expect-map-pois gate 1 visited
 expect-map-pois all 1 visited
 map-poi-goto dock 0
-map-poi-goto shrine 0
 map-poi-goto dungeon 0
 map-poi-goto poi 0
 map-poi-goto town 0
-expect-map-pois all 6 visited
+expect-map-pois all 5 visited
 open worldmap
 wait 400
 expect-map-list Serpent Gate yes
 expect-map-legend Serpent Gate yes
 expect-map-legend Dock yes
-expect-map-legend Shrine yes
 expect-map-legend Town yes
 expect-map-legend Dungeon yes
-expect-map-legend Point of interest yes
+expect-map-legend Landmark yes
 # Each kind has its own filter.
 expect-map-filter gates on
 click worldmap.filter.gates
@@ -81,7 +85,7 @@ restore-game 7
 wait 500
 expect-map-poi-scans 1
 expect-map-pois gate 12
-expect-map-pois all 6 visited
+expect-map-pois all 5 visited
 map-poi-rescan
 expect-map-poi-scans 2
 expect-map-pois gate 12
@@ -94,16 +98,15 @@ click cheats.revealmap
 wait 300
 close
 wait 300
-expect-map-pois all 103 visited
+expect-map-pois all 95 visited
 display 1280 800
 open worldmap
 wait 600
 expect-map-legend Serpent Gate yes
 expect-map-legend Dock yes
-expect-map-legend Shrine yes
 expect-map-legend Town yes
 expect-map-legend Dungeon yes
-expect-map-legend Point of interest yes
+expect-map-legend Landmark yes
 expect-map-list Moonshade Gate yes
 expect-map-list Bull's Wharf yes
 expect-map-paint-ms 40
@@ -156,7 +159,7 @@ click cheats.revealmap
 wait 300
 close
 wait 300
-expect-map-pois all 6 visited
+expect-map-pois all 5 visited
 # ---- Off again: the next save carries no world map file.
 worldmap off
 save-game 9 worldmap off
