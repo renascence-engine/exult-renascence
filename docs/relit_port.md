@@ -27,7 +27,7 @@ The reference's own keys are read as theirs, each with its reference default: `h
 
 ## Data
 
-`data/hd_lights.txt` keeps the reference's light row format. The per-game numbers that the reference has in C++ are rows in its `[bg]` section (`relit_data.cc`): `calendar`, `sky`, `palettes`, `shore`, `rock_flats`, `ships`, `street_lights`, `star_flat` and `unlit`. The values equal the reference's constants. A mod can override the file from its patch folder. With no row, a game gets no ships, rock, stars, street lights or palette ids (neutral defaults). The `[si]` section is empty until the Serpent Isle phase. The file is read from `<DATA>/hd_lights.txt` on disk; it is not in `exult.flx`, so a build must place it beside the other data files.
+`data/hd_lights.txt` keeps the reference's light row format. The per-game numbers that the reference has in C++ are rows in its `[bg]` section (`relit_data.cc`): `calendar`, `sky`, `palettes`, `shore`, `rock_flats`, `ships`, `street_lights`, `star_flat` and `unlit`. The values equal the reference's constants. A mod can override the file from its patch folder. With no row, a game gets no ships, rock, stars, street lights or palette ids (neutral defaults). The `[si]` section starts with the same engine rows (Britannia Relit uses the same numbers in both games, except `start_day=22`, their `Climate::start_day_si`). Then come Britannia Relit's own `[si]` rows from v0.2.1, verbatim: materials, snow, slopes, cave rock, wear finishes, windows and 50 magic rows. After them is a block of 20 rows marked `@overlay`, from our draft rows (`feature/relit-si-data` a423552b7). An overlay row is added only where it fills a gap in theirs. That is either a shape their `[si]` does not name at all (the serpent gate 160, barrier 301, Walls of Lights 380, 473, 475 and 615, death vortex 639, glimmer 566, and seven `dusted` shapes), or a tag that adds to a shape (`fountain` 153, 326 and 412; `hearth` 442, 831, 664, 712 and 872; `fire` 289 and 825; `daylight` 290, 291 and 954). A draft row for a shape theirs already covers is left out (46 rows). The file is read from `<DATA>/hd_lights.txt` on disk; it is not in `exult.flx`, so a build must place it beside the other data files.
 
 ## Checks
 
@@ -36,6 +36,11 @@ The reference's own keys are read as theirs, each with its reference default: `h
 - Stock unchanged: a build with the mode off is byte-identical to the base build on the harness scenes (`tools/sir/relit-ref/stock-base-shim.patch`, `relit-port-scenarios.ps1 -Deterministic`).
 - Test-only hooks (`EXULT_DEV_SCRIPT`, `EXULT_SHIM_STEP_MS`, `EXULT_HIDDEN_WINDOW`) exist only when built with `RELIT_CAPTURE_SHIM`. A normal build has none of their strings.
 
+### Serpent Isle parity (M3, 16 Dec)
+Eleven SI scenes from their `places_si` (Monitor, Fawn, Moonshade, the Sleeping Bull, the Ice Plains snowfield, the snow mountains, Gorlab swamp, the ice cave, the Furnace's lava, the deep forest, the start beach), at 12:00, 18:30 and 23:00 at 960x600 and 12:00 and 23:00 at 1920x1080 (55 runs), `tools/sir/relit-scenes/scenes-si.tsv`, `run-scenes.ps1 -Game si`. Golden from their v0.2.1 build (`golden\v021-si-golden`); a second capture of the reference matches it in 55 of 55.
+- Their rows alone, our build as shipped: 35 of 55 pass L1 to L3. The rest come from our base's SI `shape_info.txt` light fixes (782 is a wall and 998 a statue in SI, not lights; 926 gives no light; the burning urn 992 is bright). Their build still has the old rows, so walls 782 glow in Fawn and at the Furnace.
+- With their `shape_info.txt` put in a scratch patch folder (`run-scenes.ps1 -PatchDir`): 45 of 55 pass. Fawn (5 runs) passes L1 and L2 and differs at L3 only by an NPC's bark text over the picture. Monitor (5 runs) differs by two items on the ground beside a body that our base does not place. Both are game logic, not light.
+- The overlay rows change the final picture only at Monitor by day (MAE 0.19, 1.4 % of pixels: the shutters let in daylight) and the Sleeping Bull (MAE 0.002). In the swamp the `dusted` bit is set on reeds and brambles; it shows only with snow.
 ## Timings against the reference
 
 RTX 5080, same scenes, 600 frames after 120 warm-up, build b7926aa1e (details in the run notes, `speed.md`):
@@ -46,15 +51,15 @@ RTX 5080, same scenes, 600 frames after 120 warm-up, build b7926aa1e (details in
 
 ## Limits
 
-- Black Gate only. No Serpent Isle rows yet; the water-colour tests in `frame.glsl` and `lighting.frag` stay in the verbatim shaders, so the Serpent Isle palette sets come with that phase.
+- Serpent Isle runs on their rows, but its weather regions (`Climate::si_regions`) are not ported: the weather map is still a stub for both games. The overlay rows are drafts, not yet tuned by eye.
 - Not ported: terrain raise, weather and Climate sampling, seasons, water, air and sea passes, leaves, smoke output, wisps, creatures, drips, fountains, footprints, breath, carpets, wakes, impacts, dragon fire, effect lights, sleep lapse.
 - Windows with Vulkan only until the Metal headers exist.
 - Not copied from the reference, by decision: sounds, tactical combat, respawn, voices and the intro video.
 
 ## What is next
 
-Terrain raise and the Climate weather (and a re-check against the reference's default settings, `golden\phase1`), the water, air and sea passes, the creatures and effects above, then the Serpent Isle rows. Metal headers for the Apple build.
+Terrain raise and the Climate weather (and a re-check against the reference's default settings, `golden\phase1`), the water, air and sea passes, the creatures and effects above, then tuning the Serpent Isle overlay rows by eye. Metal headers for the Apple build.
 
 ## Credit
 
-The renderer, the shaders, `hdlights.*`, `colorlut.*`, the G-buffer design and the stamping rules are Britannia Relit's work (Britannia Relit <britannia.relit@gmail.com>), used under GPL-2.0-or-later. Every file keeps its original header; our changes carry a `changed from f2fdb21:` note. Commits that adopt their code carry a `Co-authored-by` trailer and name the source. Credit is also in `AUTHORS`.
+The renderer, the shaders, `hdlights.*`, `colorlut.*`, the G-buffer design and the stamping rules are Britannia Relit's work (Britannia Relit <britannia.relit@gmail.com>), used under GPL-2.0-or-later. Every file keeps its original header; our changes carry a `changed from f2fdb21:` note. Commits that adopt their code carry a `Co-authored-by` trailer and name the source. Credit is also in `AUTHORS`. The `[si]` rows of `data/hd_lights.txt` above the `@overlay` block are theirs (v0.2.1, 14347067c), copied unchanged.
