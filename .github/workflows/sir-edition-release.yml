@@ -1,0 +1,185 @@
+# Renascence (an enhanced fork of Exult): build the Windows and macOS downloads.
+#
+# Run it from the Actions tab (Run workflow) or with gh workflow run. (No
+# tag trigger: publishing a draft creates its tag, and a tag build would
+# rebuild the release from the tag's commit, which may be older.) It builds:
+#   ExultSIR-Windows-x64.zip  portable (config and saves beside Exult.exe)
+#   ExultSIR-macOS-AppleSilicon.zip  "Exult SIR Edition.app", ad-hoc signed
+# and attaches each to the release named by the tag input (created as a
+# draft if it does not exist; an existing release gets its files
+# replaced). Each zip gets a build-provenance attestation, and a
+# SHA256SUMS file is attached once both are up. Nothing is published automatically. If a platform's job is
+# cancelled for want of a runner, re-run just that job.
+name: SIR Edition release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (e.g. sir-v0.9.0-beta.1)"
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: sir-edition-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Install dependencies
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        with:
+          msystem: UCRT64
+          update: true
+          release: true
+          install: |
+            base-devel git zip
+            mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-sdl3-image
+            mingw-w64-ucrt-x86_64-fluidsynth mingw-w64-ucrt-x86_64-libtimidity
+            mingw-w64-ucrt-x86_64-libogg mingw-w64-ucrt-x86_64-libvorbis
+            mingw-w64-ucrt-x86_64-munt-mt32emu mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-icu
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build (portable)
+        # PORTABLE_EXULT_WIN32: exult.cfg and saves live beside Exult.exe, so
+        # the edition never touches a stock Exult's settings in %LOCALAPPDATA%.
+        # The generated data headers first, on their own: Makefile.mingw does
+        # not list them as prerequisites of every object that includes them,
+        # so a parallel build can compile one before its header exists.
+        # Both steps need the same flags: the first already compiles
+        # files/utils.o (for expack), which holds the portable home path.
+        run: |
+          make -j 4 -f Makefile.mingw OPT_LEVEL="-O2 -DPORTABLE_EXULT_WIN32" gitinfo.h data/exult.flx data/exult_flx.h data/exult_bg.flx data/exult_bg_flx.h data/exult_si.flx data/exult_si_flx.h data/bg/bg_paperdol.vga data/bg/bg_paperdol_vga.h data/bg/bg_mr_faces.vga data/bg/bg_mr_faces_vga.h
+          make -j 4 -f Makefile.mingw OPT_LEVEL="-O2 -DPORTABLE_EXULT_WIN32" U7PATH=pkg/ExultSIR install
+      - name: Package
+        run: |
+          # Exult's own MIDI sound effects, so sound effects work out of the box.
+          cp data/midisfx.flx pkg/ExultSIR/data/
+          cp COPYING pkg/ExultSIR/COPYING.txt
+          cp AUTHORS pkg/ExultSIR/AUTHORS.txt
+          cp README-SIR-EDITION.md pkg/ExultSIR/README-SIR-EDITION.txt
+          cp data/bg/defaultkeys.txt pkg/ExultSIR/bgdefaultkeys.txt
+          cp data/si/defaultkeys.txt pkg/ExultSIR/sidefaultkeys.txt
+          mkdir -p pkg/ExultSIR/blackgate pkg/ExultSIR/serpentisle
+          echo "Copy your Ultima VII: The Black Gate files here (with Forge of Virtue if you have it)." > pkg/ExultSIR/blackgate/PUT-BLACK-GATE-HERE.txt
+          echo "Copy your Ultima VII Part Two: Serpent Isle files here (with The Silver Seed if you have it). Mods go in a folder named mods inside this one." > pkg/ExultSIR/serpentisle/PUT-SERPENT-ISLE-HERE.txt
+          echo "Source code: https://github.com/renascence-engine/exult-renascence/tree/${GITHUB_SHA}" > pkg/ExultSIR/SOURCE.txt
+          (cd pkg && zip -r ../ExultSIR-Windows-x64.zip ExultSIR)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: ExultSIR-Windows-x64.zip
+      - name: Attach to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Each platform attaches its own download, so one platform waiting
+          # for a runner never holds back the other. A new release starts as
+          # a draft; an existing one (draft or published) gets its files
+          # replaced.
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+              --title "Renascence (an enhanced fork of Exult) $TAG" \
+              --notes "Built from commit $GITHUB_SHA. See README-SIR-EDITION.md for setup." || true
+          fi
+          gh release upload "$TAG" ExultSIR-Windows-x64.zip --clobber -R "$GITHUB_REPOSITORY"
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Install dependencies
+        run: |
+          brew update
+          brew install automake libtool pkg-config libpng zlib libogg libvorbis fluid-synth freetype bison flex
+          brew install sdl3 sdl3_image icu4c mt32emu autoconf-archive dylibbundler
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Configure
+        run: |
+          autoreconf -v -i
+          export LDFLAGS="-L$(brew --prefix bison)/lib -L$(brew --prefix flex)/lib -L$(brew --prefix zlib)/lib"
+          export CPPFLAGS="-I$(brew --prefix flex)/include -I$(brew --prefix zlib)/include"
+          export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
+          export PKG_CONFIG_PATH="$(brew --prefix zlib)/lib/pkgconfig:$(brew --prefix icu4c)/lib/pkgconfig"
+          ./configure --disable-alsa --disable-timidity-midi
+      - name: Build the app bundle
+        run: |
+          export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
+          make -j 3
+          make bundle_shared
+      - name: Name, sign (ad hoc) and package
+        run: |
+          APP="Exult SIR Edition.app"
+          mv Exult.app "$APP"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName Exult SIR Edition" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Exult SIR Edition" "$APP/Contents/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Exult SIR Edition" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.si-restoration.exult-sir" "$APP/Contents/Info.plist"
+          cp README-SIR-EDITION.md "$APP/Contents/Documents/"
+          cp data/midisfx.flx "$APP/Contents/Resources/data/"
+          # dylibbundler rewrote the binary and libraries: Apple Silicon
+          # refuses to run them unsigned, so sign ad hoc (no Apple ID).
+          codesign --force --sign - "$APP"/Contents/Resources/lib/*.dylib
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          mkdir -p dist
+          cp README-SIR-EDITION.md dist/README-SIR-EDITION.txt
+          cp COPYING dist/COPYING.txt
+          echo "Source code: https://github.com/renascence-engine/exult-renascence/tree/${GITHUB_SHA}" > dist/SOURCE.txt
+          ditto "$APP" "dist/$APP"
+          (cd dist && ditto -c -k --sequesterRsrc . ../ExultSIR-macOS-AppleSilicon.zip)
+      - name: Smoke test (the bundled binary and its libraries load)
+        run: |
+          "Exult SIR Edition.app/Contents/MacOS/exult" --version
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: ExultSIR-macOS-AppleSilicon.zip
+      - name: Attach to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Each platform attaches its own download, so one platform waiting
+          # for a runner never holds back the other. A new release starts as
+          # a draft; an existing one (draft or published) gets its files
+          # replaced.
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+              --title "Renascence (an enhanced fork of Exult) $TAG" \
+              --notes "Built from commit $GITHUB_SHA. See README-SIR-EDITION.md for setup." || true
+          fi
+          gh release upload "$TAG" ExultSIR-macOS-AppleSilicon.zip --clobber -R "$GITHUB_REPOSITORY"
+  checksums:
+    # Writes SHA256SUMS from the files actually attached to the release.
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir dl && cd dl
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'ExultSIR-*.zip'
+          sha256sum ExultSIR-*.zip > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --clobber -R "$GITHUB_REPOSITORY"
