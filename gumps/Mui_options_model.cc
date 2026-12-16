@@ -502,6 +502,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows    = {
                 row("menu_style", -1, 0xD22, 0xD23, "config/gameplay/menu_style"),
                 row("menu_scale", -1, 0xD28, 0xD29, "config/gameplay/menu_scale"),
+                row("text_scale", -1, 0x13A0, 0x13A1, "config/gameplay/ui_text_scale"),
                 row("conversation_scale", -1, 0xDF9, 0xDFA, "config/gameplay/conversation_scale"),
                 row("conversation_text", -1, 0xDFB, 0xDFC, "config/gameplay/dialogue_text_size"),
                 row("size", G::id_size, 0x1046, 0xC76, "config/video/ui/width config/video/ui/height"),
@@ -881,6 +882,18 @@ void Mui_options_model::load_native() {
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};
 			if (std::find(pcts.cbegin(), pcts.cend(), Mui::menu_scale()) == pcts.cend()) {
 				pcts.push_back(Mui::menu_scale());
+				std::sort(pcts.begin(), pcts.end());
+			}
+			for (const int pct : pcts) {
+				r.native_values.push_back(std::to_string(pct));
+				r.choices.push_back(std::to_string(pct) + "%");
+			}
+		} else if (r.id == "text_scale") {
+			// Text size of the themed windows, in percent (the stored value may be any 60-150).
+			cur                   = std::to_string(Mui_theme::text_percent());
+			std::vector<int> pcts = {80, 90, 100, 110, 125};
+			if (std::find(pcts.cbegin(), pcts.cend(), Mui_theme::text_percent()) == pcts.cend()) {
+				pcts.push_back(Mui_theme::text_percent());
 				std::sort(pcts.begin(), pcts.end());
 			}
 			for (const int pct : pcts) {

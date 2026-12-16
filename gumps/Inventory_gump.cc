@@ -376,7 +376,8 @@ bool Inventory_gump::lay(Lay& out) const {
         return ref <= 0 ? 0 : std::max(1, int(std::lround(ref * s)));
 	};
 	auto line = [&](Mui_font_role role) {
-		const Mui_text_font* f = Mui_fonts::get().pick(th.font(role).face, int(std::lround(float(th.font(role).px) * s * Mui_theme::text_mul())));
+		const Mui_text_font* f
+				= Mui_fonts::get().pick(th.font(role).face, int(std::lround(float(th.font(role).px) * s * Mui_theme::text_mul())));
 		return f ? f->height() : px(16);
 	};
 	Lay& L = out;

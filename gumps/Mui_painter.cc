@@ -40,7 +40,8 @@ namespace {
 	}
 }    // namespace
 
-Mui_painter::Mui_painter(Image_buffer8* b, const Mui_theme& th, float s) : buf(b), theme(th), scale(s), tmul(Mui_theme::text_mul()) {
+Mui_painter::Mui_painter(Image_buffer8* b, const Mui_theme& th, float s)
+		: buf(b), theme(th), scale(s), tmul(Mui_theme::text_mul()) {
 	clips.emplace_back(0, 0, int(buf->get_width()), int(buf->get_height()));
 	apply_clip();
 }
