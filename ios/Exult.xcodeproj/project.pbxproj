@@ -374,6 +374,7 @@
 		E7A10000000000000000A001 /* worldmap_art.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000A003 /* worldmap_art.cc */; };
 		E7A10000000000000000B001 /* worldmap_geo.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000B002 /* worldmap_geo.cc */; };
 		E7A10000000000000000C001 /* worldmap_poi.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000C002 /* worldmap_poi.cc */; };
+		F7A10000000000000000D002 /* worldmap_render.cc in Sources */ = {isa = PBXBuildFile; fileRef = F7A10000000000000000D003 /* worldmap_render.cc */; };
 		E7A10000000000000000A002 /* Mui_world_icons.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000A005 /* Mui_world_icons.cc */; };
 		EA22ECF5ED69FCBA7FA7A141 /* codexlog.cc in Sources */ = {isa = PBXBuildFile; fileRef = 73EBCFD30C8990E1D284E59F /* codexlog.cc */; };
 		D883419FFD351BE0602E4E30 /* codex_defs.cc in Sources */ = {isa = PBXBuildFile; fileRef = EED81E6A2B9EDC6C45FB39F7 /* codex_defs.cc */; };
@@ -385,6 +386,7 @@
 		A1B2C3D4E5F600010000AC05 /* npcextra.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AC01 /* npcextra.cc */; };
 		A1B2C3D4E5F600010000AC06 /* npcextra_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AC03 /* npcextra_core.cc */; };
 		3BE0B81A3E76663F30F03287 /* worldmap.cc in Sources */ = {isa = PBXBuildFile; fileRef = 296ECDECB03E7B0F093A3439 /* worldmap.cc */; };
+		F7A10000000000000000D006 /* worldmap_hires.cc in Sources */ = {isa = PBXBuildFile; fileRef = F7A10000000000000000D007 /* worldmap_hires.cc */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1152,6 +1154,8 @@
 		E7A10000000000000000B003 /* worldmap_geo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap_geo.h; path = ../quests/worldmap_geo.h; sourceTree = "<group>"; };
 		E7A10000000000000000C002 /* worldmap_poi.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = worldmap_poi.cc; path = ../quests/worldmap_poi.cc; sourceTree = "<group>"; };
 		E7A10000000000000000C003 /* worldmap_poi.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap_poi.h; path = ../quests/worldmap_poi.h; sourceTree = "<group>"; };
+		F7A10000000000000000D003 /* worldmap_render.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = worldmap_render.cc; path = ../quests/worldmap_render.cc; sourceTree = "<group>"; };
+		F7A10000000000000000D004 /* worldmap_render.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap_render.h; path = ../quests/worldmap_render.h; sourceTree = "<group>"; };
 		E7A10000000000000000A003 /* worldmap_art.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = worldmap_art.cc; path = ../quests/worldmap_art.cc; sourceTree = "<group>"; };
 		2C00F06465287194ABE06BC5 /* quest_defs.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = quest_defs.h; path = ../quests/quest_defs.h; sourceTree = "<group>"; };
 		81E112C506A9396C077EFC3B /* quest_expr.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = quest_expr.h; path = ../quests/quest_expr.h; sourceTree = "<group>"; };
@@ -1180,6 +1184,8 @@
 		296ECDECB03E7B0F093A3439 /* worldmap.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = worldmap.cc; path = ../worldmap.cc; sourceTree = "<group>"; };
 		EE858CBCCF90583753F563F0 /* questlog.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = questlog.h; path = ../questlog.h; sourceTree = "<group>"; };
 		3E5B2EDADA6D6F33A2CA554E /* worldmap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap.h; path = ../worldmap.h; sourceTree = "<group>"; };
+		F7A10000000000000000D007 /* worldmap_hires.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = worldmap_hires.cc; path = ../worldmap_hires.cc; sourceTree = "<group>"; };
+		F7A10000000000000000D008 /* worldmap_hires.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap_hires.h; path = ../worldmap_hires.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1574,6 +1580,8 @@
 				296ECDECB03E7B0F093A3439 /* worldmap.cc */,
 				EE858CBCCF90583753F563F0 /* questlog.h */,
 				3E5B2EDADA6D6F33A2CA554E /* worldmap.h */,
+				F7A10000000000000000D007 /* worldmap_hires.cc */,
+				F7A10000000000000000D008 /* worldmap_hires.h */,
 				E700DC781A6E30A7006C8BE4 /* readnpcs.cc */,
 				E700DC791A6E30A7006C8BE4 /* rect.h */,
 				8AE3D1093001610500BCB1FF /* scene_layer.h */,
@@ -1828,6 +1836,8 @@
 				E7A10000000000000000B003 /* worldmap_geo.h */,
 				E7A10000000000000000C002 /* worldmap_poi.cc */,
 				E7A10000000000000000C003 /* worldmap_poi.h */,
+				F7A10000000000000000D003 /* worldmap_render.cc */,
+				F7A10000000000000000D004 /* worldmap_render.h */,
 				2C00F06465287194ABE06BC5 /* quest_defs.h */,
 				81E112C506A9396C077EFC3B /* quest_expr.h */,
 				A9A41D33C0913C93F678BB8B /* quest_hints.h */,
@@ -2548,6 +2558,7 @@
 				E7A10000000000000000A001 /* worldmap_art.cc in Sources */,
 				E7A10000000000000000B001 /* worldmap_geo.cc in Sources */,
 				E7A10000000000000000C001 /* worldmap_poi.cc in Sources */,
+				F7A10000000000000000D002 /* worldmap_render.cc in Sources */,
 				E7A10000000000000000A002 /* Mui_world_icons.cc in Sources */,
 				41C67A0A622336E69E123571 /* Mui_keys_editor.cc in Sources */,
 				5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */,
@@ -2730,6 +2741,7 @@
 				A1B2C3D4E5F600010000AC05 /* npcextra.cc in Sources */,
 				A1B2C3D4E5F600010000AC06 /* npcextra_core.cc in Sources */,
 				3BE0B81A3E76663F30F03287 /* worldmap.cc in Sources */,
+				F7A10000000000000000D006 /* worldmap_hires.cc in Sources */,
 				E700DBBA1A6E2CE7006C8BE4 /* Audio.cc in Sources */,
 				E700DC1F1A6E2CE7006C8BE4 /* XMidiFile.cpp in Sources */,
 				E700DC9F1A6E30A7006C8BE4 /* gamerend.cc in Sources */,

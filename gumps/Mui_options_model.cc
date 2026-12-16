@@ -576,6 +576,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.back().native_key = rows.back().keys;
 		rows.push_back(row("worldmap_markers", -1, 0x11E3, 0x11E4, "config/video/worldmap/quest_markers"));
 		rows.back().native_key = rows.back().keys;
+		// The high-detail Modern world map (feature/worldmap-hires).
+		rows.push_back(row("worldmap_detail", -1, 0x13A0, 0x13A1, "config/video/worldmap/detail"));
+		rows.back().native_key = rows.back().keys;
 		// Books and scrolls in the themed reading window (feature/readable-books).
 		R books_style              = row("books_style", -1, 0xF40, 0xF41, "config/gameplay/books/style");
 		books_style.config_labels  = {msg(0xF48), msg(0xF49)};

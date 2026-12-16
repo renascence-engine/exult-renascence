@@ -336,3 +336,4 @@ config/gameplay/combat/health_bars|bool|no||now|Enemy health bars: a small green
 config/gameplay/sleep_time/enabled|bool|no||now|When the Avatar sleeps, the night goes by in view instead of a black screen; a key or click hurries it. The game afterwards is the same as with a black screen. No: the original black screen.
 config/gameplay/sleep_time/seconds|int|10|3..60|now|How many seconds a night of 8 hours takes to go by when Sleep passes time is on (never less than 3 s).
 config/video/hires_overlays/enabled|bool|no||now|Hi-res overlays: the party health display and the shortcut bar are painted at the screen's resolution (Enhanced and Modern; ignored in Classic), from hires_overlays_<game>.flx or <PATCH>/hires_overlays.flx
+config/video/worldmap/detail|bool|yes||now|The Modern world map is drawn in fine detail from the game's own map (made once in the background, kept in the user's data folder). Off: the plain picture. Classic and Enhanced never use it.

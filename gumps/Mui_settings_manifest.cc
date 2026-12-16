@@ -178,6 +178,7 @@ namespace Mui_manifest {
 		{"display/sb_play_6", "look/shortcutbar/play", Cost::free, {}},
 		{"ui/worldmap_enabled", "look/worldmap", Cost::free, {}},
 		{"ui/worldmap_markers", "look/worldmap", Cost::free, {}},
+		{"ui/worldmap_detail", "look/worldmap", Cost::free, {}},
 		{"display/perf_preset", "graphics/preset", Cost::free, {}},
 		{"display/perf_suggest", "graphics/preset", Cost::free, {}},
 		{"display/smooth_scrolling", "graphics/motion", Cost::cpu, {}},

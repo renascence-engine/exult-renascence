@@ -180,7 +180,9 @@ EXULTSOURCES =	\
 	npcextra_core.cc	\
 	npcextra_core.h	\
 	worldmap.cc	\
-	worldmap.h
+	worldmap.h	\
+	worldmap_hires.cc	\
+	worldmap_hires.h
 
 # gumps comes first: it uses audio (Tts), quests and shapes (pngio), and a GNU ld pass over static libraries only
 # resolves symbols from libraries that come after the user.

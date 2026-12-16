@@ -88,6 +88,7 @@
 #include "utils.h"
 #include "verify.h"
 #include "version.h"
+#include "worldmap_hires.h"
 
 #include <fstream>
 #include <vector>
@@ -1678,6 +1679,8 @@ static void Handle_events() {
 			}
 		}
 
+		// The detailed world map's share of the work, a few milliseconds at most (only while it is being made).
+		World_hires::get().tick(ticks);
 		// A rich item tooltip whose wait is over (only with config/gameplay/tooltips/enabled).
 		Item_tip::poll(ticks);
 		// handle delayed showing of clicked items (wait for possible dblclick)
