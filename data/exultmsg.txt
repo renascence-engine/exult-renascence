@@ -2268,4 +2268,4 @@
 0x1380:Hi-res overlays
 0x1381:Draw the party health display and the shortcut bar sharp at the screen's resolution: smoothed art, and bars drawn at full detail. Enhanced and Modern only; Classic is not changed.
 0x13A0:Text size
-0x13A1:Size of the text in the menus, journal, Bestiary, map and tooltips. 100% is the usual size. Works best with the run-time TrueType fonts on.
+0x13A1:Size of the text in the menus, journal, Bestiary, map and tooltips. 100% is the usual size. Text size other than 100% uses smooth fonts.

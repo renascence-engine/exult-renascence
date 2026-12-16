@@ -1876,6 +1876,13 @@ namespace {
 				for (const auto& u : uses) {
 					by_role[int(u.role)].insert(u.px);
 					const int want = int(std::lround(float(f.theme->font(u.role).px) * f.scale * Mui_theme::text_mul()));
+					if (Mui_theme::text_percent() != 100) {
+						// Not 100%: the font really is that size (the TrueType fonts), not a snapped bitmap size.
+						const Mui_text_font* pf = Mui_fonts::get().pick(f.theme->font(u.role).face, u.px);
+						if (!pf || pf->get_px() != u.px) {
+							bad += " role " + std::to_string(int(u.role)) + " " + std::to_string(u.px) + "px not exact";
+						}
+					}
 					if (u.px != want && bad.find(std::to_string(u.px) + "px") == std::string::npos) {
 						bad += " role " + std::to_string(int(u.role)) + " at " + std::to_string(u.px) + "px (not "
 							   + std::to_string(want) + ")";
