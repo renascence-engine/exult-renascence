@@ -80,5 +80,5 @@ Climate& Climate::get() {
 
 bool Climate::active() {
 	const Game_window* gwin = Game_window::get_instance();
-	return gwin && GAME_BG && gwin->shows_hd_weather() && Light_frame::get().seasons;
+	return gwin && (GAME_BG || GAME_SI) && gwin->shows_hd_weather() && Light_frame::get().seasons;
 }

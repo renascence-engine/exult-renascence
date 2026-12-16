@@ -650,6 +650,20 @@ material 161 roof
 material 162 roof
 
 [si]
+# Per-game numbers of the Relit renderer (relit_data.h), for Serpent Isle.  Britannia
+# Relit's code uses the same numbers for both games, except the first day of the year
+# (Climate::start_day_si = 2 * season_days + 2 = 22).
+calendar  season_days=10 year_days=40 start_day=22 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375
+moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7
+sky       day=0.20,0.235,0.31 night=0.070,0.085,0.16 bounce_day=0.10,0.085,0.06 bounce_night=0.015,0.015,0.03
+sky       sun_noon=1.00,0.95,0.86 sun_sunset=1.00,0.48,0.20 sun_gain=2.6 moon_peak=60,46 moon_gain=0.24,0.12
+sky       moon_colour0=0.55,0.68,1.0 moon_colour1=1.0,0.82,0.60 still_moon=0.13,0.17,0.30
+palettes  day=0 lightning=10 replace=0,1,2,4,5,6,7,10,11,12
+shore     sandy=20,15,40 grassy=12,12
+rock_flats 48 12
+star_flat  48 4
+ships      791 1017 700 680 775 199 251 405
+street_lights 526 739 825
 
 # Fences, doors, crates and barrels. Pillars and walls.
 timber  378 420 421 422 538 270 376 432 433 804 819 873
