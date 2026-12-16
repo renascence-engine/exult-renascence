@@ -327,7 +327,7 @@ config/video/moons/enabled|bool|no||now|Moons (Black Gate): Trammel and Felucca 
 config/video/moons/shadows|bool|yes||now|Moonlight casts shadows from walls and trees. Off: moonlight lifts the night without shadows.
 config/video/seasons/enabled|bool|no||now|Seasons (Serpent Isle): about 30 game days a season, from seasons.txt (bundled, or the mod's). Each season has a colour look for the fields and trees (needs shaded light on); the frozen north above the climate line stays wintry all year. Weather eggs are not changed. Off: the original game.
 config/video/seasons/strength|int|100|0..100|now|How far the season colour looks go, percent of the full look. 0 is the original colours (the season is still counted).
-config/video/relit/mode|bool|no||restart|Relit light (Black Gate): lights the world on the graphics card with shadows, glow, bloom and a lit night, from hd_lights.txt (bundled, or the mod's). Needs Vulkan on Windows; elsewhere it falls back to the shaded or original light and logs RELIT: fallback. Off: the original game.
+config/video/relit/mode|bool|no||restart|Relit light (Black Gate and Serpent Isle): lights the world on the graphics card with shadows, glow, bloom and a lit night, from hd_lights.txt (bundled, or the mod's). Needs Vulkan on Windows; elsewhere it falls back to the shaded or original light and logs RELIT: fallback. Off: the original game.
 config/video/hd_lighting|bool|no||restart|Old name of relit/mode, still read when relit/mode is off. Set EXULT_HD_LIGHTING to override both.
 config/video/hd_bloom|int|2|0..3|restart|Relit light: bloom level around bright lights. 0 is off.
 config/video/hd_tilt_shift|int|2|0..3|restart|Relit light: tilt-shift blur level at the top and bottom of the view. 0 is off.

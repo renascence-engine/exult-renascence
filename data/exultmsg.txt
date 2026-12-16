@@ -2225,4 +2225,4 @@
 0x1332:Season colours
 0x1333:How far the season looks go, from the original colours (0%) to the full look (100%). A colour look you choose yourself is used instead of the season looks.
 0x1350:Relit light
-0x1351:Lights the world on the graphics card, with shadows, glow, bloom and a lit night, ported from Britannia Relit. Black Gate only for now, with no weather, water or sea yet. Needs a Windows PC with Vulkan; anywhere else it falls back to the shaded or original light. Takes effect after a restart. Off: the original game.
+0x1351:Lights the world on the graphics card, with shadows, glow, bloom and a lit night, ported from Britannia Relit. Black Gate and Serpent Isle, with no weather, water or sea yet. Needs a Windows PC with Vulkan; anywhere else it falls back to the shaded or original light. Takes effect after a restart. Off: the original game.
