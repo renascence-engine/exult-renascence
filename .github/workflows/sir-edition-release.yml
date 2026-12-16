@@ -100,7 +100,7 @@ jobs:
           gh release upload "$TAG" ExultSIR-Windows-x64.zip --clobber -R "$GITHUB_REPOSITORY"
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Install dependencies
         run: |
