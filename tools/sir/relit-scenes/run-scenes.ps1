@@ -22,6 +22,7 @@ param(
 	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
 	[string]$GameDir = '',                   # default: the Steam folder of the chosen game
 	[string]$DataPath = '',                  # default: <Exe folder>\data
+	[string]$PatchDir = '',                  # optional <patch> folder (diagnosis: e.g. one data file swapped in)
 	[int]$TimeoutSec = 180,
 	[string]$Video = '',                     # extra <video> keys for both builds: 'hd_terrain=0,hd_seasons=no'
 	[switch]$Force,
@@ -73,7 +74,7 @@ foreach ($sc in $wanted) {
   <disk>
     <data_path>$(Fwd $DataPath)</data_path>
     <game><$gkey>
-      <path>$(Fwd $GameDir)</path>
+      <path>$(Fwd $GameDir)</path>$(if ($PatchDir) { "<patch>$(Fwd $PatchDir)</patch>" })
       <gamedat_path>$(Fwd "$dir\gamedat")</gamedat_path>
       <savegame_path>$(Fwd "$dir\saves")</savegame_path>
       <waves>$waves</waves><keys>(default)</keys><autonotes>(default)</autonotes>
