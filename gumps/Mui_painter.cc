@@ -40,12 +40,13 @@ namespace {
 	}
 }    // namespace
 
-Mui_painter::Mui_painter(Image_buffer8* b, const Mui_theme& th, float s) : buf(b), theme(th), scale(s) {
+Mui_painter::Mui_painter(Image_buffer8* b, const Mui_theme& th, float s) : buf(b), theme(th), scale(s), tmul(Mui_theme::text_mul()) {
 	clips.emplace_back(0, 0, int(buf->get_width()), int(buf->get_height()));
 	apply_clip();
 }
 
 std::vector<Mui_font_use>* Mui_painter::font_audit = nullptr;
+std::vector<std::string>*  Mui_painter::clip_audit = nullptr;
 
 int Mui_painter::px(float ref) const {
 	if (ref <= 0) {
@@ -54,9 +55,12 @@ int Mui_painter::px(float ref) const {
 	return std::max(1, int(std::lround(ref * scale)));
 }
 
+int Mui_painter::control_px(float ref) const {
+	return std::max(px(ref), px(ref * tmul));
+}
 const Mui_text_font* Mui_painter::font(Mui_font_role role) const {
 	const auto& spec = theme.font(role);
-	return Mui_fonts::get().pick(spec.face, int(std::lround(spec.px * scale)));
+	return Mui_fonts::get().pick(spec.face, int(std::lround(spec.px * scale * tmul)));
 }
 
 void Mui_painter::apply_clip() {
@@ -401,7 +405,7 @@ void Mui_painter::blit_shape(Shape_frame* frame, const TileRect& r, bool keep_as
 
 int Mui_painter::text_idx(const std::string& s, int x, int y, Mui_font_role role, uint8 fg, uint8 bg) {
 	const Mui_text_font* f = font(role);
-	note_font(role, int(std::lround(float(theme.font(role).px) * scale)));
+	note_font(role, int(std::lround(float(theme.font(role).px) * scale * tmul)));
 	return f ? f->draw(buf, s, x, y, fg, bg) : 0;
 }
 
@@ -415,7 +419,7 @@ void Mui_painter::text_in_idx(const std::string& s, const TileRect& r, Mui_font_
 		return;
 	}
 	if (!s.empty()) {
-		note_font(role, int(std::lround(float(theme.font(role).px) * scale)));
+		note_font(role, int(std::lround(float(theme.font(role).px) * scale * tmul)));
 	}
 	const std::string t = f->elide(s, r.w);
 	const int         w = f->width(t);
@@ -424,6 +428,11 @@ void Mui_painter::text_in_idx(const std::string& s, const TileRect& r, Mui_font_
 		x = r.x + (r.w - w) / 2;
 	} else if (align == Mui_align::right) {
 		x = r.x + r.w - w;
+	}
+	if (clip_audit && !s.empty() && (f->height() > r.h || w > r.w)) {
+		clip_audit->push_back(
+				"\"" + s.substr(0, 24) + "\" " + std::to_string(w) + "x" + std::to_string(f->height()) + " in " + std::to_string(r.w) + "x"
+				+ std::to_string(r.h));
 	}
 	const int y = r.y + (r.h - f->height()) / 2;
 	push_clip(r);

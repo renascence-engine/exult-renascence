@@ -439,7 +439,7 @@ Mui_button::Mui_button(std::string id_, std::string text_, Style s, std::functio
 
 void Mui_button::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	const int pad = p.px(metrics(p).unit * 2);
-	h             = p.px(metrics(p).control_h);
+	h             = p.control_px(metrics(p).control_h);
 	w             = text.empty() ? h : p.text_width(text, Mui_font_role::body) + 2 * pad;
 	if (has_icon && !text.empty()) {
 		w += h / 2;
@@ -550,7 +550,7 @@ Mui_toggle::Mui_toggle(std::string id_, bool value_, std::function<void(bool)> c
 
 void Mui_toggle::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	ignore_unused(avail_w);
-	h = p.px(metrics(p).control_h);
+	h = p.control_px(metrics(p).control_h);
 	w = h * 2;
 }
 
@@ -643,7 +643,7 @@ Mui_segmented::Mui_segmented(std::string id_, std::vector<std::string> options_,
 }
 
 void Mui_segmented::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	h       = p.px(metrics(p).control_h);
+	h       = p.control_px(metrics(p).control_h);
 	int seg = h;
 	for (const auto& o : options) {
 		seg = std::max(seg, p.text_width(o, Mui_font_role::body) + 2 * p.px(metrics(p).unit * 1.5f));
@@ -773,7 +773,7 @@ Mui_list::Mui_list(std::string id_, std::vector<std::string> rows_, int sel)
 
 void Mui_list::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	// A row is never smaller than a control: the minimum hit target (R11).
-	row_px = p.px(row_ref > 0 ? std::max(row_ref, metrics(p).control_h) : metrics(p).row_h);
+	row_px = p.control_px(row_ref > 0 ? std::max(row_ref, metrics(p).control_h) : metrics(p).row_h);
 	w      = avail_w;
 	h      = row_px * std::max(1, std::min(visible_rows, std::max(1, int(rows.size()))));
 }
@@ -977,7 +977,7 @@ Mui_dropdown::Mui_dropdown(std::string id_, std::vector<std::string> options_, i
 }
 
 void Mui_dropdown::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	h = p.px(metrics(p).control_h);
+	h = p.control_px(metrics(p).control_h);
 	w = h;
 	for (const auto& o : options) {
 		w = std::max(w, p.text_width(o, Mui_font_role::body));
@@ -1088,7 +1088,7 @@ Mui_slider::Mui_slider(std::string id_, int min_, int max_, int step_, int value
 }
 
 void Mui_slider::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	h        = p.px(metrics(p).control_h);
+	h        = p.control_px(metrics(p).control_h);
 	knob_px  = h * 2 / 3;
 	auto fmt = [this](int v) {
 		return format ? format(v) : std::to_string(v);
@@ -1211,7 +1211,7 @@ Mui_number_field::Mui_number_field(std::string id_, int min_, int max_, int step
 }
 
 void Mui_number_field::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	h            = p.px(metrics(p).control_h);
+	h            = p.control_px(metrics(p).control_h);
 	const int tw = std::max(
 			p.text_width(std::to_string(minv), Mui_font_role::body), p.text_width(std::to_string(maxv), Mui_font_role::body));
 	w = std::min(avail_w, tw + 2 * h + 2 * p.px(metrics(p).unit * 2));
@@ -1366,7 +1366,7 @@ Mui_text_field::Mui_text_field(
 }
 
 void Mui_text_field::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	h = p.px(metrics(p).control_h);
+	h = p.control_px(metrics(p).control_h);
 	w = std::min(avail_w, p.px(360));
 }
 
@@ -1399,7 +1399,7 @@ void Mui_text_field::paint(Mui_painter& p) {
 	p.push_clip(tr);
 	if (!text.empty()) {
 		Mui_painter::note_font(
-				Mui_font_role::body, int(std::lround(float(p.get_theme().font(Mui_font_role::body).px) * p.get_scale())));
+				Mui_font_role::body, int(std::lround(float(p.get_theme().font(Mui_font_role::body).px) * p.get_scale() * Mui_theme::text_mul())));
 		f->draw(p.get_buf(), text, tr.x - offset, tr.y + (tr.h - f->height()) / 2, p.col(Mui_colour::text), fill);
 	}
 	if (foc && (SDL_GetTicks() / 500) % 2 == 0) {
@@ -1936,7 +1936,7 @@ TileRect Mui_tree::box_rect(int i, int depth) const {
 }
 
 void Mui_tree::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	row_px    = p.px(metrics(p).control_h);
+	row_px    = p.control_px(metrics(p).control_h);
 	indent_px = p.px(metrics(p).indent * 0.75f);
 	box_px    = box_size(row_px);
 	w         = avail_w;

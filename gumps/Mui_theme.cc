@@ -416,3 +416,9 @@ std::vector<std::string> Mui_theme::list() {
 	}
 	return names;
 }
+
+int Mui_theme::text_percent() {
+	int pct = 100;
+	config->value("config/gameplay/ui_text_scale", pct, 100);
+	return std::clamp(pct, 60, 150);
+}

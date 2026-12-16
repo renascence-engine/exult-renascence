@@ -66,6 +66,9 @@ public:
 	// Test hook (font audit, R4): while set, every text drawn records its
 	// role and size here. Null (no cost) otherwise.
 	static std::vector<Mui_font_use>* font_audit;
+	// Test hook (text size): while set, every single-line text (text_in) whose line is taller than
+	// its box, or wider than it after eliding, adds a line saying so.
+	static std::vector<std::string>* clip_audit;
 
 	// Record a text of this role at this size (when the audit runs).
 	static void note_font(Mui_font_role role, int px) {
@@ -88,6 +91,8 @@ public:
 
 	// Theme metric (reference pixels) to layer pixels, at least 1.
 	int px(float ref) const;
+	// A control or row height: px(ref), grown with the text size above 100% so the text fits.
+	int control_px(float ref) const;
 
 	uint8 col(Mui_colour c) const {
 		return theme.colour(c);
@@ -133,6 +138,7 @@ private:
 	Image_buffer8*        buf;
 	const Mui_theme&      theme;
 	float                 scale;
+	float                 tmul;    // Text size multiplier (Mui_theme::text_mul), read once.
 	std::vector<TileRect> clips;
 	void                  apply_clip();
 	void                  span(int x0, int x1, int y, uint8 c);
