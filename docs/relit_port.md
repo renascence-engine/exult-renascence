@@ -49,6 +49,11 @@ RTX 5080, same scenes, 600 frames after 120 warm-up, build b7926aa1e (details in
 - p50 is above the reference's in 2 of 16 runs, both at 1080p and within 1.2 ms (night-still 9.07 against 7.94 ms; night-walk 8.34 against 7.83 ms). The cause is the base animating objects on one 100 ms tick. Relit mode spreads those repaints over the next frames; the rest is left for the rule 9b speed work.
 - The rule 9b targets (p50 8 ms and p95 16 ms at 1080p) are not applied to phase 1.
 
+Against their v0.2.1 build (M2 and M4, 16 and 17 Dec), the work time is summed with the paint field counted as 0 on a frame where it equals the frame before. The `track` paint field keeps the last paint's cost on frames that drew nothing. Their build paints on nearly every frame (water and wildlife), so this changes only ours.
+- Night-still at 1080p, two runs each: ours p95 11.57 / 11.64 ms and mean 9.03 / 8.90 ms; theirs p95 15.07 / 15.43 ms and mean 10.69 / 10.50 ms. Summed without the correction, ours showed a mean of 10.8 ms against 10.5 ms, and the paint median 2.9 ms against 1.7 ms. Both came from the held paint value.
+- Night-walk at 1440p: the first run's 37.86 ms p95 was the held value too. Corrected, it is 26.67 ms, against 30.9 to 32.1 ms for theirs.
+- A burst of dirty areas spread over later frames kept each one grown by the trees' 10 px reach while it waited, and grew it again when it was painted. It now waits at its own size.
+
 ## Limits
 
 - Serpent Isle runs on their rows, but its weather regions (`Climate::si_regions`) are not ported: the weather map is still a stub for both games. The overlay rows are drafts, not yet tuned by eye.
