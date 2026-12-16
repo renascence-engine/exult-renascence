@@ -795,8 +795,9 @@ void Game_window::paint_dirty() {
 #endif
 		long                  painted_area = 0;
 		std::vector<TileRect> later;
-		for (TileRect r : rects) {
+		for (const TileRect& r0 : rects) {
 			// (A swaying tree comes a little way out of its place: what's painted next to one is told it's there.)
+			TileRect r = r0;
 			if (win->get_tree_tracking()) {
 				r.enlarge(Tree_layer::reach);
 			}
@@ -805,7 +806,7 @@ void Game_window::paint_dirty() {
 				continue;
 			}
 			if (budget >= 0 && painted_area > 0 && painted_area + long(box.w) * box.h > budget) {
-				later.push_back(r);
+				later.push_back(r0);    // (As it was: grown again when painted, not on every frame it waits.)
 				continue;
 			}
 			paint(box);
