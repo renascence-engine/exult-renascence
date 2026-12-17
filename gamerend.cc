@@ -864,13 +864,47 @@ void Game_window::paint_dirty() {
 			add_dirty(r);
 		}
 	} else {
-		TileRect grown = dirty;
-		if (win->get_tree_tracking()) {
-			grown.enlarge(Tree_layer::reach);
+		// Relit mode: one large area (the trees swaying) with the small ones (animations) far from it paints as two,
+		// the large one and the union of the rest, when that is under three quarters of the whole union: else the
+		// whole union is the whole window at the Fens.  (Not in the reference, which paints each.)
+		std::vector<TileRect> parts;
+		if (dirty_apart && dirty_rects.size() > 1) {
+			size_t big      = 0;
+			long   big_area = -1;
+			for (size_t i = 0; i < dirty_rects.size(); i++) {
+				const TileRect c    = clip_to_win(dirty_rects[i]);
+				const long     area = c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
+				if (area > big_area) {
+					big      = i;
+					big_area = area;
+				}
+			}
+			TileRect rest;
+			bool     any = false;
+			for (size_t i = 0; i < dirty_rects.size(); i++) {
+				if (i != big) {
+					rest = any ? rest.add(dirty_rects[i]) : dirty_rects[i];
+					any  = true;
+				}
+			}
+			const TileRect c         = clip_to_win(rest);
+			const long     rest_area = c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
+			if (any && 4 * (big_area + rest_area) < 3 * long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
+				parts = {dirty_rects[big], rest};
+			}
 		}
-		TileRect box = clip_to_win(grown);
-		if (box.w > 0 && box.h > 0) {
-			paint(box);    // (Could create new dirty rects.)
+		if (parts.empty()) {
+			parts.push_back(dirty);
+		}
+		for (const TileRect& part : parts) {
+			TileRect grown = part;
+			if (win->get_tree_tracking()) {
+				grown.enlarge(Tree_layer::reach);
+			}
+			TileRect box = clip_to_win(grown);
+			if (box.w > 0 && box.h > 0) {
+				paint(box);    // (Could create new dirty rects.)
+			}
 		}
 		clear_dirty();
 	}
