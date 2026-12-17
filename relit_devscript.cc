@@ -152,6 +152,7 @@ namespace {
 		const int result = day + delta;
 		return result < 0 ? result + c.year_days : result;
 	}
+
 	// The frame as shown (no cursor), to 'path'.
 	void screenshot(Game_window* gwin, const std::string& path) {
 		Mouse::mouse()->hide();

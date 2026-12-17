@@ -486,9 +486,11 @@ class Snowstorm_effect : public Weather_effect {
 	bool blizzard;    // Driven on a gale (only the Relit lighting shows it).
 public:
 	Snowstorm_effect(int duration, int delay = 0, Game_object* egg = nullptr, bool blizzard = false);
+
 	float gale() const override {
 		return blizzard ? 1.0f : 0.0f;
 	}
+
 	// Execute when due.
 	void handle_event(unsigned long curtime, uintptr udata) override;
 };

@@ -116,21 +116,23 @@ public:
 		float dry   = 0;              // 1: no rain or snow at all (desert), and warmer.
 		float mild  = 0;              // Degrees warmer in winter (islands, by the sea).
 	};
+
 	struct Climate_rules {
 		int history_hours = 15 * 24;    // Long enough for a winter's snow to have built up.
 	};
+
 	Calendar calendar;
 	Moons    moons;
 	Sky      sky;
 	Palettes palettes;
 	Shore    shore;
 	// (No game's shape numbers here: they come from a game's rows in hd_lights.txt.)
-	std::vector<int> rock_flats;
-	int              star_shape  = -1;
-	int              star_frames = 0;
-	std::vector<int> ship_shapes;
-	std::vector<int> street_lights;
-	std::vector<int> unlit;    // (None unless a row lists them.)
+	std::vector<int>            rock_flats;
+	int                         star_shape  = -1;
+	int                         star_frames = 0;
+	std::vector<int>            ship_shapes;
+	std::vector<int>            street_lights;
+	std::vector<int>            unlit;      // (None unless a row lists them.)
 	std::vector<Weather_region> regions;    // (None: no regional weather.)
 	Climate_rules               climate;
 

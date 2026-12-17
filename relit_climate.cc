@@ -23,6 +23,7 @@
 #endif
 
 #include "relit_climate.h"
+
 #include "chunks.h"
 #include "chunkter.h"
 #include "effects.h"
@@ -33,10 +34,12 @@
 #include "relit/lightrender.h"
 #include "relit_climate_core.h"
 #include "relit_data.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <memory>
+
 namespace {
 	/*
 	 *  How much of the ground round a tile is ground that's always snow and ice (hd_lights.txt 'snow': Serpent Isle's
@@ -82,6 +85,7 @@ namespace {
 		return kept;
 	}
 }    // namespace
+
 // (Changed from f2fdb21: the constants are hd_lights.txt rows, relit_data.h.)
 void Climate::sun_for(double minutes, float& day_length, float& peak) {
 	Relit_climate_core::sun_for(Relit_data::get().calendar, minutes, day_length, peak);
@@ -129,9 +133,11 @@ bool Climate::active() {
 Climate::Sky Climate::sample(double tx, double ty, double minutes) {
 	return Relit_climate_core::sample(Relit_data::get(), Frozen_at, tx, ty, minutes);
 }
+
 Climate::Ground Climate::ground_at(double tx, double ty, double minutes) {
 	return Relit_climate_core::ground_at(Relit_data::get(), Frozen_at, tx, ty, minutes);
 }
+
 void Climate::update(int tx, int ty, double minutes) {
 	sky = sample(tx, ty, minutes);
 	if (quiet) {    // (The test window's weather instead.)

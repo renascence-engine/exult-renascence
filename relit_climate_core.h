@@ -22,6 +22,7 @@
 #define RELIT_CLIMATE_CORE_H
 #include "relit_climate.h"
 #include "relit_data.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -151,7 +152,7 @@ namespace Relit_climate_core {
 
 	// The weather over a tile at a time (game minutes since day 0).
 	inline Climate::Sky sample(const Relit_data& d, Frozen_fn frozen_at, double tx, double ty, double minutes) {
-		const Relit_data::Calendar& cal  = d.calendar;
+		const Relit_data::Calendar& cal   = d.calendar;
 		const double                hours = minutes / 60.0;
 		const double                hour  = std::fmod(hours, 24.0);
 		const double                doy   = std::fmod(hours / 24.0 + cal.start_day, double(cal.year_days));
@@ -217,9 +218,9 @@ namespace Relit_climate_core {
 		float day_length;
 		float peak;
 		sun_for(cal, minutes, day_length, peak);
-		const float f = fbm(tx / 650 + 37.0, ty / 650 - 11.0, hours / 5 + 101, 2) + fog + 0.12f * bell(hour, 13.5 - 0.5 * day_length, 2.2)
-						- 0.10f * bell(hour, 14, 3.5) + 0.07f * float(std::cos(tau * (doy / cal.year_days - 0.625)))
-						+ 0.25f * (h - 0.5f);
+		const float f = fbm(tx / 650 + 37.0, ty / 650 - 11.0, hours / 5 + 101, 2) + fog
+						+ 0.12f * bell(hour, 13.5 - 0.5 * day_length, 2.2) - 0.10f * bell(hour, 14, 3.5)
+						+ 0.07f * float(std::cos(tau * (doy / cal.year_days - 0.625))) + 0.25f * (h - 0.5f);
 		s.fog   = smoothstep(0.70f, 0.80f, f) * (1 - 0.7f * precip) * (1 - dry);
 		s.cloud = std::max(s.cloud, 0.5f * s.fog);
 		return s;
