@@ -1525,7 +1525,9 @@ protected:
 public:
 	virtual ~Particledrop() = default;
 
-	void move(Particle& drop, int scrolltx, int scrollty, int w, int h) {
+	// 'dirty' false: the drop isn't drawn (the Relit lighting draws rain and snow), so its old place needn't be
+	// painted again.
+	void move(Particle& drop, int scrolltx, int scrollty, int w, int h, bool dirty = true) {
 		const int    frame    = drop.get_framenum();
 		const uint32 ascrollx = scrolltx * static_cast<uint32>(c_tilesize);
 		const uint32 ascrolly = scrollty * static_cast<uint32>(c_tilesize);
@@ -1534,7 +1536,7 @@ public:
 		const int    x        = ax - ascrollx;
 		const int    y        = ay - ascrolly;
 		// Still on screen?  Restore pix.
-		if (frame >= 0 && x >= 0 && y >= 0 && x < w && y < h) {
+		if (dirty && frame >= 0 && x >= 0 && y >= 0 && x < w && y < h) {
 			Game_window* gwin = Game_window::get_instance();
 			gwin->add_dirty(gwin->clip_to_win(gwin->get_shape_rect(drop.get_shape(), x, y).enlarge(c_tilesize / 2)));
 		}
@@ -1807,10 +1809,12 @@ public:
 
 	// Move the field one tick: the old and the new places are dirty. Painting adds nothing,
 	// so a frame between two ticks repaints only what else changed.
-	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty) {
+	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty, bool dirty = true) {
 		const int ax = scrolltx * c_tilesize;
 		const int ay = scrollty * c_tilesize;
-		dirty_field(set, ax, ay);
+		if (dirty) {
+			dirty_field(set, ax, ay);
+		}
 		field_count = std::min(Weather_drops::max_drops, num_drops * set.density / 100);
 		Weather_drops::View view;
 		view.w        = w;
@@ -1818,7 +1822,9 @@ public:
 		view.scroll_x = ax;
 		view.scroll_y = ay;
 		field.step(drop_kind, set, view, field_count);
-		dirty_field(set, ax, ay);
+		if (dirty) {
+			dirty_field(set, ax, ay);
+		}
 	}
 
 	// The roof map over the visible tiles, read once per paint, for config/video/roof_map/weather. Empty (and shown()
@@ -1926,12 +1932,15 @@ public:
 			// Get transform table.
 			const int scrolltx = gwin->get_scrolltx();
 			const int scrollty = gwin->get_scrollty();
-			// Move drops.
+			// Move drops.  (With the Relit lighting's weather, rain and snow aren't drawn here: paint() returns, so
+			// moving them dirties nothing.  They still move, so the game's rand() goes as before.)
+			float      amount;
+			const bool drawn = precipitation(amount) == 0 || !gwin->shows_hd_weather();
 			if (const Weather_drops::Settings* larger = larger_drops()) {
-				move_field(*larger, w, h, scrolltx, scrollty);
+				move_field(*larger, w, h, scrolltx, scrollty, drawn);
 			} else {
 				for (int i = 0; i < num_drops; i++) {
-					do_drop.move(drops[i], scrolltx, scrollty, w, h);
+					do_drop.move(drops[i], scrolltx, scrollty, w, h, drawn);
 				}
 			}
 			gwin->set_painted();
