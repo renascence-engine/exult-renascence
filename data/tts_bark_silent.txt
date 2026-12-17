@@ -4,12 +4,26 @@
 # listed here is not spoken as a bark; the bubble still shows as in stock, and a sound_map.txt rule for
 # event=item_say on that shape (docs/sound_map.md) still plays its sound. Conversations are not affected.
 #
+# Why a list and not a rule: the game's own data cannot tell an animal from a person. In both games the shape class
+# "monster" (TFA.DAT) holds people too (Lord British 793, Elizabeth, Abraham, Hook, Forskis, the guards, Johnson), and
+# monsters.dat has no animal class. The shapes below are the ones named as animals in the game's text.flx (shape names).
+# A listed shape never speaks a bark; its conversations are not touched. People who wear a beast shape (the cursed
+# wolves, leopards and bears of the mod: 319-321) and creatures with real speech barks (goblins: "Gruk!", trolls,
+# gremlins, wisps, slimes) are not listed. Their barks are words, not animal noises.
+#
 # Format, one line per game ('#' starts a comment):
 #     si 495 496      the shapes (decimal, or 0x hex) for Serpent Isle
 #     bg 0x1A4        the shapes for Black Gate
 #     all 12          the shapes for either game
 # A mod or a player adds shapes with <PATCH>/tts_bark_silent.txt (its lines add to these).
 #
-# Serpent Isle: 495 cat (Smudge), 496 dog (Buster), 885 horse (Smithz Horse, Death Mare).
-si 495 496 885
-# Black Gate: no shape is listed yet (the numbered animals there were not checked in a game run).
+# Serpent Isle (names from text.flx; numbered animals in the game: 495 Smudge, 496 Buster, 500 Elsi the cow, 447 Sonar,
+# 874 the Hound of Doskar, 885 Smithz Horse and Death Mare. The ox of the mod is cow-shaped, 500).
+#   302 449 bear   329 boar (the pigs)   447 timberwolf   493 bat   495 cat   496 dog   498 chicken   500 cow, bull, ox
+#   502 deer   510 fox   523 rat   530 snake   537 wolf   716 bird   772 parrot   811 rabbit   874 hound
+#   885 horse (nightmare)   970 sheep
+si 302 329 447 449 493 495 496 498 500 502 510 523 530 537 716 772 811 874 885 970
+# Black Gate (names from text.flx; numbered animals in the game: 496 the dogs Leonardo and Regal, 970 a sheep).
+#   493 bat   495 cat   496 dog   498 chicken   500 cow, bull   502 deer   510 fox   521 mouse   523 rat   530 snake
+#   537 wolf   555 hawk   716 bird   727 horse   811 rabbit   970 sheep
+bg 493 495 496 498 500 502 510 521 523 530 537 555 716 727 811 970
