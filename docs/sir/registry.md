@@ -61,6 +61,7 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | ui-text-size | 0x13A0-0x13AF | 16 ids: 0x13A0 Options row "Text size", 0x13A1 its help (`feature/ui-font-size`). 0x13A2-0x13AF free. |
 | (in use, not registered) | 0x12C0-0x12E9 | Used by the codex (Bestiary, Library, item tooltips) in `data/exultmsg.txt`; its block still needs a row here. |
 | gpu-scaling | 0x1240-0x124F | 16 ids: 0x1240 Options row "GPU scaling", 0x1241 its help, 0x1242 "Automatic", 0x1243 "Off" (`feature/gpu-scaling`, section 28). |
+| journal-no-data | 0x13C0-0x13CF | 16 ids: 0x13C0 "This game or mod has no quest data yet.", 0x13C1 "No Bestiary data for this game yet.", 0x13C2 "No Library data for this game yet." (`fix/journal-no-data`, section 34). 0x13C3-0x13CF free. |
 | (unassigned) | 0x1220-0x123F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
@@ -257,6 +258,7 @@ sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
 worldmap-hires | feature/worldmap-hires | 0x13B0-0x13BF | world-map,modern-ui
+journal-no-data | fix/journal-no-data | 0x13C0-0x13CF | quest-journal
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -495,3 +497,10 @@ Branch `feature/worldmap-hires`, cut from `sir-integration` 63e360709 (batch 24)
 | Environment | `EXULT_WORLDMAP_CACHE` (folder), `EXULT_WORLDMAP_THREADS` (1-16) | Test hooks: where the cache is kept, and how many threads draw it. |
 | Cache files | `<HOME>/worldmap_cache/si-<stamp>.wmc` | Made at run time from the player's own game files and the patch; never shipped. Caches of other game files are removed after 30 days. |
 | Patch-folder data files, `flx.in` entries, usecode intrinsics, key actions, save files | none | `worldmap_poi_si.txt` (existing) is edited: the shrine rule becomes a landmark rule and the obelisk rule goes. |
+---
+## 34. journal-no-data block (Screens stream, fix for the public engine beta 3)
+Branch `fix/journal-no-data`, cut from `sir-integration` 55ba83710. Edition T. A bug fix: in Enhanced or Modern the journal and its Bestiary and Library sections open and say so when the game or mod has no `quests.txt` or `codex.txt`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x13C0-0x13CF | 0x13C0 "This game or mod has no quest data yet.", 0x13C1 "No Bestiary data for this game yet.", 0x13C2 "No Library data for this game yet.". 0x13C3-0x13CF free. |
+| Config keys, patch-folder data files, `flx.in` entries, usecode intrinsics, key actions, save files | none | |
