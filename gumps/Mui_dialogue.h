@@ -28,6 +28,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string>
 #include <vector>
 
+struct Speech_speaker;
+
 class Mui_painter;
 class Mui_text_font;
 
@@ -51,6 +53,12 @@ public:
 		bool        large    = false;    // Guardian, serpents.
 		std::string name;                // Speaker label, may be empty.
 		int         npc_num = -1;        // The speaking NPC (for placing the window), -1 if none.
+		// For read-aloud (the voice of the speaker); not drawn.
+		int         face_num = 0;        // Face (portrait) number, 0 when not known.
+		int         sex      = -1;       // 1 female by the engine's data, else -1 (the data never says male).
+		std::string desc;                // The shape's own name (woman, wench, man).
+		bool        creature = false;    // Monster shape class.
+		bool        avatar   = false;    // The Avatar.
 	};
 
 	enum class Wait {
@@ -148,6 +156,8 @@ public:
 	bool user_placed() const {
 		return user_pos;
 	}
+	// Who speaks, for read-aloud: the number, sex and kind as well as the name.
+	Speech_speaker speaker_info() const;
 
 	// Layer rectangle of "answer.N", "continue", "text", "face.0", "face.1"
 	// (the speaker's portrait, in its slot), "face", "panel", "title",

@@ -10,7 +10,7 @@ The idea and the approach come from zirize's read-aloud patch for Exult (exult d
 
 ## Turning it on
 
-Options, Audio page: **Read aloud** (Off or On) and **Narrator voice**. The voice list is filled from the system once Read aloud is On and applied; reopen Options to see it. The list shows each voice's language and quality, best first. Changes apply from the next conversation.
+Options, Audio page: **Read aloud** (Off or On), **Narrator voice**, **A voice for each character**, **Speaking pace** and **Creatures speak**. The voice list is filled from the system once Read aloud is On and applied; reopen Options to see it. The list shows each voice's language and quality, best first. Changes apply from the next conversation.
 
 | Key (`exult.cfg`, `config/audio/tts/`) | Values | Default | Meaning |
 |---|---|---|---|
@@ -19,20 +19,58 @@ Options, Audio page: **Read aloud** (Off or On) and **Narrator voice**. The voic
 | `voice` | voice identifier, or empty / `auto` | empty | The narrator voice. Empty: the best voice installed (see below). |
 | `command` | a command line | empty | A voice program: text on its standard input, WAV or raw PCM on its standard output. |
 | `command_rate` | 8000 to 96000 | `22050` | Sample rate of raw PCM from the command (a WAV states its own). |
-| `rate` | 50 to 200 | `100` | Speed in per cent of the voice's own. |
+| `rate` | 50 to 200 | `100` | Pace in per cent. 100 is the game's natural pace, 90% of the voice's own; the pauses at punctuation scale with it. |
 | `volume` | 0 to 100 | `100` | Per cent, on top of the speech volume. |
 | `avatar_voice` | a voice id, or empty | empty (auto) | The voice for the answer the player picks. Auto: the best other voice of the Avatar's gender (the narrator's voice is avoided); with one voice installed, the same voice at a lower or higher pitch. |
 | `speaker_names` | `yes`, `no` | `no` | Name the speaker on the first line after the speaker changes. Off by default: only what the NPC says is read. |
 | `pacing` | `smooth`, `off` | `smooth` | Render a line a sentence at a time and set its pauses (see Pacing). `off`: as the voice makes it. |
 | `pause_sentence` | 0 to 2000 | `280` | Milliseconds between two sentences (pacing `smooth`). |
 | `pause_clause` | 0 to 1000 | `110` | Milliseconds a pause at a comma, colon or semicolon is cut to (pacing `smooth`). |
+| `voice_per_character` | `yes`, `no` | `yes` | A voice for each character (see below). `no`: everyone is read by the narrator voice. |
+| `creatures` | `yes`, `no` | `no` | Also read creatures (monster-class shapes: animals, ghosts, goblins). |
+| `ssml` | `yes`, `no` | `yes` | Use SSML (pauses, phonemes) on engines that read it (macOS 13 and later). |
 
 ## Choosing the voice
 
 With no voice set, Exult takes the best voice installed for the game's language (`en`, `fr`, `de` or `es`, from the game's language setting). Quality comes first: Premium, then Enhanced, then Standard. Among voices of equal quality, English prefers en-GB, then en-AU, then en-US; other languages prefer their own country (fr-FR, de-DE, es-ES). Novelty voices (Bells, Zarvox and similar) are never picked by themselves. A voice installed later is used from the next conversation with no setting changed.
 
-Standard (compact) voices sound robotic. On macOS, when only Standard voices are installed, the Options help line says how to add a better one: System Settings > Accessibility > Spoken Content > System voice > Manage Voices, then download a Premium voice, for example English (UK) or (Australia). Siri voices cannot be used by apps.
+Standard (compact) voices sound robotic. On macOS, when only Standard voices are installed, the Options help line says how to add a better one: System Settings > Accessibility > Read & Speak, then click the small (i) button beside System voice (macOS 26; on older macOS: Accessibility > Spoken Content > System voice, then the (i) button or Manage Voices), then download a Premium voice, for example English (UK) or (Australia). Picking a Premium name in the pop-up does not download it. Siri voices cannot be used by apps.
+## A voice for each character
+With `voice_per_character` on, every speaker gets a voice of its own, and keeps it:
+- **By sex.** The engine's data marks women (the sex flag, the NPC's paperdoll entry). Otherwise a word in the shape's name decides (woman, wench, priestess, female; man, king, male). A numbered NPC with no sign of a woman is read as a man. A speaker known by name only is split by the hash. The data is incomplete (some women are unmarked), so the cast file below can set `sex=f` or `sex=m`.
+- **By a stable hash of the NPC number** the voice is picked from the installed voices of that sex. The pool takes the best qualities installed, accents in the order en-GB, en-AU, en-US, then others, and is widened to at least three voices where it can. The same NPC gets the same voice on every run and machine with the same voices installed.
+- **A small fixed pitch (up to 8%) and rate (up to 6%) offset** from the same hash makes two NPCs on one voice sound different.
+- **Creatures** (monster-class shapes) are not read unless `creatures` is on or the cast file names them. **The Avatar's own words in a conversation are never read** (the answer the player picks is said once, in the Avatar's voice, see What is spoken).
+- **A voice that is missing** (named in the cast file, or the narrator voice removed) falls back to the pool, then to the narrator voice, then to the engine's default voice; nothing is lost and nothing fails.
+`<PATCH>/tts_names.txt` casts speakers (used when there is no `voice_cast.tsv`):
+```
+# speaker = voice [pitch=1.05] [rate=0.95] [sex=f]
+3   = Jamie  pitch=1.00 rate=0.97     # Iolo: an NPC number
+Batlin = Lee pitch=0.84               # or a name as shown (any case, * is a wildcard)
+74  = auto sex=f                      # keep the pool's voice, say the sex
+280 = none                            # not read
+```
+The voice is a name or an identifier, `auto` or `none`. Pitch and rate are factors from 0.5 to 2. Lines that are not understood are skipped and counted in the log. Missing file: everyone is cast by sex and hash.
+### The shared cast file, `voice_cast.tsv`
+`<PATCH>/voice_cast.tsv` is the cast file the mod keeps at `mod/npcs/voice_cast.tsv`, one row per character. When it is there and has at least one usable row, it is read **instead of** `tts_names.txt`. Without it, `tts_names.txt` is read as before; with neither, nothing changes. It is tab-separated UTF-8 with a header line and `#` comment lines. The engine uses these columns and ignores the rest (the voice generator of the clip pack uses them):
 
+| Column | Used as |
+|---|---|
+| `id` | A row whose id starts `generic-m` or `generic-f` is the fallback of that sex. |
+| `npc`, `face` | The key. A speaker is found by NPC number, then face number, then the generic row of its sex. A name is never a key. |
+| `sex` | `m`, `f` or `n`: the sex for the voice pool. Beats the game's data. |
+| `tts_voice` | `auto` or empty (the pool), `auto-male`, `auto-female` (the pool, with that sex), `none` (not read), or a system voice name or id. A voice that is not installed falls back to the pool. |
+| `tts_pitch`, `tts_rate` | Factors from 0.5 to 2. Empty keeps the engine's own small offset for that NPC (it is what makes two NPCs on one voice sound different); a number is used exactly. |
+
+Columns are found by their header names, in any order. A header with no `id`, or with neither `npc` nor `face`, makes the file unusable. A row with a bad number is skipped and counted in the log. A row that names no voice does not override **A voice for each character: No** or a narrator voice chosen in Options (every character has a row, so a row alone is not a casting). Characters with no row use the pool by sex as before.
+
+## SSML pacing and voices
+- Text is joined into whole sentences and paragraphs: word-wrap line breaks become spaces, so a voice does not stop at the end of each screen line.
+- Where the voice engine reads SSML (`AVSpeechUtterance` `ssmlRepresentation`, macOS 13 and later) and `ssml` is on, a line said **whole** (the platform plays it, or `pacing` is `off`, or the engine is slow to restart) is sent as one SSML document with breaks: short at commas, longer at full stops, ellipses and dashes, longest at paragraph breaks, scaled with the pace.
+- A line said **a sentence at a time** (`pacing` `smooth`, the default on macOS) takes its pauses from the Pacing section above. Each of its sentences that has a phoneme is sent as SSML too, with the voice's pitch and rate in a `<prosody>` element.
+- In both, pitch and rate go in `<prosody>`: macOS ignores the utterance's own once it is made from SSML. If the system rejects the markup the line is read as plain text. With `ssml` off no SSML is made, so phonemes are not used either.
+- A line from a new speaker has 350 ms of silence in front of it, put into the audio itself so every backend has it.
+- The default pace is 90% of the voice's own, with an Options slider (70% to 130%).
 ## A neural voice: Piper and other programs
 
 For a natural voice that does not depend on the system, set `config/audio/tts/command` to a voice program. Exult writes the text of each line to a temporary file and runs the command with that file as its standard input. Whatever the command writes to standard output is read as a WAV file (16-bit PCM) or, if it is not a WAV, as raw 16-bit mono little-endian PCM at `command_rate`. The audio is then played through Exult's mixer, so it follows Exult's speech volume and pause. The text never becomes part of the command line. Nothing is bundled with Exult; install the program and a voice yourself.
@@ -53,7 +91,7 @@ A new line or a stop drops the result of a command that is still running; the pr
 
 ## What is spoken
 
-- Each page of an NPC's text, once, when it is shown, in the narrator voice. No speaker name is read (`speaker_names` can turn it back on).
+- Each page of an NPC's text, once, when it is shown, in that NPC's voice (the narrator voice when `voice_per_character` is off). No speaker name is read (`speaker_names` can turn it back on).
 - The answer the player picks, once, in the Avatar's own voice, before the NPC replies. The NPC's next page is rendered at once and starts after the answer has been said.
 - Barks over people's heads, when Speak barks is on (see Barks below).
 - Never: the speaker's name (by default), the list of answers while it is on screen, menus, help lines, the history.
@@ -68,7 +106,7 @@ The text is cleaned first (`Speech_text::clean`):
 - A page with nothing speakable is silent and stops the line before it.
 
 ## Barks
-Barks are the short lines that float over a person's head: schedule barks, companions' remarks, quest barks. With Read aloud and **Speak barks** on, a bark is spoken through the same voice, queue, cleaning, pronunciation list and volume as a conversation. TTS 1.1 (a voice for each character, SSML, the cast file) is not part of this.
+Barks are the short lines that float over a person's head: schedule barks, companions' remarks, quest barks. With Read aloud and **Speak barks** on, a bark is spoken through the same voice, queue, cleaning, pronunciation list and volume as a conversation. 
 **Switch.** Options > Audio > Speak barks (indented under Read aloud), in every style. Config `config/audio/tts/barks`: `auto` (default), `on`, `off`. `auto` is on in Enhanced and Modern and off in Classic, so Classic is unchanged. It only has an effect while Read aloud is on. The row shows the resolved value and writes an explicit `on` or `off` when changed; the change applies at once. The row is not greyed out while Read aloud is off; its help says it needs Read aloud.
 **What is spoken.** A bark from a numbered NPC (party members and companions included) who is on screen and 16 tiles or less from the Avatar. Never spoken: item and object labels, numbers (hit points, "(12) Name" cheat text), debug text, the Avatar's own text, and anything from a speaker who is off screen or further away. The hook is two calls, after the bubble is added: `Usecode_internal::item_say` (the usecode `item_say`, and `say` in scripts: schedule barks, banter) and `Game_object::say` (C++ barks such as shutters and meals). `Effects_manager::add_text` is not hooked, because it also carries names and numbers.
 **Order and limits** (constants in `audio/Bark_filter.h`):
@@ -77,7 +115,7 @@ Barks are the short lines that float over a person's head: schedule barks, compa
 - The same speaker saying the same words within 10 s is dropped, so a looping schedule bark does not repeat.
 - A conversation or Avatar line stops a bark that is being said and drops the barks that wait. A bark that arrives while a conversation line is being said waits behind it.
 - A bark with nothing speakable (runes only) is silent.
-**Voice.** The narrator voice, as for the NPC's conversations; today no NPC has a voice of its own (see Known limits).
+**Voice.** The voice of the person who speaks, chosen as for their conversations (the cast file, then the pool by sex); the narrator voice when `voice_per_character` is off. A bark never says the speaker's name.
 **Cost.** With Read aloud off, `Tts::bark` is one boolean test after its first call (the first call reads the config once). With it on, no per-frame work: a one-shot Time_queue event runs about every 200 ms only while a bark waits or is being said, then stops.
 **Diagnostics.** `EXULT_TTS_LOG=1` adds `bark queued`, and `bark drop reason=not-a-person|off-screen|far|repeat|stale|nothing-to-say` lines; a spoken bark is a `say ... kind=6` line.
 **Tests.** `audio/Bark_filter_test.cc` (`make check`: person, Avatar, on screen, 15/16/17 tiles, stale at 2999/3000/3001 ms, nearest first, the cap of three, repeats). The headless scenario `tests/sir/tts_barks_test.sh` (usecode `tests/sir/tts_barks.uc`, functions 0x2000-0x2009) runs with the fake voice: a near NPC is spoken; the Avatar, an item and an NPC 20 tiles away are not; repeats are said once; barks are said one at a time, nearest first; Classic at the default says none; with Read aloud off there is no TTS line at all; a conversation line cuts a bark. The queued-behind-a-conversation and the 3 s drop are covered by the unit tests only: a usecode conversation cannot wait between its lines.
@@ -94,7 +132,7 @@ iolo = ipa:aɪˈoʊloʊ | eyeoloh
 # an abbreviation takes its full stop
 dr. = Doctor
 ```
-The macOS voice takes IPA through SSML (`<phoneme alphabet="ipa">`, measured: the voice honours it and the audio changes with the phonemes). Other voices (Windows, speech-dispatcher, a command) say the respelling, so every entry has one. Matching is on whole words, any case. A word is letters, digits and inner apostrophes (`thou'rt`); a leading apostrophe belongs to the word when the entry has one (`'tis`); a possessive `'s` after a word with an entry is kept (`Iolo's`). The speaker's name goes through the list too. Both files are read when a conversation starts.
+The macOS voice takes IPA through SSML (`<phoneme alphabet="ipa">`, measured: the voice honours it and the audio changes with the phonemes). Other voices (Windows, speech-dispatcher, a command) say the respelling, so every entry has one. Matching is on whole words, any case. A word is letters, digits and inner apostrophes (`thou'rt`); a leading apostrophe belongs to the word when the entry has one (`'tis`); a possessive `'s` after a word with an entry is kept (`Iolo's`). The speaker's name goes through the list too. Both files are read when a conversation starts. An IPA entry may be written between slashes (`ipa:/aɪˈoʊloʊ/`) and `ipa:` is read in any case.
 To hear the list: `tools/tts/speak-test.sh` (macOS) speaks the words in `tools/tts/test-words.txt`, or the words you give it, or `--guess` (entries marked `(guess)` in the list: worked out from the spelling, not heard), `--all`, `--compare` (the voice's own reading first). `--no-play DIR` only renders WAV files.
 ## Pacing
 A voice pauses as long at a comma as at a full stop. Measured with the macOS Premium en-GB voice (Jamie): 390 ms at a comma, colon or semicolon, 260 ms at a stop. A long NPC line has many commas, so it comes out in short pieces, which sounds like a stutter. With `pacing` = `smooth` (the default) the line is paced like this:
@@ -126,7 +164,7 @@ Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line p
 
 ## Files
 
-`audio/Speech.{h,cc}` (text clean-up, spoken forms, voice choice, queue, WAV reading and writing, backend interface; no engine includes), `audio/Tts.{h,cc}` (the one call the engine makes, config, mixer), `audio/Bark_filter.{h,cc}` (which barks are spoken; no engine includes), `audio/Bark_filter_test.cc`, `audio/speech_mac.mm`, `audio/speech_win.cc`, `audio/speech_speechd.cc`, `audio/speech_cmd.cc`, `audio/speech_fake.cc`, `audio/Speech_test.cc` (unit tests, `make check`), hooks in `gumps/Mui_dialogue.cc`, `usecode/ucinternal.cc` and `objs/objs.cc` (barks), the rows in `gumps/Mui_options_model.cc`.
+`audio/Speech.{h,cc}` (text clean-up, spoken forms, voice choice, cast file, SSML, queue, WAV reading and writing, backend interface; no engine includes), `audio/Tts.{h,cc}` (the one call the engine makes, config, mixer), `audio/Bark_filter.{h,cc}` (which barks are spoken; no engine includes), `audio/Bark_filter_test.cc`, `audio/speech_mac.mm`, `audio/speech_win.cc`, `audio/speech_speechd.cc`, `audio/speech_cmd.cc`, `audio/speech_fake.cc`, `audio/Speech_test.cc` (unit tests, `make check`), hooks in `gumps/Mui_dialogue.cc`, `usecode/ucinternal.cc` and `objs/objs.cc` (barks), the rows in `gumps/Mui_options_model.cc`.
 
 ## Known limits
 
@@ -135,6 +173,7 @@ Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line p
 - No separate keys yet to stop or repeat a line (`TTS_STOP`, `TTS_REPEAT` are reserved in the registry).
 - The music is not lowered while a line is spoken.
 - The "auto advance" option of the conversation panel counts reading time from the text length, not from the speech.
-- One narrator voice; per-character voices and `tts_names.txt` come later.
+- The engine's data knows women only, and not all of them: unmarked women are read in a man's voice until the cast file says `sex=f`. Shapes of the monster class that are really people (Batlin, Lord British in the dream world) are creatures by default and need a cast entry.
+- The phonemes in the seed pronunciation list are guesses to be corrected by ear.
 - Inside one page of the themed view, a line break of the usecode text is already a space (the panel flattens it before paging), so only breaks between pages and ellipses become pauses there.
-- Barks: one narrator voice for every speaker, so a companion and a shopkeeper sound alike. Barks in a language other than the game's are read with the game language's voice. In Classic, conversations are not read yet, but barks are, if the player turns Speak barks on.
+- Barks in a language other than the game's are read with the game language's voice. In Classic, conversations are not read yet, but barks are, if the player turns Speak barks on.

@@ -52,8 +52,10 @@ public:
 	// when it is off. Called when a conversation starts.
 	void configure();
 	// Speak a line. A new line replaces the one being said, except that the line after an Avatar's
-	// answer waits until the answer has been said.
-	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker = std::string());
+	// answer waits until the answer has been said. The speaker picks the voice (per character); a speaker
+	// without a voice (the Avatar's own words, creatures) is not read.
+	void say(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker);
+	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker_label = std::string());
 	// A line floated over a person's head (Usecode_internal::item_say, Game_object::say). Spoken when
 	// config/audio/tts/barks allows, the speaker is a person near and on screen, and no conversation line is
 	// being said; otherwise waits (at most about 3 s) or is dropped. Never replaces a line being spoken.
@@ -102,14 +104,15 @@ private:
 	bool                            avatar_line_live() const;
 	bool                            avatar_playing() const;
 	bool                            avatar_is_female() const;
-	void                            speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker);
+	void                            speak_now(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker);
 	std::string                     avatar_voice_id;    // As set; empty or auto: another voice of the Avatar's gender.
-	std::vector<Speech_voice>       voice_list;
 	bool                            have_held = false;    // A line waits for the Avatar's answer to finish.
 	std::string                     held_text;
 	Speech_kind                     held_kind = Speech_kind::conversation;
-	std::string                     held_speaker;
+	Speech_speaker                  held_speaker;
 	Speech_kind                     last_kind = Speech_kind::conversation;
+	void                            load_cast();
+	std::string                     read_patch_file(const char* name);
 	std::atomic<bool>               log_on{false};
 	std::thread::id                 main_thread;    // The thread that may write the log (configure()'s).
 	mutable std::mutex              log_mutex;
@@ -121,8 +124,14 @@ private:
 	int                             command_rate = 22050;
 	std::string                     language     = "en";
 	Speech_text::Pronounce          pronounce;
-	float                           rate   = 1.0f;
-	int                             volume = 100;    // Per cent, on top of the speech volume.
+	Speech_cast                     cast;
+	Speech_cast_settings            cast_settings;
+	std::vector<Speech_voice>       voice_list;    // What the backend offers, read when read-aloud is configured.
+	bool                            use_ssml = true;
+	std::string                     last_speaker_key;       // Who spoke the last line of this conversation.
+	int                             pending_lead_ms = 0;    // Silence in front of the line being rendered.
+	float                           rate            = 1.0f;
+	int                             volume          = 100;    // Per cent, on top of the speech volume.
 	std::string                     dump_dir;
 	unsigned                        dump_count = 0;
 	std::unique_ptr<Speech_backend> backend;
