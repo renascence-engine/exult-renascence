@@ -178,6 +178,9 @@ config/audio/tts/speaker_names|bool|no||now|Say the speaker's name before the fi
 config/audio/tts/voice_per_character|bool|yes||now|Men and women get voices of their own (a stable choice for each NPC, from the installed voices; <PATCH>/voice_cast.tsv or tts_names.txt can cast a speaker). no: everyone is read by the narrator voice.
 config/audio/tts/creatures|bool|no||now|Also read the lines of creatures (monster-class shapes: animals, ghosts, goblins). no: only people are read; a cast file entry (voice_cast.tsv or tts_names.txt) still gives a creature a voice.
 config/audio/tts/ssml|bool|yes||now|Use SSML (IPA phonemes; pitch and rate; pauses at commas, stops, ellipses, dashes and paragraphs in a line said whole) on voice engines that read it (macOS 13 and later). no: plain text.
+config/audio/voice/enabled|bool|no||now|Play pre-made voice clips from a voice pack (docs/voice_pack.md) for the lines that have one. no: nothing is read from a pack and no file is opened. Lines with no clip are read aloud when read-aloud is on.
+config/audio/voice/path|string|||now|A folder holding the pack's index.tsv. Empty: <PATCH>/voice/<game>/, then <DATA>/voice/<game>/.
+config/audio/voice/barks|bool|yes||now|Play clips for barks (the text over people's heads), fading with distance and panning. Needs enabled.
 config/audio/midi/enabled|bool|yes||restart|Play music. Anything other than no counts as on.
 config/audio/midi/driver|enum|default|default,Disabled,FMOpl,MT32Emu,Timidity,FluidSynth,CoreAudio,CoreMidi,Alsa,UnixSeq,Windows|restart|MIDI device for music. default picks the best one this platform has; not every device exists on every platform.
 config/audio/midi/use_oggs|bool|no||restart|Play the digital (OGG) music instead of MIDI where it is installed.

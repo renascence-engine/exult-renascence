@@ -264,6 +264,8 @@ namespace Mui_manifest {
 		{"audio/voice_per_character", "text/readaloud", Cost::free, {}},
 		{"audio/tts_pace", "text/readaloud", Cost::free, {}},
 		{"audio/tts_creatures", "text/readaloud", Cost::free, {}},
+		{"audio/voice_clips", "text/readaloud", Cost::free, {}},
+		{"audio/voice_clip_barks", "text/readaloud", Cost::free, {}},
 		{"input/doubleclick", "controls/mouse", Cost::free, {}},
 		{"input/rightclick_close", "controls/mouse", Cost::free, {}},
 		{"input/right_pathfind", "controls/mouse", Cost::free, {}},

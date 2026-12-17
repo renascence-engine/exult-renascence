@@ -2279,3 +2279,7 @@
 0x13B1:Draw the Modern world map from the game's own map in fine detail. The first time it is made in the background from your game files, which can take a minute.
 0x13B2:Drawing the detailed map: %1%
 0x13B3:Landmark
+0x13C0:Voice clips
+0x13C1:Play pre-made voice clips for the lines that have one in a voice pack (a folder made from your own game). Lines with no clip are read aloud if Read aloud is on. Off: nothing is read from the pack. Applies from the next conversation.
+0x13C2:Voice clips for barks
+0x13C3:Play clips for the short remarks over people's heads, fading with distance and panning left and right. Needs Voice clips.

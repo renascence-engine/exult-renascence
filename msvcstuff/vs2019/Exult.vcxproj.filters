@@ -515,6 +515,12 @@
     <ClCompile Include="..\..\audio\Tts.cc">
       <Filter>audio</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\audio\Voice_pack.cc">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\audio\Voice_player.cc">
+      <Filter>audio</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\audio\speech_cmd.cc">
       <Filter>audio</Filter>
     </ClCompile>
@@ -1418,6 +1424,12 @@
       <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="..\..\audio\Tts.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\audio\Voice_pack.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\audio\Voice_player.h">
       <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="..\..\usecode\conversation.h">
