@@ -475,16 +475,12 @@ BUILT_SOURCES=gitinfo.h
 CLEANFILES = gitinfo.h *~
 
 # Enemy health bar geometry (no game state, no SDL).
-check_PROGRAMS = health_bars_test
-TESTS = health_bars_test
+check_PROGRAMS += health_bars_test
+TESTS += health_bars_test
 health_bars_test_SOURCES = health_bars_core.cc health_bars_core.h health_bars_test.cc
 health_bars_test_CPPFLAGS = $(AM_CPPFLAGS)
 
 
-# Unit tests (make check).
-AUTOMAKE_OPTIONS = serial-tests
-check_PROGRAMS =
-TESTS =
 
 # Party formation geometry and the sideways turn (no game state, no SDL).
 check_PROGRAMS += party_formation_test
@@ -493,10 +489,6 @@ party_formation_test_SOURCES = party_formation_core.cc party_formation_core.h \
 	party_formation_test.cc dir.cc dir.h
 party_formation_test_CPPFLAGS = $(AM_CPPFLAGS)
 
-# Unit tests (make check).
-AUTOMAKE_OPTIONS = serial-tests
-check_PROGRAMS =
-TESTS =
 
 # Sleep with time passing: the time-lapse maths (no game state, no SDL).
 check_PROGRAMS += sleep_time_test
