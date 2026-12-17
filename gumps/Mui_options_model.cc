@@ -212,10 +212,14 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("speech", G::id_speech_enabled, 0x61D, 0xC54, "config/audio/speech/enabled config/audio/speech/with_subs"),
                 row("read_aloud", -1, 0x1002, 0x1003, "config/audio/tts/enabled"),
                 row("narrator_voice", -1, 0x1006, 0x1007, "config/audio/tts/voice"),
+                row("voice_per_character", -1, 0x100D, 0x100E, "config/audio/tts/voice_per_character"),
+                row("tts_pace", -1, 0x100F, 0x1010, "config/audio/tts/rate"),
+                row("tts_creatures", -1, 0x1011, 0x1012, "config/audio/tts/creatures"),
         };
-		rows[rows.size() - 2].native_key = rows[rows.size() - 2].keys;
-		rows.back().native_key           = rows.back().keys;
-		rows.back().indent               = true;
+		for (size_t k = rows.size() - 6; k < rows.size(); k++) {    // The read-aloud rows.
+			rows[k].native_key = rows[k].keys;
+			rows[k].indent     = k != rows.size() - 6;
+		}
 		rows.push_back(row("speak_barks", -1, 0x100B, 0x100C, "config/audio/tts/barks"));
 		rows.back().native_key = rows.back().keys;
 		rows.back().indent     = true;
@@ -837,6 +841,21 @@ void Mui_options_model::load_native() {
 			}
 			r.native_values = {"off", "on"};
 			r.choices       = {msg(0x1004), msg(0x1005)};
+		} else if (r.id == "voice_per_character" || r.id == "tts_creatures") {
+			const bool  per = r.id == "voice_per_character";
+			std::string v;
+			config->value(r.native_key, v, per ? "yes" : "no");
+			cur             = v == "yes" || v == "on" ? "yes" : "no";
+			r.native_values = {"no", "yes"};
+			r.choices       = {msg(0x1004), msg(0x1005)};
+		} else if (r.id == "tts_pace") {
+			int pct = 100;
+			config->value(r.native_key, pct, 100);
+			cur = std::to_string(pct);
+			for (const int p : {70, 80, 90, 100, 110, 120, 130}) {
+				r.native_values.push_back(std::to_string(p));
+				r.choices.push_back(std::to_string(p) + "%");
+			}
 		} else if (r.id == "narrator_voice") {
 			// The system's voices are listed only while read-aloud is on, so
 			// with it off nothing is loaded or created.
