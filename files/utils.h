@@ -184,6 +184,9 @@ void        clear_system_path(const std::string& key);
 void        add_system_path(const std::string& key, const std::string& value);
 void        clone_system_path(const std::string& new_key, const std::string& old_key);
 std::string get_system_path(const std::string& path);
+// The path of 'name', a file in Exult's data folder: from <DATA>, or failing
+// that from <BUNDLE> (the macOS app, which carries its own data).
+std::string get_data_file_path(const std::string& name);
 
 #define BUNDLE_CHECK(x, y) ((is_system_path_defined("<BUNDLE>") && U7exists((x))) ? (x) : (y))
 

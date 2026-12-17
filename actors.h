@@ -28,6 +28,7 @@
 #include "ready.h"
 #include "utils.h"    // This is only included for Log2...
 
+#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -160,6 +161,25 @@ protected:
 	uint32 last_step   = 0;    // When it last stepped (SDL ticks).
 	int qsteps;        // # steps since last quake.
 
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build: the reference's smooth-walking step timing, so the walking scene's people step when they do there.
+	// Changed from f2fdb21 actors.h: only the step timing and the sideways flag, not the glide.)
+	// Its last step was straight left (-1) or right (1) on screen (the party only), and how many steps it has made.
+	int      relit_walk_side = 0;
+	unsigned relit_steps     = 0;
+	// When its next step was due (the time queue's events come up to a frame
+	// late; timed from when they were due, its pace keeps steady).
+	unsigned long step_due = 0;
+
+	// Queue its next step 'delay' ms after this one was due (or after now,
+	// if it's fallen well behind or wasn't due).
+	unsigned long next_step_time(unsigned long curtime, int delay) {
+		const long          late = long(curtime) - long(step_due);
+		const unsigned long base = step_due != 0 && late >= 0 && late < std::max(60, delay / 2) ? step_due : curtime;
+		step_due                 = base + delay;
+		return step_due;
+	}
+#endif
 	std::unique_ptr<Npc_timer_list> timers;         // Timers for poison, hunger, etc.
 	TileRect                        weapon_rect;    // Screen area weapon was drawn in.
 	long                            rest_time;      // # msecs. of not doing anything.

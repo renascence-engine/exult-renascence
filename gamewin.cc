@@ -108,6 +108,12 @@
 #	include "server.h"
 #endif
 
+#include "relit/lightrender.h"
+#include "relit_data.h"
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cerr;
 using std::cout;
 using std::endl;
@@ -334,7 +340,28 @@ Game_window::Game_window(
 	clock       = new Game_clock(tqueue);
 	shape_man   = new Shape_manager();    // Create the single instance.
 	maps.push_back(map);                  // Map #0.
-	// Create window.
+	// Create window.  (Relit: config/video/relit/mode, or the reference's config/video/hd_lighting; both default off;
+	// EXULT_HD_LIGHTING overrides.)
+	{
+		string relit_mode;
+		config->value("config/video/relit/mode", relit_mode, "no");
+		if (relit_mode == "no" || relit_mode == "off") {
+			config->value("config/video/hd_lighting", relit_mode, "no");
+		}
+		if (const char* env = SDL_getenv("EXULT_HD_LIGHTING")) {
+			relit_mode = env;
+		}
+		bool        relit = relit_mode == "yes" || relit_mode == "on" || relit_mode == "relit" || relit_mode == "1";
+		std::string why;
+		if (relit && !Relit_data::file_usable(why)) {
+			cout << "RELIT: fallback (" << why << ")" << endl;
+			relit = false;
+		}
+		Image_window::set_hd_lighting_wanted(relit);
+		Light_frame::get().load_settings(config);
+		Game_object::order_beside = relit;
+		dirty_apart               = relit;
+	}
 	win = new Image_window8(width, height, gwidth, gheight, scale, fullscreen, scaler, fillmode, fillsclr);
 	win->set_title("Exult Ultima VII Engine");
 	pal = new Palette();
@@ -606,7 +633,7 @@ void Game_window::init_files(bool cycle) {
 	cycle_load_palette();
 
 	const unsigned long timer = SDL_GetTicks();
-	srand(timer);    // Use time to seed rand. generator.
+	srand(Relit_shim::seed(timer));    // Use time to seed rand. generator.
 	// Force clock to start.
 	tqueue->add(timer, clock, this);
 	clock->load_palette_rules();      // Optional mod palettes.
@@ -1088,7 +1115,7 @@ void Game_window::send_location() {
 }
 
 bool Game_window::rotatecolours() {
-	Uint32        ticks       = SDL_GetTicks();
+	Uint32        ticks       = Relit_shim::still() ? 0 : SDL_GetTicks();    // (Test build, still: the colours don't cycle.)
 	static Uint32 last_rotate = 0;
 	// Rotate less often if scaling and
 	//   not paletized.
@@ -1127,6 +1154,17 @@ void Game_window::set_scrolls(int newscrolltx, int newscrollty) {
 	scroll_bounds.x                   = scrolltx + (get_width() / c_tilesize - scroll_bounds.w) / 2;
 	// OFFSET HERE
 	scroll_bounds.y = scrollty + ((get_height()) / c_tilesize - scroll_bounds.h) / 2;
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build, Relit mode: the reference's smooth walking leaves the view alone while the Avatar is within a free
+	// zone round the middle, 34% x 28% of the screen (config walk_zone_width/height); the same box here, for the
+	// walking scene.)
+	if (Game_object::order_beside) {
+		scroll_bounds.w = std::max(2, get_width() * 34 / 100 / c_tilesize);
+		scroll_bounds.h = std::max(2, get_height() * 28 / 100 / c_tilesize);
+		scroll_bounds.x = scrolltx + (get_width() / c_tilesize - scroll_bounds.w) / 2;
+		scroll_bounds.y = scrollty + (get_height() / c_tilesize - scroll_bounds.h) / 2;
+	}
+#endif
 
 	Barge_object* old_active_barge = moving_barge;
 	map->read_map_data();    // This pulls in objects.
@@ -1194,6 +1232,64 @@ void Game_window::set_camera_actor(Actor* a) {
 	set_scrolls(t);    // Set scrolling around position,
 	// and read in map there.
 	set_all_dirty();
+}
+
+/*
+ *  Relit mode: a new dirty rectangle is merged with any it overlaps or nearly
+ *  touches; past a couple of dozen they're all merged into one.
+ *  (From f2fdb21 Game_window::add_dirty, kept beside our one rectangle.)
+ */
+#ifdef RELIT_CAPTURE_SHIM
+void Game_window::trace_dirty_obj(const Game_object* obj, const TileRect& r) const {
+	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
+	static const bool all   = trace && SDL_strcmp(SDL_getenv("EXULT_TRACE_DIRTY"), "all") == 0;
+	if (trace && (all || r.w > 100 || r.h > 100)) {
+		const Tile_coord t = obj->get_tile();
+		std::cout << "[dirtyobj] " << SDL_GetTicks() << " shape " << obj->get_shapenum() << ":" << obj->get_framenum() << " at "
+				  << t.tx << "," << t.ty << "," << t.tz << " rect " << r.x << "," << r.y << " " << r.w << "x" << r.h << std::endl;
+	}
+}
+#endif
+#if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
+extern "C" char __ImageBase;    // (Test build: to name who adds a big dirty area, with nm.)
+#endif
+void Game_window::add_dirty_apart(const TileRect& r0) {
+	if (r0.w <= 0 || r0.h <= 0) {
+		return;
+	}
+#if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
+	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
+	static const bool all   = trace && SDL_strcmp(SDL_getenv("EXULT_TRACE_DIRTY"), "all") == 0;
+	if (trace && (all || r0.w > 100 || r0.h > 100)) {
+		const auto at = reinterpret_cast<uintptr_t>(__builtin_return_address(0)) - reinterpret_cast<uintptr_t>(&__ImageBase)
+						+ uintptr_t(0x140000000);
+		std::cout << "[dirtyadd] " << SDL_GetTicks() << " " << r0.x << "," << r0.y << " " << r0.w << "x" << r0.h << " from 0x"
+				  << std::hex << at << std::dec << std::endl;
+	}
+#endif
+	TileRect r      = r0;
+	bool     merged = true;
+	while (merged) {
+		merged = false;
+		for (size_t i = 0; i < dirty_rects.size(); i++) {
+			TileRect close_by = dirty_rects[i];
+			close_by.enlarge(c_tilesize);
+			if (close_by.intersects(r)) {
+				r = dirty_rects[i].add(r);
+				dirty_rects.erase(dirty_rects.begin() + long(i));
+				merged = true;
+				break;
+			}
+		}
+	}
+	dirty_rects.push_back(r);
+	if (dirty_rects.size() > 24) {
+		TileRect all = dirty_rects[0];
+		for (const TileRect& d : dirty_rects) {
+			all = all.add(d);
+		}
+		dirty_rects.assign(1, all);
+	}
 }
 
 /*
@@ -1935,6 +2031,9 @@ void Game_window::view_right() {
 	paint(w - c_tilesize, 0, c_tilesize, h);
 	dirty.x -= c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_rcx = ((scrolltx + (w - 1) / c_tilesize) / c_tiles_per_chunk) % c_num_chunks;
 	if (new_rcx != old_rcx) {
@@ -1957,6 +2056,9 @@ void Game_window::view_left() {
 	paint(0, 0, c_tilesize, h);
 	dirty.x += c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_lcx = (scrolltx / c_tiles_per_chunk) % c_num_chunks;
 	if (new_lcx != old_lcx) {
@@ -1980,6 +2082,9 @@ void Game_window::view_down() {
 	paint(0, h - c_tilesize, w, c_tilesize);
 	dirty.y -= c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_bcy = ((scrollty + (h - 1) / c_tilesize) / c_tiles_per_chunk) % c_num_chunks;
 	if (new_bcy != old_bcy) {
@@ -2002,6 +2107,9 @@ void Game_window::view_up() {
 	paint(0, 0, w, c_tilesize);
 	dirty.y += c_tilesize;    // Shift dirty rect.
 	dirty = clip_to_win(dirty);
+	if (dirty_apart) {
+		collapse_dirty();
+	}
 	// New chunk?
 	const int new_tcy = (scrollty / c_tiles_per_chunk) % c_num_chunks;
 	if (new_tcy != old_tcy) {

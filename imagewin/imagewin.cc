@@ -8,6 +8,7 @@
 Copyright (C) 1998 Jeffrey S. Freedman
 Copyright (C) 2000-2022 The Exult Team
 Portions from Quest of the Companions (xcast3d/exult-co-op-mode), GPL-2.0
+Portions from Britannia Relit (britannia-relit/britannia-relit f2fdb21), GPL-2.0-or-later
 
 This library is free software; you can redistribute it and/or
 modify it under the terms of the GNU Library General Public
@@ -43,6 +44,8 @@ Boston, MA  02111-1307, USA.
 #include "manip.h"
 #include "mouse.h"
 #include "perf.h"
+#include "relit/lightrender.h"
+#include "relit_shim.h"
 #include "scale_scalefx.h"
 #include "scalefx_gpu.h"
 #include "scalefx_gpu_ui.h"
@@ -81,6 +84,8 @@ using std::exit;
 
 #define SCALE_BIT(factor) (1 << ((factor) - 1))
 
+bool                            Image_window::hd_lighting_wanted = false;
+int                             Image_window::guard_band         = 4;
 const Image_window::ScalerConst Image_window::point("Point");
 const Image_window::ScalerConst Image_window::interlaced("Interlaced");
 const Image_window::ScalerConst Image_window::bilinear("Bilinear");
@@ -573,6 +578,8 @@ Image_window::~Image_window() {
 void Image_window::create_surface(unsigned int w, unsigned int h) {
 	uses_palette = true;
 	free_surface();
+	// (The band only changes with the surfaces: Relit's margin, or stock's 4.)
+	guard_band = hd_lighting_wanted ? 4 + light_margin : 4;
 
 	if (!Scalers[fill_scaler].arb && fill_scaler != SDLScaler) {
 		if (Scalers[scaler].arb || scaler == SDLScaler) {
@@ -608,6 +615,128 @@ void Image_window::create_surface(unsigned int w, unsigned int h) {
 	ibuf->bits     = static_cast<unsigned char*>(draw_surface->pixels) - get_start_x() - get_start_y() * ibuf->line_width;
 	// Scaler guardband is in effect
 	ibuf->bits += guard_band + ibuf->line_width * guard_band;
+	alloc_gbuffer();
+}
+
+/*
+ *  (Re)allocate the lighting G-buffer to match draw_surface.
+ */
+
+void Image_window::alloc_gbuffer() {
+	if (ibuf->pixel_size != 1) {
+		return;
+	}
+	auto* ib8 = static_cast<Image_buffer8*>(ibuf);
+	delete fx_buf;
+	fx_buf = nullptr;
+	delete ceiling_buf;
+	ceiling_buf = nullptr;
+	delete glass_buf;
+	glass_buf = nullptr;
+	ib8->set_glass_plane(nullptr);
+	ib8->set_tree_planes(nullptr, nullptr);
+	tree_tracking = false;    // (Whoever wants it sets it again: treelayer.cc.)
+	if (!hd_lighting_wanted || guard_band != 4 + light_margin || !draw_surface) {
+		ib8->set_gbuffer(nullptr, nullptr);
+		gbuffer_store.clear();
+		tree_store.clear();
+		fx_store.clear();
+		glass_store.clear();
+		ceiling_pixels.clear();
+		ceiling_store.clear();
+		return;
+	}
+	// Two planes (surface, normals), each one uint32 per draw_surface byte.
+	const size_t plane = size_t(draw_surface->pitch) * draw_surface->h;
+	gbuffer_store.assign(2 * plane, Gbuf::unlit_pixel);
+	std::fill(gbuffer_store.begin() + plane, gbuffer_store.end(), Gbuf::up_normal);
+	gbuffer_origin = ibuf->bits - static_cast<unsigned char*>(draw_surface->pixels);
+	ib8->set_gbuffer(gbuffer_store.data() + gbuffer_origin, gbuffer_store.data() + plane + gbuffer_origin);
+	tree_store.assign(2 * plane, 0);
+
+	// The effects layer, laid out exactly like ibuf.
+	fx_store.assign(plane, 255);
+	auto* fx       = new Image_buffer8(draw_surface->w, draw_surface->h, draw_surface->pitch, fx_store.data(), guard_band);
+	fx->width      = ibuf->width;
+	fx->height     = ibuf->height;
+	fx->line_width = ibuf->line_width;
+	fx->offset_x   = ibuf->offset_x;
+	fx->offset_y   = ibuf->offset_y;
+	fx->bits       = fx_store.data() + gbuffer_origin;
+	fx->clear_clip();
+	fx_buf = fx;
+
+	// The ceiling layer, likewise.
+	ceiling_pixels.assign(plane, 0);
+	ceiling_store.assign(2 * plane, Gbuf::unlit_pixel);
+	auto* ceil       = new Image_buffer8(draw_surface->w, draw_surface->h, draw_surface->pitch, ceiling_pixels.data(), guard_band);
+	ceil->width      = ibuf->width;
+	ceil->height     = ibuf->height;
+	ceil->line_width = ibuf->line_width;
+	ceil->offset_x   = ibuf->offset_x;
+	ceil->offset_y   = ibuf->offset_y;
+	ceil->bits       = ceiling_pixels.data() + gbuffer_origin;
+	ceil->set_gbuffer(ceiling_store.data() + gbuffer_origin, ceiling_store.data() + plane + gbuffer_origin);
+	ceil->clear_clip();
+	ceiling_buf = ceil;
+
+	// The glass layer, likewise; painting into ibuf clears it.
+	glass_store.assign(plane, 255);
+	auto* glass       = new Image_buffer8(draw_surface->w, draw_surface->h, draw_surface->pitch, glass_store.data(), guard_band);
+	glass->width      = ibuf->width;
+	glass->height     = ibuf->height;
+	glass->line_width = ibuf->line_width;
+	glass->offset_x   = ibuf->offset_x;
+	glass->offset_y   = ibuf->offset_y;
+	glass->bits       = glass_store.data() + gbuffer_origin;
+	glass->clear_clip();
+	glass_buf = glass;
+	ib8->set_glass_plane(glass_store.data() + gbuffer_origin);
+}
+
+Image_buffer8* Image_window::get_glass_buffer() {
+	return lighting ? static_cast<Image_buffer8*>(glass_buf) : nullptr;
+}
+
+bool Image_window::set_tree_tracking(bool on) {
+	auto* ib8 = static_cast<Image_buffer8*>(ibuf);
+	if (tree_store.empty() || !lighting) {
+		on = false;
+	}
+	if (on != tree_tracking) {
+		tree_tracking = on;
+		std::fill(tree_store.begin(), tree_store.end(), 0);
+		const size_t plane = tree_store.size() / 2;
+		if (on) {
+			ib8->set_tree_planes(tree_store.data() + gbuffer_origin, tree_store.data() + plane + gbuffer_origin);
+		} else {
+			ib8->set_tree_planes(nullptr, nullptr);
+		}
+	}
+	return tree_tracking;
+}
+
+uint32* Image_window::get_tree_planes(uint32*& seen, int& pitch, int& x0, int& y0, int& x1, int& y1) {
+	if (!tree_tracking || tree_store.empty()) {
+		seen = nullptr;
+		return nullptr;
+	}
+	const size_t plane = tree_store.size() / 2;
+	seen               = tree_store.data() + plane + gbuffer_origin;
+	pitch              = draw_surface->pitch;
+	x0                 = -int(gbuffer_origin % draw_surface->pitch);
+	y0                 = -int(gbuffer_origin / draw_surface->pitch);
+	x1                 = x0 + draw_surface->w;
+	y1                 = y0 + draw_surface->h;
+	return tree_store.data() + gbuffer_origin;
+}
+
+Image_buffer8* Image_window::get_fx_buffer() {
+	return lighting ? static_cast<Image_buffer8*>(fx_buf) : nullptr;
+}
+
+Image_buffer8* Image_window::get_ceiling_buffer() {
+	return lighting ? static_cast<Image_buffer8*>(ceiling_buf) : nullptr;
 }
 
 /*
@@ -698,8 +827,20 @@ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	if (screen_renderer == nullptr) {
 		cout << "Couldn't create renderer: " << SDL_GetError() << std::endl;
 	}
+	// (Relit: the lighting renderer uses the GPU device of this renderer; without one the mode falls back.)
+	if (hd_lighting_wanted && !lighting && screen_renderer) {
+		lighting = Light_renderer::create(screen_renderer).release();
+		if (!lighting) {
+			cout << "RELIT: fallback (no GPU lighting renderer)" << std::endl;
+		}
+	} else if (hd_lighting_wanted && !lighting) {
+		cout << "RELIT: fallback (no renderer)" << std::endl;
+	}
 	int vsync = 1;
 	config->value("config/video/vsync", vsync, vsync);
+#ifdef RELIT_CAPTURE_SHIM
+	vsync = 0;    // (Test build.)
+#endif
 	SDL_SetRenderVSync(screen_renderer, vsync);
 
 	SDL_DisplayID original_displayID = SDL_GetDisplayForWindow(screen_window);
@@ -903,8 +1044,22 @@ void Image_window::free_surface() {
 	inter_surface    = nullptr;
 	draw_surface     = nullptr;
 	ibuf->bits       = nullptr;
+	if (ibuf->pixel_size == 1) {
+		static_cast<Image_buffer8*>(ibuf)->set_gbuffer(nullptr, nullptr);
+	}
+	delete fx_buf;
+	fx_buf = nullptr;
+	delete ceiling_buf;
+	ceiling_buf = nullptr;
+	delete glass_buf;
+	glass_buf = nullptr;
+	if (ibuf->pixel_size == 1) {
+		static_cast<Image_buffer8*>(ibuf)->set_glass_plane(nullptr);
+	}
 	free_layer_textures();
 	free_light_texture();
+	delete lighting;    // Uses the renderer's GPU device.
+	lighting = nullptr;
 	if (screen_renderer != nullptr) {
 		SDL_DestroyRenderer(screen_renderer);
 	}
@@ -1309,6 +1464,59 @@ void Image_window::BeginPaintIntoGuardBand(int* x, int* y, int* w, int* h) {
 	}
 }
 
+int Image_window::get_paint_margin() {
+	return lighting && Light_frame::get().enabled && !gbuffer_store.empty() && !scene_mode && ibuf->pixel_size == 1 ? light_margin
+																													: 0;
+}
+
+void Image_window::BeginPaintMargin(int& x, int& y, int& w, int& h) {
+	const int m = get_paint_margin();
+	if (m == 0 || margin_paint_active) {
+		return;
+	}
+	// Reaching (or past) an edge of the window: on to the margin's edge.
+	const int x0 = get_start_x();
+	const int y0 = get_start_y();
+	const int x1 = get_end_x();
+	const int y1 = get_end_y();
+	const int ax = x <= x0 ? x0 - m : x;
+	const int ay = y <= y0 ? y0 - m : y;
+	const int bx = x + w >= x1 ? x1 + m : x + w;
+	const int by = y + h >= y1 ? y1 + m : y + h;
+	// (And no further than the margin's edge.)
+	x = std::max(ax, x0 - m);
+	y = std::max(ay, y0 - m);
+	w = std::max(std::min(bx, x1 + m) - x, 0);
+	h = std::max(std::min(by, y1 + m) - y, 0);
+	// The buffers (and the lighting's layers, which match) take in the margin.
+	Image_buffer* bufs[4] = {ibuf, fx_buf, ceiling_buf, glass_buf};
+	for (int i = 0; i < 4; i++) {
+		if (Image_buffer* b = bufs[i]) {
+			margin_saved[i] = {b->offset_x, b->offset_y, b->width, b->height};
+			b->offset_x += m;
+			b->offset_y += m;
+			b->width += 2 * m;
+			b->height += 2 * m;
+		}
+	}
+	margin_paint_active = true;
+}
+
+void Image_window::EndPaintMargin() {
+	if (!margin_paint_active) {
+		return;
+	}
+	Image_buffer* bufs[4] = {ibuf, fx_buf, ceiling_buf, glass_buf};
+	for (int i = 0; i < 4; i++) {
+		if (Image_buffer* b = bufs[i]) {
+			b->offset_x = margin_saved[i].offset_x;
+			b->offset_y = margin_saved[i].offset_y;
+			b->width    = margin_saved[i].width;
+			b->height   = margin_saved[i].height;
+		}
+	}
+	margin_paint_active = false;
+}
 void Image_window::EndPaintIntoGuardBand() {
 	if (!guardband_paint_active) {
 		return;
@@ -1389,7 +1597,8 @@ bool Image_window::screenshot(SDL_IOStream* dst, bool paletted) {
 			SDL_ClearError();
 			return false;
 		}
-		bool res = SaveIMG_RW(surf, dst, true, guard_band);
+		// (Of the guard band, only the scalers' part shows round the window.)
+		bool res = SaveIMG_RW(surf, dst, true, guard_band > light_margin ? guard_band - light_margin : guard_band);
 		SDL_DestroySurface(surf);
 		return res;
 	}
@@ -2508,18 +2717,24 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			fullRect = &last_fullrect;
 		}
 
+		const bool lit = prepare_lit();    // (Relit: the lighting passes, before the window is cleared.)
 		if (!SDL_SetRenderTarget(screen_renderer, nullptr)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_SetRenderTarget(screen_renderer, screen_texture_a) failed: " << (err ? err : "") << std::endl;
 			SDL_ClearError();
 		}
 		SDL_RenderClear(screen_renderer);
+		const bool drawn_lit = lit && draw_lit();
+		if (drawn_lit && get_paint_margin()) {
+			cover_borders();
+		}
 		SDL_FRect cropped;
 		if (view_crop_on && fullRect != nullptr) {
 			cropped = *fullRect;
 			apply_view_crop(cropped);
 		}
-		if (!SDL_RenderTexture(screen_renderer, screen_texture_a, view_crop_on && fullRect ? &cropped : fullRect, nullptr)) {
+		if (!drawn_lit
+			&& !SDL_RenderTexture(screen_renderer, screen_texture_a, view_crop_on && fullRect ? &cropped : fullRect, nullptr)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_RenderTexture(screen_renderer, screen_texture_a, srcRect, nullptr) failed: " << (err ? err : "")
 					  << std::endl;
@@ -2541,6 +2756,95 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			SDL_ClearError();
 		}
 	}
+}
+
+/*
+ *  Draw the game image lit by the GPU, if lighting is on.
+ *  Output: false if it wasn't drawn.
+ */
+
+bool Image_window::prepare_lit() {
+	const Light_frame& frame = Light_frame::get();
+	if (!lighting || !frame.enabled || gbuffer_store.empty()) {
+		return false;
+	}
+	const unsigned char* albedo = get_albedo_palette();
+	const unsigned char* live   = get_live_palette();
+	if (!albedo || !live) {
+		return false;
+	}
+	const size_t    plane = gbuffer_store.size() / 2;
+	const SDL_FRect view  = {
+            float(guard_band), float(guard_band), float(draw_surface->w - 2 * guard_band), float(draw_surface->h - 2 * guard_band)};
+	// (The origin isn't taken from ibuf, which points at a layer while one
+	// is being painted.)
+	return lighting->prepare(
+			draw_surface, gbuffer_store.data(), gbuffer_store.data() + plane, ceiling_store.data(), fx_store.data(),
+			glass_store.data(), tree_tracking && !tree_store.empty() ? tree_store.data() : nullptr, albedo, live, frame,
+			int(gbuffer_origin % draw_surface->pitch), int(gbuffer_origin / draw_surface->pitch), view);
+}
+
+/*
+ *  With the lighting's margin, the world's painted right across the window
+ *  (so it scrolls whole): cover the borders round the game area here.
+ */
+
+void Image_window::cover_borders() {
+	const int fw = get_full_width();
+	const int fh = get_full_height();
+	const int gw = get_game_width();
+	const int gh = get_game_height();
+	if (fw <= 0 || fh <= 0 || (gw >= fw && gh >= fh)) {
+		return;
+	}
+	int                             ow = 0;
+	int                             oh = 0;
+	SDL_RendererLogicalPresentation mode;
+	SDL_GetRenderLogicalPresentation(screen_renderer, &ow, &oh, &mode);
+	if (ow <= 0 || oh <= 0) {
+		SDL_GetCurrentRenderOutputSize(screen_renderer, &ow, &oh);
+	}
+	// The game area within the window, in output pixels.
+	const float     sx      = float(ow) / float(fw);
+	const float     sy      = float(oh) / float(fh);
+	const float     gx      = float(-get_start_x()) * sx;
+	const float     gy      = float(-get_start_y()) * sy;
+	const float     gwo     = float(gw) * sx;
+	const float     gho     = float(gh) * sy;
+	const SDL_FRect bars[4] = {
+			{       0,        0,            float(ow),                   gy},
+			{       0, gy + gho,            float(ow), float(oh) - gy - gho},
+			{       0,       gy,                   gx,                  gho},
+			{gx + gwo,       gy, float(ow) - gx - gwo,                  gho}
+    };
+	Uint8 r;
+	Uint8 g;
+	Uint8 b;
+	Uint8 a;
+	SDL_GetRenderDrawColor(screen_renderer, &r, &g, &b, &a);
+	SDL_SetRenderDrawColor(screen_renderer, 0, 0, 0, 255);
+	for (const SDL_FRect& bar : bars) {
+		if (bar.w > 0 && bar.h > 0) {
+			SDL_RenderFillRect(screen_renderer, &bar);
+		}
+	}
+	SDL_SetRenderDrawColor(screen_renderer, r, g, b, a);
+}
+
+bool Image_window::draw_lit() {
+	// Where the game's picture is in the window (as cover_borders has it).
+	const int fw = get_full_width();
+	const int fh = get_full_height();
+	const int gw = get_game_width();
+	const int gh = get_game_height();
+	if (fw > 0 && fh > 0 && (gw < fw || gh < fh)) {
+		lighting->set_game_area(
+				float(-get_start_x()) / float(fw), float(-get_start_y()) / float(fh), float(std::min(gw, fw)) / float(fw),
+				float(std::min(gh, fh)) / float(fh));
+	} else {
+		lighting->set_game_area(0, 0, 1, 1);
+	}
+	return lighting->draw(nullptr);
 }
 
 int Image_window::VideoModeOK(int width, int height, bool fullscreen, int bpp) {

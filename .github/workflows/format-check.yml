@@ -28,6 +28,8 @@ jobs:
           echo "Merge base: $base"
           status=0
           for f in $(git diff --name-only --diff-filter=AM "$base" HEAD -- '*.cc' '*.h' '*.cpp' '*.hpp' '*.c'); do
+            # Verbatim copies of Britannia Relit's SPIR-V headers (see .clang-format-ignore).
+            case "$f" in imagewin/relit/shaders/*.spv.h) continue ;; esac
             args=$(git diff -U0 "$base" HEAD -- "$f" | python3 -c '
           import re, sys
           for line in sys.stdin:

@@ -218,6 +218,10 @@ public:
 	// Render.
 	void paint() override;
 
+	void keep_animating() override {
+		animator->want_animation();
+	}
+
 	// +++++Needed on this one:
 	// Get coord. where this was placed.
 	Tile_coord get_original_tile_coord() const override {
@@ -236,6 +240,10 @@ public:
 	~Animated_ireg_object() override;
 	// Render.
 	void paint() override;
+
+	void keep_animating() override {
+		animator->want_animation();
+	}
 
 	// Get coord. where this was placed.
 	Tile_coord get_original_tile_coord() const override {
@@ -257,6 +265,10 @@ public:
 	~Animated_ifix_object() override;
 	// Render.
 	void paint() override;
+
+	void keep_animating() override {
+		animator->want_animation();
+	}
 
 	// Get coord. where this was placed.
 	Tile_coord get_original_tile_coord() const override {

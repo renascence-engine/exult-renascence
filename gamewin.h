@@ -83,6 +83,10 @@ class Party_manager;
 class ShapeID;
 class Shape_info;
 class Game_render;
+#ifdef RELIT_CAPTURE_SHIM
+#	include "relit_shim.h"
+void Relit_dev_script_tick();    // relit_devscript.cc (test build only).
+#endif
 class Effects_manager;
 class unzFile;
 class Scene_layer;
@@ -121,6 +125,22 @@ class Game_window {
 	bool focus;                 // Do we have focus?
 	bool ice_dungeon;           // true if inside ice dungeon
 	bool painted;               // true if we updated image buffer.
+								// True-colour (Relit) lighting (imagewin/relit/lightrender.h), if the window has it.
+public:
+	bool hd_lighting = true;
+
+	bool is_hd_lighting_on() const {
+		return hd_lighting && win->has_hd_lighting();
+	}
+
+	// Does the lighting draw the rain and snow (instead of the sprites)?
+	bool shows_hd_weather() const;
+	// Once a frame: bring the lighting renderer's frame up to date (relit_frame.cc).
+	void update_lighting();
+	// Relit mode on and not showing the original look (relit_frame.cc).
+	bool relit_animates() const;
+
+private:
 	bool ambient_light;         // Permanent version of special_light.
 	bool infravision_active;    // Infravision flag.
 	// Set by write_map(); write_gwin() then leaves the weather out.
@@ -149,6 +169,19 @@ class Game_window {
 	int      scrolltx, scrollty;    // Top-left tile of screen.
 	TileRect scroll_bounds;         // Walking outside this scrolls.
 	TileRect dirty;                 // Dirty rectangle.
+	// Relit mode: the dirty areas kept apart as the reference keeps them (changed from f2fdb21 gamewin.h: beside the
+	// one rectangle, which stays their union), so two small changes far apart don't repaint all between them.
+	std::vector<TileRect> dirty_rects;
+	void                  add_dirty_apart(const TileRect& r);
+#ifdef RELIT_CAPTURE_SHIM
+	void trace_dirty_obj(const Game_object* obj, const TileRect& r) const;
+#endif
+	void collapse_dirty() {    // (After a scroll shifted the union.)
+		dirty_rects.clear();
+		if (dirty.w > 0 && dirty.h > 0) {
+			dirty_rects.push_back(dirty);
+		}
+	}
 	// Savegames:
 	std::array<std::string, 10> save_names;    // Names of saved games.
 	// Play time: seconds recorded in the save this game came from, plus
@@ -258,6 +291,13 @@ public:
 		return TileRect(win->get_start_x(), win->get_start_y(), win->get_full_width(), win->get_full_height());
 	}
 
+	// The area painted: the window, and with the lighting a margin round it that the lighting sees but isn't shown (for
+	// shadows cast from just off the screen).
+	TileRect get_paint_rect() const {
+		TileRect r = get_full_rect();
+		r.enlarge(win->get_paint_margin());
+		return r;
+	}
 	TileRect get_win_tile_rect() const {    // Get it in tiles, rounding up.
 		return TileRect(
 				get_scrolltx(), get_scrollty(), (win->get_game_width() + c_tilesize - 1) / c_tilesize,
@@ -772,8 +812,21 @@ public:
 	}
 
 	bool show(bool force = false) {    // Returns true if blit occurred.
-		if (painted || force) {
+#ifdef RELIT_CAPTURE_SHIM
+		const Uint64 prof_t0 = SDL_GetPerformanceCounter();
+#endif
+		update_lighting();    // (Relit mode; nothing without it.)
+#ifdef RELIT_CAPTURE_SHIM
+		const Uint64 prof_t1      = SDL_GetPerformanceCounter();
+		Relit_shim::prof().lights = Relit_shim::micros_since(prof_t0);
+		Relit_dev_script_tick();    // (Test build: after the lighting's caught up with the view, for screenshots.)
+#endif
+		// Lit frames animate (flickering flames), so keep presenting them (Relit mode).
+		if (painted || force || relit_animates()) {
 			win->show();
+#ifdef RELIT_CAPTURE_SHIM
+			Relit_shim::prof().present = Relit_shim::micros_since(prof_t1);
+#endif
 			++blits;
 			painted = false;
 			return true;
@@ -783,7 +836,10 @@ public:
 
 	void clear_dirty() {    // Clear dirty rectangle.
 		dirty.w = 0;
+		dirty_rects.clear();
 	}
+
+	bool dirty_apart = false;    // Relit mode: paint the dirty areas one by one (set in the constructor).
 
 	bool is_dirty() const {
 		return dirty.w > 0;
@@ -805,10 +861,16 @@ public:
 
 	void set_all_dirty() {    // Whole window.
 		dirty = TileRect(win->get_start_x(), win->get_start_y(), win->get_full_width(), win->get_full_height());
+		if (dirty_apart) {
+			dirty_rects.assign(1, dirty);
+		}
 	}
 
 	void add_dirty(const TileRect& r) {    // Add rectangle to dirty area.
 		dirty = dirty.w > 0 ? dirty.add(r) : r;
+		if (dirty_apart) {
+			add_dirty_apart(r);
+		}
 	}
 
 	// Add dirty rect. for obj. Rets. false
@@ -817,6 +879,9 @@ public:
 		TileRect rect = get_shape_rect(obj);
 		rect.enlarge(1 + c_tilesize / 2);
 		rect = clip_to_win(rect);
+#ifdef RELIT_CAPTURE_SHIM
+		trace_dirty_obj(obj, rect);    // (Test build, EXULT_TRACE_DIRTY.)
+#endif
 		if (rect.w > 0 && rect.h > 0) {
 			add_dirty(rect);
 			return true;
@@ -857,6 +922,9 @@ public:
 
 	// Get screen area used by object.
 	TileRect get_shape_rect(const Game_object* obj) const;
+	// The screen area something's sorted for painting by (Ordering_info): get_shape_rect, and in Relit mode
+	// (Game_object::order_beside) animated scenery over all its frames (relit_frame.cc, from f2fdb21).
+	TileRect get_sort_rect(const Game_object* obj) const;
 	// Get screen loc. of object.
 	void get_shape_location(const Game_object* obj, int& x, int& y);
 	void get_shape_location(const Tile_coord& t, int& x, int& y);
@@ -1074,6 +1142,26 @@ public:
 
 	inline int get_scrollty_lo() const {
 		return scrollty_lo;
+	}
+
+	// The view's top-left corner in world pixels (scrolled part way into a tile with smooth walking).
+	int get_view_px() const {
+		return scrolltx * c_tilesize + scrolltx_lo;
+	}
+
+	int get_view_py() const {
+		return scrollty * c_tilesize + scrollty_lo;
+	}
+
+	// The world tile column / row at a window position (game pixels).
+	int screen_tile_x(int x) const {
+		const int v = get_view_px() + x;
+		return ((v >= 0 ? v / c_tilesize : -((-v + c_tilesize - 1) / c_tilesize)) + c_num_tiles) % c_num_tiles;
+	}
+
+	int screen_tile_y(int y) const {
+		const int v = get_view_py() + y;
+		return ((v >= 0 ? v / c_tilesize : -((-v + c_tilesize - 1) / c_tilesize)) + c_num_tiles) % c_num_tiles;
 	}
 
 	int is_lerping_enabled() const {

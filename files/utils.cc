@@ -161,6 +161,18 @@ bool is_system_path_defined(const string& path) {
 	return path_map.find(path) != path_map.end();
 }
 
+// Relit port (changed from f2fdb21 files/utils.cc: same function, moved here
+// unchanged so imagewin/relit/ builds).
+string get_data_file_path(const string& name) {
+	const string path = get_system_path("<DATA>/" + name);
+	if (!U7exists(path) && is_system_path_defined("<BUNDLE>")) {
+		const string bundled = get_system_path("<BUNDLE>/" + name);
+		if (U7exists(bundled)) {
+			return bundled;
+		}
+	}
+	return path;
+}
 /*
  *  Convert an exult path (e.g. "<DATA>/exult.flx") into a system path
  */

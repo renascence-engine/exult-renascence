@@ -431,6 +431,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Hi-res overlays (Hires_overlay.h): the party display and the shortcut bar at the screen's resolution,
 		// in Enhanced and Modern; Classic ignores the key.
 		rows.push_back(on_off("hires_overlays", 0x1380, 0x1381, "config/video/hires_overlays/enabled", Apply::now, "no"));
+		// Relit light (imagewin/relit, relit_data.h): the GPU light, from hd_lights.txt [bg] or [si]. Read at start-up.
+		rows.push_back(on_off("relit", 0x13C0, 0x13C1, "config/video/relit/mode", Apply::restart, "no"));
 		// The seasons (seasons_core.h) have their data in Serpent Isle only.
 		if (Game::get_game_type() == SERPENT_ISLE) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));

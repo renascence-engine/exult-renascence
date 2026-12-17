@@ -103,6 +103,10 @@ public:
 		return center;
 	}
 
+	int get_dir() const {    // 0=N, 1=E, 2=S, 3=W.
+		return dir;
+	}
+
 	~Barge_object() override;
 
 	void set_to_gather() {    // Require 'gather' on next move.

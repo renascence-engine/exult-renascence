@@ -203,6 +203,18 @@
 		A1B2C3D4E5F600010000AF05 /* moons_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE05 /* moons_core.cc */; };
 		A1B2C3D4E5F600010000AF07 /* seasons.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE07 /* seasons.cc */; };
 		A1B2C3D4E5F600010000AF09 /* seasons_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE09 /* seasons_core.cc */; };
+		A1B2C3D4E5F600020000AF00 /* colorlut.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE00 /* colorlut.cc */; };
+		A1B2C3D4E5F600020000AF03 /* hdlights.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE03 /* hdlights.cc */; };
+		A1B2C3D4E5F600020000AF05 /* lightrender.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE05 /* lightrender.cc */; };
+		A1B2C3D4E5F600020000AF18 /* relit_climate.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE18 /* relit_climate.cc */; };
+		A1B2C3D4E5F600020000AF1A /* relit_collect.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE1A /* relit_collect.cc */; };
+		A1B2C3D4E5F600020000AF1C /* relit_collect_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE1C /* relit_collect_core.cc */; };
+		A1B2C3D4E5F600020000AF1D /* relit_data.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE1D /* relit_data.cc */; };
+		A1B2C3D4E5F600020000AF1F /* relit_data_game.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE1F /* relit_data_game.cc */; };
+		A1B2C3D4E5F600020000AF20 /* relit_devscript.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE20 /* relit_devscript.cc */; };
+		A1B2C3D4E5F600020000AF21 /* relit_frame.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE21 /* relit_frame.cc */; };
+		A1B2C3D4E5F600020000AF24 /* relit_stamp.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE24 /* relit_stamp.cc */; };
+		A1B2C3D4E5F600020000B005 /* treelayer.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000B001 /* treelayer.cc */; };
 		E700DCAA1A6E30A7006C8BE4 /* party.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC741A6E30A7006C8BE4 /* party.cc */; };
 		E7A9F0C01B2C4D5E00F10001 /* party_formation_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */; };
 		E700DCAB1A6E30A7006C8BE4 /* paths.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC761A6E30A7006C8BE4 /* paths.cc */; };
@@ -809,6 +821,49 @@
 		A1B2C3D4E5F600010000AE08 /* seasons.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = seasons.h; path = ../seasons.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AE09 /* seasons_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = seasons_core.cc; path = ../seasons_core.cc; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AE0A /* seasons_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = seasons_core.h; path = ../seasons_core.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE00 /* colorlut.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = colorlut.cc; path = ../imagewin/relit/colorlut.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE01 /* colorlut.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = colorlut.h; path = ../imagewin/relit/colorlut.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE02 /* gbuffer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = gbuffer.h; path = ../imagewin/relit/gbuffer.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE03 /* hdlights.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = hdlights.cc; path = ../imagewin/relit/hdlights.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE04 /* hdlights.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = hdlights.h; path = ../imagewin/relit/hdlights.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE05 /* lightrender.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = lightrender.cc; path = ../imagewin/relit/lightrender.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE06 /* lightrender.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = lightrender.h; path = ../imagewin/relit/lightrender.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE07 /* air.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = air.frag.spv.h; path = ../imagewin/relit/shaders/air.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE08 /* ao.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = ao.frag.spv.h; path = ../imagewin/relit/shaders/ao.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE09 /* bloom.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = bloom.frag.spv.h; path = ../imagewin/relit/shaders/bloom.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE0A /* blur.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = blur.frag.spv.h; path = ../imagewin/relit/shaders/blur.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE0B /* crt.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = crt.frag.spv.h; path = ../imagewin/relit/shaders/crt.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000B003 /* depth.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = depth.frag.spv.h; path = ../imagewin/relit/shaders/depth.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000B004 /* tree.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = tree.frag.spv.h; path = ../imagewin/relit/shaders/tree.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE0C /* glow.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = glow.frag.spv.h; path = ../imagewin/relit/shaders/glow.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE0D /* lighting.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = lighting.frag.spv.h; path = ../imagewin/relit/shaders/lighting.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE0E /* mask.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = mask.frag.spv.h; path = ../imagewin/relit/shaders/mask.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE0F /* occlusion.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = occlusion.frag.spv.h; path = ../imagewin/relit/shaders/occlusion.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE10 /* ocean.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = ocean.frag.spv.h; path = ../imagewin/relit/shaders/ocean.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE11 /* post.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = post.frag.spv.h; path = ../imagewin/relit/shaders/post.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE12 /* sea_flow.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sea_flow.frag.spv.h; path = ../imagewin/relit/shaders/sea_flow.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE13 /* sea_foam.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sea_foam.frag.spv.h; path = ../imagewin/relit/shaders/sea_foam.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE14 /* sea_level.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sea_level.frag.spv.h; path = ../imagewin/relit/shaders/sea_level.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE15 /* shore.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shore.frag.spv.h; path = ../imagewin/relit/shaders/shore.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE16 /* wake.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = wake.frag.spv.h; path = ../imagewin/relit/shaders/wake.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE17 /* water.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = water.frag.spv.h; path = ../imagewin/relit/shaders/water.frag.spv.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE18 /* relit_climate.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_climate.cc; path = ../relit_climate.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE19 /* relit_climate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_climate.h; path = ../relit_climate.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE1A /* relit_collect.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_collect.cc; path = ../relit_collect.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE1B /* relit_collect.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_collect.h; path = ../relit_collect.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE1C /* relit_collect_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_collect_core.cc; path = ../relit_collect_core.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE1D /* relit_data.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_data.cc; path = ../relit_data.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE1E /* relit_data.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_data.h; path = ../relit_data.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE1F /* relit_data_game.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_data_game.cc; path = ../relit_data_game.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE20 /* relit_devscript.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_devscript.cc; path = ../relit_devscript.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE21 /* relit_frame.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_frame.cc; path = ../relit_frame.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE22 /* relit_shim.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_shim.h; path = ../relit_shim.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE23 /* relit_solids.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_solids.h; path = ../relit_solids.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE24 /* relit_stamp.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_stamp.cc; path = ../relit_stamp.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000B001 /* treelayer.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = treelayer.cc; path = ../treelayer.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE25 /* relit_stamp.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_stamp.h; path = ../relit_stamp.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000B002 /* treelayer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = treelayer.h; path = ../treelayer.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE26 /* relit_terrain.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_terrain.h; path = ../relit_terrain.h; sourceTree = "<group>"; };
 		E700DC741A6E30A7006C8BE4 /* party.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party.cc; path = ../party.cc; sourceTree = "<group>"; };
 		E700DC751A6E30A7006C8BE4 /* party.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = party.h; path = ../party.h; sourceTree = "<group>"; };
 		E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party_formation_core.cc; path = ../party_formation_core.cc; sourceTree = "<group>"; };
@@ -1552,6 +1607,49 @@
 				A1B2C3D4E5F600010000AE08 /* seasons.h */,
 				A1B2C3D4E5F600010000AE09 /* seasons_core.cc */,
 				A1B2C3D4E5F600010000AE0A /* seasons_core.h */,
+				A1B2C3D4E5F600020000AE00 /* colorlut.cc */,
+				A1B2C3D4E5F600020000AE01 /* colorlut.h */,
+				A1B2C3D4E5F600020000AE02 /* gbuffer.h */,
+				A1B2C3D4E5F600020000AE03 /* hdlights.cc */,
+				A1B2C3D4E5F600020000AE04 /* hdlights.h */,
+				A1B2C3D4E5F600020000AE05 /* lightrender.cc */,
+				A1B2C3D4E5F600020000AE06 /* lightrender.h */,
+				A1B2C3D4E5F600020000AE07 /* air.frag.spv.h */,
+				A1B2C3D4E5F600020000AE08 /* ao.frag.spv.h */,
+				A1B2C3D4E5F600020000AE09 /* bloom.frag.spv.h */,
+				A1B2C3D4E5F600020000AE0A /* blur.frag.spv.h */,
+				A1B2C3D4E5F600020000AE0B /* crt.frag.spv.h */,
+				A1B2C3D4E5F600020000B003 /* depth.frag.spv.h */,
+				A1B2C3D4E5F600020000B004 /* tree.frag.spv.h */,
+				A1B2C3D4E5F600020000AE0C /* glow.frag.spv.h */,
+				A1B2C3D4E5F600020000AE0D /* lighting.frag.spv.h */,
+				A1B2C3D4E5F600020000AE0E /* mask.frag.spv.h */,
+				A1B2C3D4E5F600020000AE0F /* occlusion.frag.spv.h */,
+				A1B2C3D4E5F600020000AE10 /* ocean.frag.spv.h */,
+				A1B2C3D4E5F600020000AE11 /* post.frag.spv.h */,
+				A1B2C3D4E5F600020000AE12 /* sea_flow.frag.spv.h */,
+				A1B2C3D4E5F600020000AE13 /* sea_foam.frag.spv.h */,
+				A1B2C3D4E5F600020000AE14 /* sea_level.frag.spv.h */,
+				A1B2C3D4E5F600020000AE15 /* shore.frag.spv.h */,
+				A1B2C3D4E5F600020000AE16 /* wake.frag.spv.h */,
+				A1B2C3D4E5F600020000AE17 /* water.frag.spv.h */,
+				A1B2C3D4E5F600020000AE18 /* relit_climate.cc */,
+				A1B2C3D4E5F600020000AE19 /* relit_climate.h */,
+				A1B2C3D4E5F600020000AE1A /* relit_collect.cc */,
+				A1B2C3D4E5F600020000AE1B /* relit_collect.h */,
+				A1B2C3D4E5F600020000AE1C /* relit_collect_core.cc */,
+				A1B2C3D4E5F600020000AE1D /* relit_data.cc */,
+				A1B2C3D4E5F600020000AE1E /* relit_data.h */,
+				A1B2C3D4E5F600020000AE1F /* relit_data_game.cc */,
+				A1B2C3D4E5F600020000AE20 /* relit_devscript.cc */,
+				A1B2C3D4E5F600020000AE21 /* relit_frame.cc */,
+				A1B2C3D4E5F600020000AE22 /* relit_shim.h */,
+				A1B2C3D4E5F600020000AE23 /* relit_solids.h */,
+				A1B2C3D4E5F600020000AE24 /* relit_stamp.cc */,
+				A1B2C3D4E5F600020000B001 /* treelayer.cc */,
+				A1B2C3D4E5F600020000AE25 /* relit_stamp.h */,
+				A1B2C3D4E5F600020000B002 /* treelayer.h */,
+				A1B2C3D4E5F600020000AE26 /* relit_terrain.h */,
 				E700DC741A6E30A7006C8BE4 /* party.cc */,
 				E700DC751A6E30A7006C8BE4 /* party.h */,
 				E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */,
@@ -2723,6 +2821,18 @@
 				A1B2C3D4E5F600010000AF05 /* moons_core.cc in Sources */,
 				A1B2C3D4E5F600010000AF07 /* seasons.cc in Sources */,
 				A1B2C3D4E5F600010000AF09 /* seasons_core.cc in Sources */,
+				A1B2C3D4E5F600020000AF00 /* colorlut.cc in Sources */,
+				A1B2C3D4E5F600020000AF03 /* hdlights.cc in Sources */,
+				A1B2C3D4E5F600020000AF05 /* lightrender.cc in Sources */,
+				A1B2C3D4E5F600020000AF18 /* relit_climate.cc in Sources */,
+				A1B2C3D4E5F600020000AF1A /* relit_collect.cc in Sources */,
+				A1B2C3D4E5F600020000AF1C /* relit_collect_core.cc in Sources */,
+				A1B2C3D4E5F600020000AF1D /* relit_data.cc in Sources */,
+				A1B2C3D4E5F600020000AF1F /* relit_data_game.cc in Sources */,
+				A1B2C3D4E5F600020000AF20 /* relit_devscript.cc in Sources */,
+				A1B2C3D4E5F600020000AF21 /* relit_frame.cc in Sources */,
+				A1B2C3D4E5F600020000AF24 /* relit_stamp.cc in Sources */,
+				A1B2C3D4E5F600020000B005 /* treelayer.cc in Sources */,
 				E700DCDB1A6E30D8006C8BE4 /* contain.cc in Sources */,
 				E700DE821A6E3497006C8BE4 /* Face_button.cc in Sources */,
 				E700DC231A6E2CE7006C8BE4 /* OggAudioSample.cc in Sources */,

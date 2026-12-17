@@ -746,12 +746,21 @@ void Map_chunk::set_terrain(Chunk_terrain* ter) {
  */
 
 void Map_chunk::add_dependencies(
-		Game_object*   newobj,    // Object to add.
-		Ordering_info& newinfo    // Info. for new object's ordering.
+		Game_object*   newobj,       // Object to add.
+		Ordering_info& newinfo,      // Info. for new object's ordering.
+		bool           older_only    // Only those after newobj in the list.
 ) {
 	Game_object*            obj;    // Figure dependencies.
 	Nonflat_object_iterator next(this);
+	bool                    past = !older_only;
 	while ((obj = next.get_next()) != nullptr) {
+		if (!past) {
+			past = obj == newobj;
+			continue;
+		}
+		if (obj == newobj) {
+			continue;    // (sort_object().)
+		}
 		// cout << "Here " << __LINE__ << " " << obj << endl;
 		/* Compare returns -1 if lt, 0 if dont_care, 1 if gt. */
 		int cmp = Game_object::compare(newinfo, obj);
@@ -884,6 +893,31 @@ inline Map_chunk* Map_chunk::add_outside_dependencies(
 }
 
 /*
+ *  Work out one object's rendering dependencies again, as add() did,
+ *  against this chunk and the 8 round it.  For what's drawn over more of
+ *  the screen than when it was added without having moved (someone
+ *  turning, swinging or lying down where they stand): what it came to
+ *  overlap so was painted in no set order with it until it next stepped.
+ */
+
+void Map_chunk::sort_object(Game_object* obj) {
+	obj->clear_dependencies();
+	Ordering_info ord(gwin, obj);
+	if (!obj->get_lift() && !ord.info.get_3d_height()) {
+		return;    // (As add(): flat, painted first.)
+	}
+	for (int dy = -1; dy <= 1; dy++) {
+		for (int dx = -1; dx <= 1; dx++) {
+			const int ncx = (cx + dx + c_num_chunks) % c_num_chunks;
+			const int ncy = (cy + dy + c_num_chunks) % c_num_chunks;
+			if (Map_chunk* other = map->get_chunk_safely(ncx, ncy)) {
+				other->add_dependencies(obj, ord);
+			}
+		}
+	}
+}
+
+/*
  *  Add a game object to a chunk's list.
  *
  *  Newobj's chunk field is set to this chunk.
@@ -906,14 +940,33 @@ void Map_chunk::add(
 		// Deal with dependencies.
 		// First this chunk.
 		add_dependencies(newobj, ord);
-		if (from_below) {    // Overlaps from below?
-			add_outside_dependencies(cx, INCR_CHUNK(cy), newobj, ord);
-		}
-		if (from_right) {    // Overlaps from right?
-			add_outside_dependencies(INCR_CHUNK(cx), cy, newobj, ord);
-		}
-		if (from_below_right) {
-			add_outside_dependencies(INCR_CHUNK(cx), INCR_CHUNK(cy), newobj, ord);
+		if (Game_object::order_beside && newobj->as_actor()) {
+			// (Relit mode, from f2fdb21.) People, against all 8 chunks round
+			// this one: what's drawn reaches well past its footprint, and what
+			// someone walks under or past in the next chunk was painted in no
+			// set order with them.
+			for (int dy = -1; dy <= 1; dy++) {
+				for (int dx = -1; dx <= 1; dx++) {
+					if (!dx && !dy) {
+						continue;
+					}
+					const int ncx = (cx + dx + c_num_chunks) % c_num_chunks;
+					const int ncy = (cy + dy + c_num_chunks) % c_num_chunks;
+					if (Map_chunk* other = map->get_chunk_safely(ncx, ncy)) {
+						other->add_dependencies(newobj, ord);
+					}
+				}
+			}
+		} else {
+			if (from_below) {    // Overlaps from below?
+				add_outside_dependencies(cx, INCR_CHUNK(cy), newobj, ord);
+			}
+			if (from_right) {    // Overlaps from right?
+				add_outside_dependencies(INCR_CHUNK(cx), cy, newobj, ord);
+			}
+			if (from_below_right) {
+				add_outside_dependencies(INCR_CHUNK(cx), INCR_CHUNK(cy), newobj, ord);
+			}
 		}
 		// See if newobj extends outside.
 		/* Let's try boundary. YES.  This helps with statues through roofs!*/

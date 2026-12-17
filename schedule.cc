@@ -51,6 +51,7 @@
 #include "monstinf.h"
 #include "path.h"
 #include "paths.h"
+#include "relit_shim.h"
 #include "schedule.h"
 #include "sleep_time.h"
 #include "span.h"
@@ -64,7 +65,9 @@
 #include <array>
 #include <string>
 #include <vector>
-
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cerr;
 using std::cout;
 using std::endl;

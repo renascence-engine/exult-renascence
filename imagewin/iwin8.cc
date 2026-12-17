@@ -129,6 +129,14 @@ void Image_window8::apply_gamma_palette(
 	}
 }
 
+void Image_window8::set_albedo_palette(const unsigned char* rgbs, int maxval, int brightness) {
+	std::array<unsigned char, 768> out;
+	apply_gamma_palette(rgbs, maxval, brightness, out);
+	std::copy(out.begin(), out.end(), albedo);
+	// Index 255 is the border colour, which only the live palette has.
+	std::copy(colors + 255 * 3, colors + 256 * 3, albedo + 255 * 3);
+	have_albedo = true;
+}
 /*
  *  Rotate a range of colors.
  */
@@ -140,15 +148,17 @@ void Image_window8::rotate_colors(
 ) {
 	first *= 3;
 	num *= 3;
-	const int      cnt    = abs(num);
-	unsigned char* start  = colors + first;
-	unsigned char* finish = start + cnt;
-	if (num > 0) {
-		// Shift upward.
-		rotate(start, finish - 3, finish);
-	} else {
-		// Shift downward.
-		rotate(start, start + 3, finish);
+	const int cnt = abs(num);
+	for (unsigned char* pal : {colors, albedo}) {
+		unsigned char* start  = pal + first;
+		unsigned char* finish = start + cnt;
+		if (num > 0) {
+			// Shift upward.
+			rotate(start, finish - 3, finish);
+		} else {
+			// Shift downward.
+			rotate(start, start + 3, finish);
+		}
 	}
 
 	if (upd) {    // Take effect now?

@@ -176,10 +176,16 @@ def main():
         is_cc = f.endswith((".cc", ".cpp"))
         is_test = re.search(r"_test\.(cc|h)$", f) is not None
         am = show(branch, os.path.join(d, "Makefile.am")) or ""
+        rel = b    # the name as the nearest parent Makefile.am spells it, when the folder has none (imagewin/relit/x.cc)
+        pd = d
+        while not am and pd:
+            rel = os.path.join(os.path.basename(pd), rel)
+            pd = os.path.dirname(pd)
+            am = show(branch, os.path.join(pd, "Makefile.am")) or ""
         mk = show(branch, os.path.join(d, "module.mk")) or ""
         o_re = re.compile(r"(^|[\s\\])" + re.escape(stem) + r"\.o(\s|\\|$)", re.M)
         r = {}
-        r["am"] = re.search(r"(?<![\w.])" + re.escape(b) + r"(?![\w.])", am) is not None
+        r["am"] = re.search(r"(?<![\w./])" + re.escape(rel) + r"(?![\w.])", am) is not None
         if is_test:
             r.update({"mk": None, "mingw": None, "vcx": None, "flt": None, "pbx": None})
         else:
@@ -212,7 +218,7 @@ def main():
     cf_bin, cf_ver = find_clang_format()
     touched = [f for f in git("diff", "--name-only", "--diff-filter=ACMR", "%s...%s" % (base, branch)).split("\n")
                if f.endswith(SRC_EXT)]
-    ignore = [l.strip() for l in (show(base, ".clang-format-ignore") or "").splitlines()
+    ignore = [l.strip() for l in (show(base, ".clang-format-ignore") or show(branch, ".clang-format-ignore") or "").splitlines()
               if l.strip() and not l.startswith("#")]
     touched = [f for f in touched if not any(fnmatch.fnmatch(f, p) for p in ignore)]
     if not cf_bin:

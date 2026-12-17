@@ -2273,3 +2273,5 @@
 0x13B1:Draw the Modern world map from the game's own map in fine detail. The first time it is made in the background from your game files, which can take a minute.
 0x13B2:Drawing the detailed map: %1%
 0x13B3:Landmark
+0x13C0:Relit light
+0x13C1:Lights the world on the graphics card, with shadows, glow, bloom and a lit night, ported from Britannia Relit. Black Gate and Serpent Isle, with no weather, water or sea yet. Needs a Windows PC with Vulkan; anywhere else it falls back to the shaded or original light. Takes effect after a restart. Off: the original game.
