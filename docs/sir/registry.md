@@ -507,3 +507,13 @@ Branch `feature/relit-port`, cut from `fix/upstream-sync-2026-12-12` 56970e0ff (
 | Config keys (Relit reference, read as theirs, all default as in the reference) | `config/video/hd_lighting` (old name of `relit/mode`), `hd_bloom`, `hd_tilt_shift`, `hd_vignette`, `hd_stereo`, `hd_ambient_occlusion`, `hd_terrain`, `hd_crt`, `hd_water`, `hd_weather`, `hd_seasons`, `hd_clouds`, `hd_quality`, `hd_effects/*` | Added to the `config/video/hd_*` prefix of this block. Each has a row in `data/mui_config_keys.txt` (wiring commit). |
 | Environment | `EXULT_DEV_SCRIPT`, `EXULT_SHIM_STEP_MS` | Test hooks, compiled only with `RELIT_CAPTURE_SHIM`. `EXULT_HIDDEN_WINDOW` is gpu-scaling's hook, read in every build; the shim uses it too. |
 | Key actions, usecode intrinsics, save files | none | |
+---
+## 35. relit-weather block (17 Dec 2026, Graphics stream, edition T)
+Branch `feature/relit-weather`, cut from `feature/relit-port-r2` (declared dependency: the Relit port). Card: `.agents/tasks/pm/cards/relit-weather.md`. Doc: `docs/relit_weather.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x13D0-0x13DF | Reserved for the phase 3 preview's "Ground now" cheat row. None used in phase 2. |
+| Config keys | none | The weather reads the existing `video/hd_weather` and `video/hd_seasons`. |
+| Patch-folder data files | `hd_lights.txt` rows `weather_region` and `climate` | `weather_region x y r wet storm fog cold gloom dry mild` (one per region, `[bg]` and `[si]`), `climate history_hours=360`. Read only when Relit mode is on; with no rows the sky is the same everywhere. |
+| Environment | none | Dev script commands (`wetness`, `snowcover`, `ice`, `gale`, `overcast`, `sea`, `date`, `climate`, `fx`) are compiled only with `RELIT_CAPTURE_SHIM`. |
+| Key actions, usecode intrinsics, save files, flx.in entries | none | |
