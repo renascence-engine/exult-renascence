@@ -103,7 +103,6 @@ public:
 	virtual bool                      renders_to_buffer() const = 0;
 	virtual std::vector<Speech_voice> voices() const            = 0;
 
-
 	// Never blocks. Replaces whatever is being spoken.
 	virtual void speak(const std::string& utf8, const Speech_request& req) = 0;
 	virtual void stop()                                                    = 0;

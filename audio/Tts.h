@@ -105,7 +105,7 @@ private:
 	bool                            avatar_playing() const;
 	bool                            avatar_is_female() const;
 	void                            speak_now(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker);
-	std::string                     avatar_voice_id;    // As set; empty or auto: another voice of the Avatar's gender.
+	std::string                     avatar_voice_id;      // As set; empty or auto: another voice of the Avatar's gender.
 	bool                            have_held = false;    // A line waits for the Avatar's answer to finish.
 	std::string                     held_text;
 	Speech_kind                     held_kind = Speech_kind::conversation;

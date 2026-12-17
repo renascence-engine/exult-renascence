@@ -570,6 +570,7 @@ namespace {
 			   + std::to_string(rate_pct) + "%\">";
 	}
 }    // namespace
+
 std::string Speech_text::ssml(const std::string& marked, const std::string& language, float pitch, float rate) {
 	std::string out = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\"";
 	if (!language.empty()) {
@@ -1686,7 +1687,8 @@ namespace {
 }    // namespace
 
 std::string Speech_ssml_build(
-		const std::string& text, const Speech_text::Pronounce* pron, const Speech_ssml_pacing& pacing, const std::string& language) {
+		const std::string& text, const Speech_text::Pronounce* pron, const Speech_ssml_pacing& pacing,
+		const std::string& language) {
 	std::string out = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\"";
 	if (!language.empty()) {
 		out += " xml:lang=\"" + xml_escape(language) + "\"";

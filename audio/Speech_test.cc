@@ -173,19 +173,19 @@ namespace {
 	// The English voices installed on James's Mac (29 Nov), then the basic ones.
 	std::vector<Speech_voice> james_voices() {
 		return {
-				{    "std.fred",     "Fred", "en-US", 0, false, 0},
-                {"std.samantha", "Samantha", "en-US", 0, false, 0},
+				{    "std.fred",     "Fred", "en-US", 0, false,  0},
+                {"std.samantha", "Samantha", "en-US", 0, false,  0},
 				{   "std.bells",    "Bells", "en-US", 0,  true, -1},
-                {     "p.jamie",    "Jamie", "en-GB", 2, false, 1},
-				{    "p.serena",   "Serena", "en-GB", 2, false, 2},
-                {    "e.daniel",   "Daniel", "en-GB", 1, false, 1},
-				{     "p.karen",    "Karen", "en-AU", 2, false, 2},
-                {   "p.matilda",  "Matilda", "en-AU", 2, false, 2},
-				{       "p.lee",      "Lee", "en-AU", 2, false, 1},
-                {       "p.ava",      "Ava", "en-US", 2, false, 2},
-				{       "p.zoe",      "Zoe", "en-US", 2, false, 2},
-                {      "p.isha",     "Isha", "en-IN", 2, false, 2},
-				{   "fr.thomas",   "Thomas", "fr-FR", 2, false, 1},
+                {     "p.jamie",    "Jamie", "en-GB", 2, false,  1},
+				{    "p.serena",   "Serena", "en-GB", 2, false,  2},
+                {    "e.daniel",   "Daniel", "en-GB", 1, false,  1},
+				{     "p.karen",    "Karen", "en-AU", 2, false,  2},
+                {   "p.matilda",  "Matilda", "en-AU", 2, false,  2},
+				{       "p.lee",      "Lee", "en-AU", 2, false,  1},
+                {       "p.ava",      "Ava", "en-US", 2, false,  2},
+				{       "p.zoe",      "Zoe", "en-US", 2, false,  2},
+                {      "p.isha",     "Isha", "en-IN", 2, false,  2},
+				{   "fr.thomas",   "Thomas", "fr-FR", 2, false,  1},
 		};
 	}
 
@@ -596,7 +596,9 @@ namespace {
 		expect_eq(p.apply("Iolo's and OnlyIpa"), "Eye-oh-low's and OnlyIpa", "an IPA-only entry leaves the plain text alone");
 		expect_eq(p.apply("don't"), "don't", "an apostrophe word with no entry");
 		expect_eq(p.apply("'tis"), "it is", "leading apostrophe");
-		expect_eq(p.apply("'Tis so. Dost thou?"), "it is so. duhst thou?", "the respelling is not given the capital of the written word");
+		expect_eq(
+				p.apply("'Tis so. Dost thou?"), "it is so. duhst thou?",
+				"the respelling is not given the capital of the written word");
 		expect(p.find("iolo") && p.find("iolo")->ipa == "aIo", "find");
 	}
 

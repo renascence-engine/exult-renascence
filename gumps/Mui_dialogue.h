@@ -156,6 +156,7 @@ public:
 	bool user_placed() const {
 		return user_pos;
 	}
+
 	// Who speaks, for read-aloud: the number, sex and kind as well as the name.
 	Speech_speaker speaker_info() const;
 
