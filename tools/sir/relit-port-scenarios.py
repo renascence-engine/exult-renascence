@@ -48,6 +48,14 @@ def main() -> int:
         ok = drawn and (fb if case.name != "relit-on-control" else not fb)
         bad += not ok
         print(f"| {case.name} | {'yes' if fb else 'no'} | {'yes' if drawn else 'no'} | {'PASS' if ok else 'FAIL'} |")
+    print("\n| Health bars | bar seen | no failures | Result |\n|---|---|---|---|")
+    for case in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("healthbars-")):
+        out = case / "run.out"
+        text = out.read_text(errors="replace") if out.is_file() else ""
+        seen = "MUI-TEST PASS health bar over npc 30 yes" in text
+        clean = "MUI-TEST FAIL" not in text and (case.name.endswith("-off") or "RELIT: fallback" not in text)
+        bad += not (seen and clean)
+        print(f"| {case.name} | {'yes' if seen else 'no'} | {'yes' if clean else 'no'} | {'PASS' if seen and clean else 'FAIL'} |")
     print("\n| Scene | runs | base vs base, worst | ours vs base, worst | Result |\n|---|---|---|---|---|")
     where = []
     scenes = sorted({p.name[len("stock-"):p.name.rindex("-")] for p in root.glob("stock-*-base*") if p.is_dir()})

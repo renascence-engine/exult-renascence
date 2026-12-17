@@ -1,0 +1,16 @@
+============================================
+   Exult 1.13.1git: quests/test-suite.log
+============================================
+
+# TOTAL: 5
+# PASS:  5
+# SKIP:  0
+# XFAIL: 0
+# FAIL:  0
+# XPASS: 0
+# ERROR: 0
+
+System information (uname -a): Darwin 25.6.0 Darwin Kernel Version 25.6.0: Fri Nov 20 16:08:15 PST 2026; root:xnu-12377.161.15.702.20~3/RELEASE_ARM64_T6030
+
+.. contents:: :depth: 2
+

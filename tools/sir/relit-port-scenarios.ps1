@@ -103,6 +103,12 @@ if ($want -contains 'fallback') {
 	Run-Case 'fallback-pipeline-failure' $Shim $data $true '' ($hidden + @{ EXULT_RELIT_FAIL_INIT = '1' }) $scene
 	Run-Case 'fallback-corrupt-hd-lights' $Shim $bad $true '' $hidden $scene
 	Run-Case 'relit-on-control' $Shim $data $true '' $hidden $scene    # (Not a fallback: must NOT log it.)
+	# Enemy health bars (Combat::health_bars) with Relit on and off: the bar is seen above the light (on Relit's effects
+	# layer) and, with Relit on, is not in the world buffer. expect-health-bar checks both (gumps/Mui_selftest.cc).
+	$bars = $scene + @('npc-to-avatar 30 3 0', 'set-npc-stat 30 strength 20', 'set-npc-stat 30 health 10',
+		'set-config config/gameplay/combat/health_bars yes', 'wait 500', 'expect-health-bar 30 yes')
+	Run-Case 'healthbars-relit-on' $Shim $data $true '' $hidden $bars
+	Run-Case 'healthbars-relit-off' $Shim $data $false '' $hidden $bars
 }
 if ($want -contains 'stock') {
 	if (-not $Base -or -not $Ours) { throw '-Base and -Ours are needed for the stock cases' }
