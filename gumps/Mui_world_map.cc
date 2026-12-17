@@ -1123,7 +1123,7 @@ void World_map_view::paint(Mui_painter& p) {
 		// The detailed map is being drawn: say how far it has got (the plain picture stays until it is ready).
 		const World_hires& hr = World_hires::get();
 		if (hr.state() == World_hires::State::gathering || hr.state() == World_hires::State::rendering) {
-			const std::string text = replace1(msg(0x13A2, "Drawing the detailed map: %1%"), std::to_string(hr.percent()));
+			const std::string text = replace1(msg(0x13B2, "Drawing the detailed map: %1%"), std::to_string(hr.percent()));
 			const int         tw   = p.text_width(text, Mui_font_role::small);
 			const int         th   = p.line_height(Mui_font_role::small);
 			const TileRect box(rect.x + (rect.w - tw) / 2 - p.px(8), rect.y + rect.h - th - p.px(14), tw + p.px(16), th + p.px(6));
@@ -1780,7 +1780,7 @@ bool Mui_world_map_window::is_tracked(const Item& it) const {
 
 std::string Mui_world_map_window::kind_label(Map_icon icon) const {
 	if (icon == Map_icon::poi && marker_style()) {
-		return msg(0x13A3, "Landmark");    // No type words on the detailed map (James, 16 Dec).
+		return msg(0x13B3, "Landmark");    // No type words on the detailed map (James, 16 Dec).
 	}
 	// One string, the labels in the order of Map_icon, split at '|'.
 	const std::string all_labels = msg(

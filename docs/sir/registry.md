@@ -254,7 +254,7 @@ gpu-scaling | feature/gpu-scaling | 0x1240-0x124F |
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
-worldmap-hires | feature/worldmap-hires | 0x13A0-0x13AF | world-map,modern-ui
+worldmap-hires | feature/worldmap-hires | 0x13B0-0x13BF | world-map,modern-ui
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -488,7 +488,7 @@ Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21;
 Branch `feature/worldmap-hires`, cut from `sir-integration` 63e360709 (batch 24). Card: `.agents/tasks/pm/cards/worldmap-hires.md`. Doc: `docs/worldmap_hires.md`. Edition T.
 | Kind | Allocation | Notes |
 |---|---|---|
-| exultmsg ids | 0x13A0-0x13AF | 0x13A0 Options row "Detailed world map:", 0x13A1 its help, 0x13A2 progress line "Drawing the detailed map: %1%", 0x13A3 "Landmark" (the legend word for a point of interest on the detailed map). 0x13A4-0x13AF free. |
+| exultmsg ids | 0x13B0-0x13BF | 0x13B0 Options row "Detailed world map:", 0x13B1 its help, 0x13B2 progress line "Drawing the detailed map: %1%", 0x13B3 "Landmark" (the legend word for a point of interest on the detailed map). 0x13B4-0x13BF free. |
 | Config keys | `config/video/worldmap/detail` | `yes` by default, in Modern only (Classic and Enhanced never read it). In `data/mui_config_keys.txt`. |
 | Environment | `EXULT_WORLDMAP_CACHE` (folder), `EXULT_WORLDMAP_THREADS` (1-16) | Test hooks: where the cache is kept, and how many threads draw it. |
 | Cache files | `<HOME>/worldmap_cache/si-<stamp>.wmc` | Made at run time from the player's own game files and the patch; never shipped. Caches of other game files are removed after 30 days. |

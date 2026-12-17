@@ -35,7 +35,7 @@ No type words such as "shrine" or "temple". The statue sites (shapes 305 and 724
 `worldmap_poi_si.txt`; the others stay "Landmark". The "Obelisk" rule (shape 812, an iron maiden) is gone. A mod's own
 `shrine` regions still work.
 ## Config, ids, tests
-`config/video/worldmap/detail` (yes; Options row "Detailed world map"); strings 0x13A0-0x13A3 (registry section 33).
+`config/video/worldmap/detail` (yes; Options row "Detailed world map"); strings 0x13B0-0x13B3 (registry section 33).
 Tests: `quests/worldmap_render_test` (`make check`), `tools/mui/tests/worldmap-hires.mui` (headless, run with
 `EXULT_WORLDMAP_CACHE` set to a scratch folder). `worldmap.mui`, `worldmap-art.mui` and `batch10-combined.mui` switch
 the detail off: they test the plain picture.
