@@ -1250,6 +1250,14 @@ void Game_window::trace_dirty_obj(const Game_object* obj, const TileRect& r) con
 	}
 }
 #endif
+#ifdef RELIT_CAPTURE_SHIM
+void Game_window::trace_all_dirty(const char* file, int line) const {
+	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
+	if (trace) {
+		std::cout << "[dirtyall] " << SDL_GetTicks() << " " << file << ":" << line << std::endl;
+	}
+}
+#endif
 #if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
 extern "C" char __ImageBase;    // (Test build: to name who adds a big dirty area, with nm.)
 #endif

@@ -859,7 +859,14 @@ public:
 	// Paint 'dirty' rectangle.
 	void paint_dirty();
 
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build, EXULT_TRACE_DIRTY: who asks for the whole window.)
+	void trace_all_dirty(const char* file, int line) const;
+	void set_all_dirty(const char* file = __builtin_FILE(), int line = __builtin_LINE()) {    // Whole window.
+		trace_all_dirty(file, line);
+#else
 	void set_all_dirty() {    // Whole window.
+#endif
 		dirty = TileRect(win->get_start_x(), win->get_start_y(), win->get_full_width(), win->get_full_height());
 		if (dirty_apart) {
 			dirty_rects.assign(1, dirty);
