@@ -257,6 +257,8 @@ sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
 worldmap-hires | feature/worldmap-hires | 0x13B0-0x13BF | world-map,modern-ui
+relit-port | feature/relit-port | 0x13C0-0x13CF | gpu-scaler-device,relit-harness
+clip-pack | feature/clip-pack-r2 | 0x13D0-0x13DF | 
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -486,7 +488,7 @@ Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21;
 | `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
 | Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | |
-| voice-pack block (14 Dec 2026, rebased) | exultmsg 0x13C0-0x13CF (0x13C0 "Voice clips", 0x13C1 its help, 0x13C2 "Voice clips for barks", 0x13C3 its help; 0x13C4-0x13CF free); config `config/audio/voice/{enabled,path,barks}` (not under `config/audio/tts/`, so a pack plays with Read aloud off); patch-folder pack `<PATCH>/voice/<game>/index.tsv` and `clips/` (never bundled or committed); env `EXULT_VOICE_LOG`; test usecode 0x2100-0x2109 (`tests/sir/clip_pack.uc`); manifest rows `audio/voice_clips`, `audio/voice_clip_barks` | Feature `feature/clip-pack-r2`, edition T, depends on `feature/tts-voices-r2`. Moved from 0x13A0-0x13AF because batch 25 gave 0x13A0-0x13A3 to ui-font-size and 0x13B0-0x13BF to worldmap-hires. No key action, intrinsic, save file or `flx.in` entry. |
+| voice-pack block (14 Dec 2026, rebased) | exultmsg 0x13D0-0x13DF (0x13D0 "Voice clips", 0x13D1 its help, 0x13D2 "Voice clips for barks", 0x13D3 its help; 0x13D4-0x13DF free); config `config/audio/voice/{enabled,path,barks}` (not under `config/audio/tts/`, so a pack plays with Read aloud off); patch-folder pack `<PATCH>/voice/<game>/index.tsv` and `clips/` (never bundled or committed); env `EXULT_VOICE_LOG`; test usecode 0x2100-0x2109 (`tests/sir/clip_pack.uc`); manifest rows `audio/voice_clips`, `audio/voice_clip_barks` | Feature `feature/clip-pack-r2`, edition T, depends on `feature/tts-voices-r2`. Moved from 0x13A0-0x13AF because batch 25 gave 0x13A0-0x13A3 to ui-font-size and 0x13B0-0x13BF to worldmap-hires. No key action, intrinsic, save file or `flx.in` entry. |
 ---
 ## 33. worldmap-hires block (16 Dec 2026, Screens stream)
 Branch `feature/worldmap-hires`, cut from `sir-integration` 63e360709 (batch 24). Card: `.agents/tasks/pm/cards/worldmap-hires.md`. Doc: `docs/worldmap_hires.md`. Edition T.
@@ -497,3 +499,14 @@ Branch `feature/worldmap-hires`, cut from `sir-integration` 63e360709 (batch 24)
 | Environment | `EXULT_WORLDMAP_CACHE` (folder), `EXULT_WORLDMAP_THREADS` (1-16) | Test hooks: where the cache is kept, and how many threads draw it. |
 | Cache files | `<HOME>/worldmap_cache/si-<stamp>.wmc` | Made at run time from the player's own game files and the patch; never shipped. Caches of other game files are removed after 30 days. |
 | Patch-folder data files, `flx.in` entries, usecode intrinsics, key actions, save files | none | `worldmap_poi_si.txt` (existing) is edited: the shrine rule becomes a landmark rule and the obelisk rule goes. |
+---
+## 34. relit-port block (14 Dec 2026, Graphics stream, edition T)
+Branch `feature/relit-port`, cut from `fix/upstream-sync-2026-12-12` 56970e0ff (declared dependencies: the SDL_GPU scaler device in `imagewin/imagewin.cc`, and the harness `feature/relit-harness`, brought in by path). Card: `.agents/tasks/pm/cards/relit-port.md`. Doc: `docs/relit_port.md`. Section 28 is the relit-tier block, which is not in this base.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x13C0-0x13CF | Relit mode option row, help, and fallback messages. 0x1340-0x134F is relit-tier's block. |
+| Config keys | `config/video/relit/mode`, `config/video/hd_lut`, `config/video/hd_lut_strength` | `mode` is `off` or `on`, default `off` (off: identical to stock). `hd_lut` names a `.cube` look, default none. `hd_lut_strength` 0-100. Each goes in `data/mui_config_keys.txt` in the wiring commit. |
+| Patch-folder data files | `hd_lights.txt` | Light rows plus per-game rows (`calendar`, `sky`, `palettes`, `shore`, `material`). Read only when Relit mode is on; with no file or row the reference values apply. Bundled `data/hd_lights.txt` holds `[bg]`. |
+| Config keys (Relit reference, read as theirs, all default as in the reference) | `config/video/hd_lighting` (old name of `relit/mode`), `hd_bloom`, `hd_tilt_shift`, `hd_vignette`, `hd_stereo`, `hd_ambient_occlusion`, `hd_terrain`, `hd_crt`, `hd_water`, `hd_weather`, `hd_seasons`, `hd_clouds`, `hd_quality`, `hd_effects/*` | Added to the `config/video/hd_*` prefix of this block. Each has a row in `data/mui_config_keys.txt` (wiring commit). |
+| Environment | `EXULT_DEV_SCRIPT`, `EXULT_SHIM_STEP_MS` | Test hooks, compiled only with `RELIT_CAPTURE_SHIM`. `EXULT_HIDDEN_WINDOW` is gpu-scaling's hook, read in every build; the shim uses it too. |
+| Key actions, usecode intrinsics, save files | none | |

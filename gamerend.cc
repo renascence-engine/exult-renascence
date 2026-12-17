@@ -38,10 +38,14 @@
 #include "gamemap.h"
 #include "gamewin.h"
 #include "health_bars_core.h"
+#include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
 #include "objiter.h"
 #include "perf.h"
+#include "relit/gbuffer.h"
+#include "relit_data.h"
 #include "shadedlight.h"
+#include "treelayer.h"
 #include "ui_frame_timing.h"
 
 #include <algorithm>
@@ -201,6 +205,8 @@ int Game_render::paint_map(
 	Game_map*      map  = gwin->map;
 	Shape_manager* sman = gwin->shape_man;
 	render_seq++;    // Increment sequence #.
+	order_next = 0;
+	order_stack.clear();
 	gwin->painted = true;
 
 	const int scrolltx      = gwin->scrolltx;
@@ -310,6 +316,10 @@ static int Get_light_strength(const Game_object* obj, const Game_object* av, int
 
 int Game_render::get_light_strength(const Game_object* obj, const Game_object* av) const {
 	const Shape_info& info = obj->get_info();
+	// (Relit mode: what hd_lights.txt lists as 'unlit' doesn't count for the palette either.)
+	if (Game_window::get_instance()->is_hd_lighting_on() && Relit_data::get().is_unlit(obj->get_shapenum())) {
+		return 0;
+	}
 	return Get_light_strength(obj, av, info.get_object_light(obj->get_framenum()));
 }
 
@@ -339,7 +349,9 @@ void Game_window::paint(
 		return;
 	}
 	const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::paint);
-	if (main_actor && Shaded_light::get().prepare_paint()) {
+	// Relit mode (its G-buffer is allocated) and shaded light are never both used.
+	const bool relit = win->get_ib8()->get_gbuffer() != nullptr;
+	if (main_actor && !relit && Shaded_light::get().prepare_paint()) {
 		// The lighting changed, so the whole game area is painted again.
 		const int x1 = std::max(x + w, get_width());
 		const int y1 = std::max(y + h, get_height());
@@ -348,68 +360,120 @@ void Game_window::paint(
 		w            = x1 - x;
 		h            = y1 - y;
 	}
-	if (main_actor) {
+	if (main_actor && !relit) {
 		// Shadows reach past the rectangle of what moved.
 		Shaded_light::get().widen_paint(x, y, w, h);
 	}
 	// This will adjust and clip the rectangle as appropriate, it may end up
-	// bigger or smaller
-	win->BeginPaintIntoGuardBand(&x, &y, &w, &h);
+	// bigger or smaller.  (With the Relit lighting, the world's also painted
+	// into a margin round the window that isn't shown, for shadows cast from
+	// just off the screen.)
+	const int margin = win->get_paint_margin();
+	if (margin) {
+		win->BeginPaintMargin(x, y, w, h);
+	} else {
+		win->BeginPaintIntoGuardBand(&x, &y, &w, &h);
+	}
 	int gx = x;
 	int gy = y;
 	int gw = w;
 	int gh = h;
-	if (gx < 0) {
-		gw += x;
-		gx = 0;
-	}
-	if ((gx + gw) > get_width()) {
-		gw = get_width() - gx;
-	}
-	if (gy < 0) {
-		gh += gy;
-		gy = 0;
-	}
-	if ((gy + gh) > get_height()) {
-		gh = get_height() - gy;
+	if (!margin) {    // (With the margin, the rectangle's already fitted.)
+		if (gx < 0) {
+			gw += x;
+			gx = 0;
+		}
+		if ((gx + gw) > get_width()) {
+			gw = get_width() - gx;
+		}
+		if (gy < 0) {
+			gh += gy;
+			gy = 0;
+		}
+		if ((gy + gh) > get_height()) {
+			gh = get_height() - gy;
+		}
 	}
 	win->set_clip(gx, gy, gw, gh);    // Clip to this area.
 
 	int        light_sources = 0;
 	const bool full_paint    = !gx && !gy && gw == get_width() && gh == get_height();
 
+	// With the Relit lighting, roofs hidden while inside go on the ceiling
+	// layer, cleared here like the area being repainted.
+	if (Image_buffer8* ceil = win->get_ceiling_buffer()) {
+		ceil->set_clip(gx, gy, gw, gh);
+		ceil->set_gstamp(Gbuf_stamp::constant(Gbuf::unlit_pixel));
+		ceil->fill8(0, gw, gh, gx, gy);
+	}
+	// Glass things go on the glass layer; clear it like the area repainted.
+	if (Image_buffer8* glass = win->get_glass_buffer()) {
+		glass->set_clip(gx, gy, gw, gh);
+		glass->fill8(255, gw, gh, gx, gy);
+	}
 	if (main_actor) {
-		Shaded_light::get().begin_paint(*win, full_paint);
+		if (!relit) {
+			Shaded_light::get().begin_paint(*win, full_paint);
+		}
+		if (relit) {
+			Tree_layer::get().begin_pass(this, gx, gy, gw, gh);
+		}
 		light_sources = render->paint_map(gx, gy, gw, gh);
-		Shaded_light::get().end_paint(*win, full_paint);
+		if (relit) {
+			Tree_layer::get().end_pass(this);
+		}
+		if (!relit) {
+			Shaded_light::get().end_paint(*win, full_paint);
+		}
 	} else {
 		win->fill8(0);
-		Shaded_light::get().drop_overlay(*win);
+		if (!relit) {
+			Shaded_light::get().drop_overlay(*win);
+		}
 	}
 
-	effects->paint();    // Draw sprites.
-	if (Combat::health_bars) {
-		paint_health_bars();
+	// Draw sprites.  With the Relit lighting, explosions and spells go on
+	// its effects layer, cleared here like the area being repainted.
+	Image_buffer8* fx = win->get_fx_buffer();
+	if (fx) {
+		fx->set_clip(gx, gy, gw, gh);
+		fx->fill8(255, gw, gh, gx, gy);
 	}
-	if (main_actor) {
+	effects->paint(fx);
+	if (Combat::health_bars) {
+		// With Relit the bars go on the same layer, above the lighting and
+		// out of the G-buffer; otherwise straight into the window.
+		Image_buffer8* prev = fx ? push_render_target(fx) : nullptr;
+		paint_health_bars();
+		if (fx) {
+			pop_render_target(prev);
+		}
+	}
+	if (main_actor && !relit) {
 		Shaded_light::get().finish_paint(*win, full_paint);
 	}
+	// (The margin's only for the world: the rest is painted in the window.)
+	win->EndPaintMargin();
 
 	win->set_clip(x, y, w, h);    // Clip to this area.
-	// Fill black into unpainted regions
-	if (y < 0) {
-		win->fill8(pal->get_border_index(), w, -y, x, y);    // Region above window
-	}
-	if (x < 0) {
-		win->fill8(pal->get_border_index(), -x, get_height(), x,
-				   0);    // Region left of window
-	}
-	if ((x + w) > get_width()) {
-		win->fill8(pal->get_border_index(), (x + w) - get_width(), get_height(), get_width(), 0);    // Region right of window
-	}
-	if ((y + h) > get_height()) {
-		win->fill8(pal->get_border_index(), w, (y + h) - get_height(), x,
-				   get_height());    // below window
+	// Fill black into unpainted regions.  (With the Relit margin the world's
+	// painted there, so it scrolls whole; the borders are covered on the
+	// screen instead.)
+	if (!margin) {
+		if (y < 0) {
+			win->fill8(pal->get_border_index(), w, -y, x, y);    // Region above window
+		}
+		if (x < 0) {
+			win->fill8(pal->get_border_index(), -x, get_height(), x,
+					   0);    // Region left of window
+		}
+		if ((x + w) > get_width()) {
+			win->fill8(pal->get_border_index(), (x + w) - get_width(), get_height(), get_width(), 0);    // Region right of window
+		}
+		if ((y + h) > get_height()) {
+			win->fill8(pal->get_border_index(), w, (y + h) - get_height(), x,
+					   get_height());    // below window
+		}
 	}
 
 	gump_man->paint(false);
@@ -420,7 +484,8 @@ void Game_window::paint(
 	gump_man->paint(true);
 
 	// Complete repaint?
-	if (!gx && !gy && gw == get_width() && gh == get_height() && main_actor) {
+	const bool whole = margin ? gx <= 0 && gy <= 0 && gx + gw >= get_width() && gy + gh >= get_height() : full_paint;
+	if (whole && main_actor) {
 		// Look for lights.
 		Actor*    party[9];    // Get party, including Avatar.
 		const int cnt           = get_party(party, 1);
@@ -437,10 +502,10 @@ void Game_window::paint(
 		}
 		// Set palette for lights.  Shaded light lights the world itself, so
 		// the clock picks palettes with the lamps ignored.
-		clock->set_light_source(Shaded_light::get().lighting_enabled() ? 0 : carried_light + light_sources, in_dungeon);
+		clock->set_light_source(!relit && Shaded_light::get().lighting_enabled() ? 0 : carried_light + light_sources, in_dungeon);
 	}
 
-	if (main_actor) {
+	if (main_actor && !relit) {
 		// Gumps and text stay unlit under the full-colour light overlay.
 		Shaded_light::get().finish_overlay(*win);
 	}
@@ -589,8 +654,12 @@ void Game_render::paint_chunk_flats(
 		int cx, int cy,       // Chunk coords (0 - 12*16).
 		int xoff, int yoff    // Pixel offset of top-of-screen.
 ) {
-	Game_window* gwin  = Game_window::get_instance();
-	Map_chunk*   olist = gwin->map->get_chunk(cx, cy);
+	Game_window* gwin = Game_window::get_instance();
+	if (gwin->win->get_ib8()->get_gbuffer()) {    // Relit mode: recorded in its G-buffer (relit_stamp.cc).
+		relit_paint_chunk_flats(cx, cy, xoff, yoff);
+		return;
+	}
+	Map_chunk* olist = gwin->map->get_chunk(cx, cy);
 	// Paint flat tiles.
 	Image_buffer8* cflats = olist->get_rendered_flats();
 	if (cflats) {
@@ -610,7 +679,11 @@ void Game_render::paint_chunk_flat_rles(
 		int xoff, int yoff    // Pixel offset of top-of-screen.
 ) {
 	ignore_unused_variable_warning(xoff, yoff);
-	Game_window*         gwin  = Game_window::get_instance();
+	Game_window* gwin = Game_window::get_instance();
+	if (gwin->win->get_ib8()->get_gbuffer()) {    // Relit mode (relit_stamp.cc).
+		relit_paint_chunk_flat_rles(cx, cy, xoff, yoff);
+		return;
+	}
 	Map_chunk*           olist = gwin->map->get_chunk(cx, cy);
 	Flat_object_iterator next(olist);    // Do flat RLE objects.
 	Game_object*         obj;
@@ -670,6 +743,11 @@ int Game_render::paint_chunk_objects(
  */
 
 void Game_render::paint_object(Game_object* obj) {
+	if (Game_window::get_instance()->get_win()->get_ib8()->get_gbuffer()) {
+		// Relit mode: its own painter order, recording each object in the G-buffer (relit_stamp.cc).
+		relit_paint_object(obj);
+		return;
+	}
 	const int lift = obj->get_lift();
 	if (lift >= skip) {
 		return;
@@ -712,13 +790,93 @@ void Game_render::paint_object(Game_object* obj) {
  */
 
 void Game_window::paint_dirty() {
-	effects->update_dirty_text();
-
-	TileRect box = clip_to_win(dirty);
-	if (box.w > 0 && box.h > 0) {
-		paint(box);    // (Could create new dirty rects.)
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build: the reference's timers, for bench-5080.sh.)
+	Relit_shim::Prof& prof = Relit_shim::prof();
+	prof.cam_x             = scrolltx * c_tilesize + scrolltx_lo;
+	prof.cam_y             = scrollty * c_tilesize + scrollty_lo;
+	if (main_actor) {
+		get_shape_location(main_actor, prof.av_x, prof.av_y);
 	}
-	clear_dirty();
+#endif
+	effects->update_dirty_text();
+#ifdef RELIT_CAPTURE_SHIM
+	const Uint64 prof_t0 = SDL_GetPerformanceCounter();
+#endif
+
+	// Trees the lighting draws apart from the picture (treelayer.h): if they're to be from now on, or no longer,
+	// everything's painted again.
+	Tree_layer::get().sync(this);
+	// Relit mode: each area by itself when that paints less than half of their union (two flames at either side of
+	// the view), else the union (people walking about the middle: painting each would redo the chunks and objects
+	// between them). (Changed from f2fdb21, which always paints each: our paint calls cost more apiece.)
+	long apart_area = 0;
+	for (const TileRect& r : dirty_rects) {
+		const TileRect c = clip_to_win(r);
+		apart_area += c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
+	}
+	const TileRect whole = clip_to_win(dirty);
+#ifdef RELIT_CAPTURE_SHIM
+	static const bool trace_dirty = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;    // (Test build: what's painted.)
+	if (trace_dirty) {
+		std::cout << "[dirty] " << SDL_GetTicks() << " union " << whole.x << "," << whole.y << " " << whole.w << "x" << whole.h
+				  << " rects " << dirty_rects.size() << " area " << apart_area;
+		for (const TileRect& r : dirty_rects) {
+			std::cout << " [" << r.x << "," << r.y << " " << r.w << "x" << r.h << "]";
+		}
+		std::cout << std::endl;
+	}
+#endif
+	if (dirty_apart && dirty_rects.size() > 1 && 2 * apart_area < long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
+		// (Clipped to the window, as ours is.)
+		std::vector<TileRect> rects;
+		rects.swap(dirty_rects);    // (Painting could add new ones.)
+		// Relit mode: a burst (the base animates objects on the same tick, ~40 small areas at once) is spread over
+		// the next frames, about a sixteenth of the window a frame; the areas left stay dirty for the next frame.
+		// (Not in the reference. Not while the test build is held still, so a capture paints all at once.)
+		long budget = long(get_width()) * get_height() / 16;
+#ifdef RELIT_CAPTURE_SHIM
+		if (Relit_shim::still()) {
+			budget = -1;
+		}
+#endif
+		long                  painted_area = 0;
+		std::vector<TileRect> later;
+		for (const TileRect& r0 : rects) {
+			// (A swaying tree comes a little way out of its place: what's painted next to one is told it's there.)
+			TileRect r = r0;
+			if (win->get_tree_tracking()) {
+				r.enlarge(Tree_layer::reach);
+			}
+			TileRect box = clip_to_win(r);
+			if (box.w <= 0 || box.h <= 0) {
+				continue;
+			}
+			if (budget >= 0 && painted_area > 0 && painted_area + long(box.w) * box.h > budget) {
+				later.push_back(r0);    // (As it was: grown again when painted, not on every frame it waits.)
+				continue;
+			}
+			paint(box);
+			painted_area += long(box.w) * box.h;
+		}
+		clear_dirty();
+		for (const TileRect& r : later) {
+			add_dirty(r);
+		}
+	} else {
+		TileRect grown = dirty;
+		if (win->get_tree_tracking()) {
+			grown.enlarge(Tree_layer::reach);
+		}
+		TileRect box = clip_to_win(grown);
+		if (box.w > 0 && box.h > 0) {
+			paint(box);    // (Could create new dirty rects.)
+		}
+		clear_dirty();
+	}
+#ifdef RELIT_CAPTURE_SHIM
+	prof.paint = Relit_shim::micros_since(prof_t0);
+#endif
 }
 
 /*
@@ -742,6 +900,21 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 	// The blackness is a roof at the dungeon's lift in the scene record.
 	Shaded_light* const shaded = Shaded_light::recording();
 	const int           roof   = static_cast<int>(gwin->in_dungeon);
+	// Round an ice cave (Serpent Isle) it's the pale colour of ice, not black: the snow and ice the cave lies in.  Lit as
+	// that, at the height of the cave's roof; left as a flat colour it glared, the brightest thing in view beside the
+	// dark cave.
+	Image_buffer8*   ib   = gwin->get_win()->get_ib8();
+	const bool       ice  = index != 0 && ib->get_gbuffer();
+	const Gbuf_stamp prev = ib->get_gstamp();
+	if (ice) {
+		ib->set_gstamp(Gbuf_stamp::constant(Gbuf::pack(std::min(off, 255), 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Snow)));
+	}
+	auto fill = [&](int w, int h, int x, int y) {
+		gwin->win->fill8(index, w, h, x, y);
+		if (ice) {
+			ib->gstamp_rect(x, y, w, h);
+		}
+	};
 
 	// For each chunk that might be renderable
 	for (int cy = start_chunky; cy != stop_chunky; cy = INCR_CHUNK(cy)) {
@@ -754,7 +927,7 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 			// Need the chunk cache (needs to be setup!)
 			Map_chunk* mc = gwin->map->get_chunk(cx, cy);
 			if (!mc->has_dungeon()) {
-				gwin->win->fill8(index, c_tilesize * c_tiles_per_chunk, c_tilesize * c_tiles_per_chunk, xoff, y);
+				fill(c_tilesize * c_tiles_per_chunk, c_tilesize * c_tiles_per_chunk, xoff, y);
 				if (shaded) {
 					shaded->record_plane(xoff, y, c_chunksize, c_chunksize, roof, shaded_face_top);
 				}
@@ -776,7 +949,7 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 					// If not blocked and have area,
 					else if (w) {
 						// Draw blackness
-						gwin->win->fill8(index, w, c_tilesize, x, y);
+						fill(w, c_tilesize, x, y);
 						if (shaded) {
 							shaded->record_plane(x, y, w, c_tilesize, roof, shaded_face_top);
 						}
@@ -796,7 +969,7 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 
 				// If we have an area, paint it.
 				if (w) {
-					gwin->win->fill8(index, w, c_tilesize, x, y);
+					fill(w, c_tilesize, x, y);
 					if (shaded) {
 						shaded->record_plane(x, y, w, c_tilesize, roof, shaded_face_top);
 					}
@@ -807,4 +980,5 @@ void Game_render::paint_blackness(int start_chunkx, int start_chunky, int stop_c
 			}
 		}
 	}
+	ib->set_gstamp(prev);
 }

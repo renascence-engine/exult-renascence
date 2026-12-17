@@ -2755,8 +2755,11 @@ namespace {
 				const int      health     = npc->get_property(static_cast<int>(Actor::health));
 				const TileRect shape      = gwin->get_shape_rect(npc);
 				const auto     bar        = Health_bar_place(health, max_health, shape.x, shape.y, shape.w);
-				const auto     snap       = [&](std::vector<int>& out) {
-                    Image_buffer8* ib = gwin->get_win()->get_ib8();
+				// With the Relit lighting the bars go on its effects layer (above the light, out of the G-buffer);
+				// otherwise they are in the window's own buffer.
+				Image_buffer8* const fx_layer = gwin->get_win()->get_fx_buffer();
+				Image_buffer8* const world    = gwin->get_win()->get_ib8();
+				const auto           snap     = [&](Image_buffer8* ib, std::vector<int>& out) {
                     out.clear();
                     for (int y = bar.edge.y; y < bar.edge.y + bar.edge.h; y++) {
                         for (int x = bar.edge.x; x < bar.edge.x + bar.edge.w; x++) {
@@ -2765,27 +2768,34 @@ namespace {
                     }
                     const bool seen = bar.left.w > 0;
                     out.push_back(seen ? ib->get_pixel8(bar.left.x, bar.left.y) : -1);
-				};
-				std::vector<int> off;
-				std::vector<int> on;
+                };
+				Image_buffer8* const shown_in = fx_layer ? fx_layer : world;
+				std::vector<int>     off;
+				std::vector<int>     on;
+				std::vector<int>     world_off;
+				std::vector<int>     world_on;
 				gwin->set_all_dirty();
 				gwin->paint();
-				snap(on);    // As the option stands.
+				snap(shown_in, on);    // As the option stands.
+				snap(world, world_on);
 				Combat::health_bars = false;
 				gwin->set_all_dirty();
 				gwin->paint();
-				snap(off);
+				snap(shown_in, off);
+				snap(world, world_off);
 				Combat::health_bars = saved;
 				gwin->set_all_dirty();
 				gwin->paint();
 				const bool on_screen = bar.edge.x >= 0 && bar.edge.y >= 0 && bar.edge.x + bar.edge.w <= gwin->get_width()
 									   && bar.edge.y + bar.edge.h <= gwin->get_height();
 				const bool differs = off != on;
+				// Relit: the world buffer (the G-buffer's colour plane) must be the same with the bars on or off.
+				const bool world_clean = !fx_layer || world_on == world_off;
 				if (want == "yes") {
-					const bool shown = on_screen && Health_bar_wanted(health, max_health) && differs
+					const bool shown = on_screen && Health_bar_wanted(health, max_health) && differs && world_clean
 									   && (bar.left.w == 0 || on.back() == green);
 					expect(shown, "health bar over npc " + rest,
-						   std::string(on_screen ? "" : "off screen, ") + (differs ? "drawn" : "nothing drawn"));
+						   std::string(on_screen ? "" : "off screen, ") + (differs ? (world_clean ? "drawn" : "drawn into the world buffer") : "nothing drawn"));
 				} else {
 					expect(on_screen && !differs, "no health bar over npc " + rest,
 						   std::string(on_screen ? "" : "off screen, ") + (differs ? "a bar was drawn" : "none"));

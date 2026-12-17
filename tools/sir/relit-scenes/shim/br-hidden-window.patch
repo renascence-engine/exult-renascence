@@ -1,0 +1,14 @@
+Harness shim point 1 (test only): create the game window hidden when EXULT_HIDDEN_WINDOW is set.
+Applied to Britannia Relit f2fdb21 in a separate clone (C:\sir\relit-ref\br-hidden); br-clean stays unmodified.
+diff --git a/imagewin/imagewin.cc b/imagewin/imagewin.cc
+index f47749e..8b230b3 100644
+--- a/imagewin/imagewin.cc
++++ b/imagewin/imagewin.cc
+@@ -673,7 +673,7 @@ Image_buffer8* Image_window::get_ceiling_buffer() {
+ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
+ 	int    hwdepth = bpp;
+-	uint32 flags   = SDL_WINDOW_HIGH_PIXEL_DENSITY;
++	uint32 flags   = SDL_WINDOW_HIGH_PIXEL_DENSITY | (SDL_getenv("EXULT_HIDDEN_WINDOW") ? SDL_WINDOW_HIDDEN : 0);    // SIR harness: hidden window
+ 	hwdepth        = Get_best_bpp(w, h, hwdepth);
+ 	if (!hwdepth) {
+ 		return false;

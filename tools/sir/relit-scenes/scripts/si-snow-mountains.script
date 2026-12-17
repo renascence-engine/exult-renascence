@@ -1,0 +1,13 @@
+# si-snow-mountains: Snow mountains
+# Phase 1 scene script, dev-script text. The runner (run-scenes.ps1) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@ and joins the
+# lines with ';' into EXULT_DEV_SCRIPT. Blank lines and lines starting with '#' are dropped. Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1 (time queue frozen from the first frame); the runner sets it.
+tp 1566 940 0
+god on
+time @HOUR@ @MIN@
+# phase 1 leaves water (1) and air (2) out; the reference has the same skippass
+skippass @SKIP@
+wait 1500
+still on
+dump @DUMP@
+quit

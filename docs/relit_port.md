@@ -1,0 +1,70 @@
+# Relit light (Britannia Relit port, phase 1)
+
+Edition T (shared technology). Card: `.agents/tasks/pm/cards/relit-port.md` in the project repo. Registry block: `docs/sir/registry.md` section 29.
+
+Relit light is an opt-in lighting mode for strong GPUs. It draws the world into a G-buffer and lights it with GPU passes: shadows from walls and trees, glow, bloom, ambient occlusion, a lit night. It is a port of the renderer in Britannia Relit (`britannia-relit/britannia-relit`, commit f2fdb21, GPL-2.0-or-later). Phase 1 covers the Black Gate light only.
+
+With the mode off, or with no `hd_lights.txt`, the game is the same as stock. Shaded light and Classic are not changed (`shadedlight.cc` and `shadedgrid.cc` are not edited).
+
+## How it works
+
+1. `Game_window::paint` stamps each object's flats, walls and shapes into the G-buffer beside the normal indexed frame (`relit_stamp.cc`, hooks in `gamerend.cc` and `imagewin/ibuf8.h`). The stamp rules sit next to the shaded light hooks and are mutually exclusive with them.
+2. `Game_window::update_lighting` and `collect_lights` (`relit_frame.cc`, `relit_collect.cc`) gather the lights, the walkers (people as capsule shadows), the window glow sources, the sun and moon state and the palette.
+3. `imagewin/relit/lightrender.cc` runs the passes on the existing SDL_GPU device (`screen_renderer` in `imagewin/imagewin.cc`): occlusion, blur, ambient occlusion, mask, glow, bloom, lighting, post. The SPIR-V headers in `imagewin/relit/shaders/` are the reference's, unchanged (only reformatted). The water, air and sea passes are copied but skipped.
+4. If the device or the data is missing, the game logs `RELIT: fallback (<why>)` and uses Shaded light, then Classic.
+
+The Metal (`.msl.h`) headers are not in the reference clone, so Relit runs on Windows with Vulkan only. On other builds the mode is forced off with `RELIT: fallback`.
+
+## Switching it on
+
+| Where | Key or setting | Notes |
+|---|---|---|
+| Options, Graphics, "Relit light" (Black Gate) | `config/video/relit/mode` | `yes` or `no` (`on`, `off` also read). Default `no`. Read at start-up, so restart after changing it. |
+| Config | `config/video/hd_lighting` | The reference's name, read when `relit/mode` is off. |
+| Environment | `EXULT_HD_LIGHTING` | Overrides both. |
+
+The reference's own keys are read as theirs, each with its reference default: `hd_bloom`, `hd_tilt_shift`, `hd_vignette`, `hd_stereo`, `hd_ambient_occlusion`, `hd_terrain`, `hd_lut`, `hd_lut_strength`, `hd_crt`, `hd_water`, `hd_weather`, `hd_seasons`, `hd_clouds`, `hd_quality`, `hd_effects/*`. All have a row in `data/mui_config_keys.txt`. In phase 1 `hd_terrain`, `hd_water`, `hd_weather`, `hd_seasons` and `hd_clouds` have no effect on the picture, because those parts are not ported. Use `hd_terrain=0` and `hd_seasons=no` to match the reference's output.
+
+## Data
+
+`data/hd_lights.txt` keeps the reference's light row format. The per-game numbers that the reference has in C++ are rows in its `[bg]` section (`relit_data.cc`): `calendar`, `sky`, `palettes`, `shore`, `rock_flats`, `ships`, `street_lights`, `star_flat` and `unlit`. The values equal the reference's constants. A mod can override the file from its patch folder. With no row, a game gets no ships, rock, stars, street lights or palette ids (neutral defaults). The `[si]` section starts with the same engine rows (Britannia Relit uses the same numbers in both games, except `start_day=22`, their `Climate::start_day_si`). Then come Britannia Relit's own `[si]` rows from v0.2.1, verbatim: materials, snow, slopes, cave rock, wear finishes, windows and 50 magic rows. After them is a block of 20 rows marked `@overlay`, from our draft rows (`feature/relit-si-data` a423552b7). An overlay row is added only where it fills a gap in theirs. That is either a shape their `[si]` does not name at all (the serpent gate 160, barrier 301, Walls of Lights 380, 473, 475 and 615, death vortex 639, glimmer 566, and seven `dusted` shapes), or a tag that adds to a shape (`fountain` 153, 326 and 412; `hearth` 442, 831, 664, 712 and 872; `fire` 289 and 825; `daylight` 290, 291 and 954). A draft row for a shape theirs already covers is left out (46 rows). The file is read from `<DATA>/hd_lights.txt` on disk; it is not in `exult.flx`, so a build must place it beside the other data files.
+
+## Checks
+
+- `make check`: `relit_data_test`, `relit_stamp_test`, `relit_collect_test` and the existing tests.
+- Parity against the reference on the PC (RTX 5080) with `tools/sir/relit-scenes`: 224 of 224 runs pass on the phase 1 scenes at four resolutions, at three levels (L1 the index and maps, L2 the pass targets, L3 the final image), with the actor mask rule in `thresholds.json` for the walking scene. Reference set: `golden\phase1-noterrain` (hd_terrain=0, hd_seasons=no).
+- Stock unchanged: a build with the mode off is byte-identical to the base build on the harness scenes (`tools/sir/relit-ref/stock-base-shim.patch`, `relit-port-scenarios.ps1 -Deterministic`).
+- Test-only hooks (`EXULT_DEV_SCRIPT`, `EXULT_SHIM_STEP_MS`) exist only when built with `RELIT_CAPTURE_SHIM`. A normal build has none of their strings. `EXULT_HIDDEN_WINDOW` is read in every build (it came with the GPU scaling tests); the shim uses that same hook.
+
+### Serpent Isle parity (M3, 16 Dec)
+Eleven SI scenes from their `places_si` (Monitor, Fawn, Moonshade, the Sleeping Bull, the Ice Plains snowfield, the snow mountains, Gorlab swamp, the ice cave, the Furnace's lava, the deep forest, the start beach), at 12:00, 18:30 and 23:00 at 960x600 and 12:00 and 23:00 at 1920x1080 (55 runs), `tools/sir/relit-scenes/scenes-si.tsv`, `run-scenes.ps1 -Game si`. Golden from their v0.2.1 build (`golden\v021-si-golden`); a second capture of the reference matches it in 55 of 55.
+- Their rows alone, our build as shipped: 35 of 55 pass L1 to L3. The rest come from our base's SI `shape_info.txt` light fixes (782 is a wall and 998 a statue in SI, not lights; 926 gives no light; the burning urn 992 is bright). Their build still has the old rows, so walls 782 glow in Fawn and at the Furnace.
+- With their `shape_info.txt` put in a scratch patch folder (`run-scenes.ps1 -PatchDir`): 45 of 55 pass. Fawn (5 runs) passes L1 and L2 and differs at L3 only by an NPC's bark text over the picture. Monitor (5 runs) differs by two items on the ground beside a body that our base does not place. Both are game logic, not light.
+- The overlay rows change the final picture only at Monitor by day (MAE 0.19, 1.4 % of pixels: the shutters let in daylight) and the Sleeping Bull (MAE 0.002). In the swamp the `dusted` bit is set on reeds and brambles; it shows only with snow.
+## Timings against the reference
+
+RTX 5080, same scenes, 600 frames after 120 warm-up, build b7926aa1e (details in the run notes, `speed.md`):
+
+- p95 and mean frame time are at or below the reference's in all 8 scene and resolution pairs (1080p and 1440p).
+- p50 is above the reference's in 2 of 16 runs, both at 1080p and within 1.2 ms (night-still 9.07 against 7.94 ms; night-walk 8.34 against 7.83 ms). The cause is the base animating objects on one 100 ms tick. Relit mode spreads those repaints over the next frames; the rest is left for the rule 9b speed work.
+- The rule 9b targets (p50 8 ms and p95 16 ms at 1080p) are not applied to phase 1.
+
+Against their v0.2.1 build (M2 and M4, 16 and 17 Dec), the work time is summed with the paint field counted as 0 on a frame where it equals the frame before. The `track` paint field keeps the last paint's cost on frames that drew nothing. Their build paints on nearly every frame (water and wildlife), so this changes only ours.
+- Night-still at 1080p, two runs each: ours p95 11.57 / 11.64 ms and mean 9.03 / 8.90 ms; theirs p95 15.07 / 15.43 ms and mean 10.69 / 10.50 ms. Summed without the correction, ours showed a mean of 10.8 ms against 10.5 ms, and the paint median 2.9 ms against 1.7 ms. Both came from the held paint value.
+- Night-walk at 1440p: the first run's 37.86 ms p95 was the held value too. Corrected, it is 26.67 ms, against 30.9 to 32.1 ms for theirs.
+- A burst of dirty areas spread over later frames kept each one grown by the trees' 10 px reach while it waited, and grew it again when it was painted. It now waits at its own size.
+
+## Limits
+
+- Serpent Isle runs on their rows, but its weather regions (`Climate::si_regions`) are not ported: the weather map is still a stub for both games. The overlay rows are drafts, not yet tuned by eye.
+- Not ported: terrain raise, weather and Climate sampling, seasons, water, air and sea passes, leaves, smoke output, wisps, creatures, drips, fountains, footprints, breath, carpets, wakes, impacts, dragon fire, effect lights, sleep lapse.
+- Windows with Vulkan only until the Metal headers exist.
+- Not copied from the reference, by decision: sounds, tactical combat, respawn, voices and the intro video.
+
+## What is next
+
+Terrain raise and the Climate weather (and a re-check against the reference's default settings, `golden\phase1`), the water, air and sea passes, the creatures and effects above, then tuning the Serpent Isle overlay rows by eye. Metal headers for the Apple build.
+
+## Credit
+
+The renderer, the shaders, `hdlights.*`, `colorlut.*`, the G-buffer design and the stamping rules are Britannia Relit's work (Britannia Relit <britannia.relit@gmail.com>), used under GPL-2.0-or-later. Every file keeps its original header; our changes carry a `changed from f2fdb21:` note. Commits that adopt their code carry a `Co-authored-by` trailer and name the source. Credit is also in `AUTHORS`. The `[si]` rows of `data/hd_lights.txt` above the `@overlay` block are theirs (v0.2.1, 14347067c), copied unchanged.

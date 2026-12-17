@@ -344,3 +344,22 @@ config/gameplay/sleep_time/enabled|bool|no||now|When the Avatar sleeps, the nigh
 config/gameplay/sleep_time/seconds|int|10|3..60|now|How many seconds a night of 8 hours takes to go by when Sleep passes time is on (never less than 3 s).
 config/video/hires_overlays/enabled|bool|no||now|Hi-res overlays: the party health display and the shortcut bar are painted at the screen's resolution (Enhanced and Modern; ignored in Classic), from hires_overlays_<game>.flx or <PATCH>/hires_overlays.flx
 config/video/worldmap/detail|bool|yes||now|The Modern world map is drawn in fine detail from the game's own map (made once in the background, kept in the user's data folder). Off: the plain picture. Classic and Enhanced never use it.
+config/video/relit/mode|bool|no||restart|Relit light (Black Gate and Serpent Isle): lights the world on the graphics card with shadows, glow, bloom and a lit night, from hd_lights.txt (bundled, or the mod's). Needs Vulkan on Windows; elsewhere it falls back to the shaded or original light and logs RELIT: fallback. Off: the original game.
+config/video/hd_lighting|bool|no||restart|Old name of relit/mode, still read when relit/mode is off. Set EXULT_HD_LIGHTING to override both.
+config/video/hd_bloom|int|2|0..3|restart|Relit light: bloom level around bright lights. 0 is off.
+config/video/hd_tilt_shift|int|2|0..3|restart|Relit light: tilt-shift blur level at the top and bottom of the view. 0 is off.
+config/video/hd_vignette|int|2|0..3|restart|Relit light: how far the screen edges darken. 0 is off.
+config/video/hd_stereo|int|0|0..2|restart|Relit light: stereo depth effect. 0 is off.
+config/video/hd_ambient_occlusion|int|2|0..3|restart|Relit light: ambient occlusion, the soft darkening where walls and objects meet the ground. 0 is off.
+config/video/hd_terrain|int|2|0..3|restart|Relit light: terrain raise level. Phase 1 of the port has no terrain raise, so use 0 to match the reference.
+config/video/hd_lut|string|none||restart|Relit light: colour look, the name of a .cube file in the data luts folder without .cube. None: the original colours.
+config/video/hd_lut_strength|int|100|0..100|restart|Relit light: how far the colour look goes, percent.
+config/video/hd_crt|enum|off|off,tv,arcade,pvm|restart|Relit light: a CRT tube look (a home TV, an arcade monitor or a studio monitor). Off: none.
+config/video/hd_water|bool|yes||restart|Relit light: water shading. Water passes are not ported in phase 1, so this has no effect yet.
+config/video/hd_weather|bool|yes||restart|Relit light: weather effects. Not ported in phase 1, so this has no effect yet.
+config/video/hd_seasons|bool|yes||restart|Relit light: season colours in the reference's climate. Not ported in phase 1; use no to match the reference.
+config/video/hd_clouds|enum|auto|auto,none,few,many|restart|Relit light: cloud shadows. Not ported in phase 1.
+config/video/hd_quality|enum|high|low,medium,high,custom|restart|Relit light: quality preset for the extra effects. Custom reads each switch in hd_effects.
+config/video/hd_effects/*|bool|yes||restart|Relit light: one extra effect switch (grass, wind, mist, wildlife, smoke, footsteps, wet, indoor, rim, detail or moons), read when hd_quality is custom.
+config/video/palette_rules/enabled|bool|yes||restart|Palette rules: use palette_rules.txt (bundled, or the mod's) to set palette dimming rules. Off: the original palettes.
+config/video/palette_rules/dim/max|int|100|0..100|restart|Palette rules: the most the rules may dim a palette, percent.

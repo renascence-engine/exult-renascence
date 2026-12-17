@@ -215,8 +215,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("voice_per_character", -1, 0x100D, 0x100E, "config/audio/tts/voice_per_character"),
                 row("tts_pace", -1, 0x100F, 0x1010, "config/audio/tts/rate"),
                 row("tts_creatures", -1, 0x1011, 0x1012, "config/audio/tts/creatures"),
-                row("voice_clips", -1, 0x13C0, 0x13C1, "config/audio/voice/enabled"),
-                row("voice_clip_barks", -1, 0x13C2, 0x13C3, "config/audio/voice/barks"),
+                row("voice_clips", -1, 0x13D0, 0x13D1, "config/audio/voice/enabled"),
+                row("voice_clip_barks", -1, 0x13D2, 0x13D3, "config/audio/voice/barks"),
         };
 		for (size_t k = rows.size() - 8; k < rows.size(); k++) {    // The read-aloud and voice clip rows.
 			rows[k].native_key = rows[k].keys;
@@ -437,6 +437,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Hi-res overlays (Hires_overlay.h): the party display and the shortcut bar at the screen's resolution,
 		// in Enhanced and Modern; Classic ignores the key.
 		rows.push_back(on_off("hires_overlays", 0x1380, 0x1381, "config/video/hires_overlays/enabled", Apply::now, "no"));
+		// Relit light (imagewin/relit, relit_data.h): the GPU light, from hd_lights.txt [bg] or [si]. Read at start-up.
+		rows.push_back(on_off("relit", 0x13C0, 0x13C1, "config/video/relit/mode", Apply::restart, "no"));
 		// The seasons (seasons_core.h) have their data in Serpent Isle only.
 		if (Game::get_game_type() == SERPENT_ISLE) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));

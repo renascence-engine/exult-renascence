@@ -53,6 +53,7 @@
 #include "game.h"
 #include "gameclk.h"
 #include "gamemap.h"
+#include "gamerend.h"
 #include "gamewin.h"
 #include "gumpinf.h"
 #include "ignore_unused_variable_warning.h"
@@ -92,6 +93,10 @@
 #	include "server.h"
 #endif
 
+#include "relit_shim.h"
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cerr;
 using std::cout;
 using std::endl;
@@ -815,7 +820,9 @@ bool Actor::add_dirty(bool figure_rect    // Recompute weapon rectangle.
  */
 
 void Actor::change_frame(int frnum) {
-	bool on_map = get_chunk() != nullptr;
+	bool           on_map = get_chunk() != nullptr;
+	const int      oldf   = get_framenum();
+	const TileRect before = on_map && Game_object::order_beside ? gwin->get_shape_rect(this) : TileRect(0, 0, 0, 0);
 	if (on_map) {
 		add_dirty();    // Set to repaint old area (if on map).
 	}
@@ -833,6 +840,17 @@ void Actor::change_frame(int frnum) {
 	set_frame(frnum);
 	if (on_map) {
 		add_dirty(true);    // Set to repaint new.
+		// (Relit mode, from f2fdb21.) Drawn over more of the screen than
+		// before, or turned so its footprint lies the other way: what it's
+		// painted before and after is worked out again.
+		if (Game_object::order_beside && frnum != oldf) {
+			const TileRect    now  = gwin->get_shape_rect(this);
+			const Shape_info& info = get_info();
+			if (now.x < before.x || now.y < before.y || now.x + now.w > before.x + before.w || now.y + now.h > before.y + before.h
+				|| info.get_3d_xtiles(frnum) != info.get_3d_xtiles(oldf) || info.get_3d_ytiles(frnum) != info.get_3d_ytiles(oldf)) {
+				get_chunk()->sort_object(this);
+			}
+		}
 	}
 }
 
@@ -927,6 +945,34 @@ Game_object* Actor::find_blocking(const Tile_coord& tile, int dir) {
  */
 inline void Actor::movef(Map_chunk* old_chunk, Map_chunk* new_chunk, int new_sx, int new_sy, int new_frame, int new_lift) {
 	const Game_object_shared keep = shared_from_this();
+#ifdef RELIT_CAPTURE_SHIM
+	// (Test build: when everyone steps, as the reference's EXULT_TRACE_STEPS, plus the tile.)
+	static const bool trace_steps = SDL_getenv("EXULT_TRACE_STEPS") != nullptr;
+	if (trace_steps) {
+		const Tile_coord t = get_tile();
+		std::cout << "[step] " << SDL_GetTicks() << " " << get_npc_num() << " " << get_shapenum() << " "
+				  << (this == gwin->get_main_actor() ? "avatar"
+					  : is_in_party()                ? "party"
+													 : "other")
+				  << " " << frame_time << " " << t.tx << "," << t.ty << std::endl;
+	}
+	// (The reference's smooth walking, on by its default: the party's steps straight left or right are quicker.)
+	if (old_chunk && !is_pos_invalid() && (this == gwin->get_main_actor() || this == gwin->get_camera_actor() || is_in_party())) {
+		const Tile_coord old  = get_tile();
+		const int        ntx  = new_chunk->get_cx() * c_tiles_per_chunk + new_sx;
+		const int        nty  = new_chunk->get_cy() * c_tiles_per_chunk + new_sy;
+		auto             wrap = [](int d) {
+            return (d + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
+		};
+		const int dtx = wrap(old.tx - ntx);
+		const int dty = wrap(old.ty - nty);
+		const int dz  = old.tz - (new_lift >= 0 ? new_lift : old.tz);
+		if (std::abs(dtx) <= 2 && std::abs(dty) <= 2 && std::abs(dz) <= 5) {
+			relit_walk_side = dty == 0 && dz == 0 && dtx != 0 ? (dtx < 0 ? 1 : -1) : 0;
+			relit_steps++;
+		}
+	}
+#endif
 	// Smooth walking. Portions adapted from XCAST3D (Quest of the Companions),
 	// GPL-2.0, github.com/xcast3d/exult-co-op-mode (standalone/smooth-walking).
 	// Where it is drawn now, to glide from (in the same map only).
@@ -1529,6 +1575,11 @@ void Actor::follow(const Actor* leader) {
 	if (leader->is_moving()) {    // Figure where to aim.
 		// Aim for leader's dest.
 		dist    = 2 + party_id / 3;
+#ifdef RELIT_CAPTURE_SHIM
+		if (party_id >= 0 && Game_object::order_beside) {    // (Test build, Relit mode.)
+			dist = 3 + party_id;                             // (The reference's smooth walking: further back, each in turn.)
+		}
+#endif
 		goal    = leader->get_dest();
 		goal.tx = Approach(pos.tx, goal.tx, dist);
 		goal.ty = Approach(pos.ty, goal.ty, dist);
@@ -2269,7 +2320,21 @@ void Actor::paint_weapon() {
 		if (flags & (1L << Obj_flags::invisible)) {
 			wsid.paint_invisible(xoff, yoff);
 		} else {
-			wsid.paint_shape(xoff, yoff);
+			// A magic weapon glows in hand as it does on the ground (Relit lighting).
+			Image_buffer8* ib = gwin->get_win()->get_ib8();
+			if (ib->get_gbuffer()) {
+				const Gbuf_stamp prev = ib->get_gstamp();
+				Gbuf_stamp       s    = prev;
+				Game_render::apply_magic_glow(s, shnum);
+				if ((s.flags & Gbuf::Actor) != 0 && (s.material & 15) == Gbuf::Person) {
+					s.material |= Gbuf::Held;
+				}
+				ib->set_gstamp(s);
+				wsid.paint_shape(xoff, yoff);
+				ib->set_gstamp(prev);
+			} else {
+				wsid.paint_shape(xoff, yoff);
+			}
 		}
 	} else {
 		weapon_rect.w = 0;
@@ -4927,7 +4992,16 @@ void Main_actor::handle_event(
 	if (action) {    // Doing anything?
 		// Do what we should.
 		const int speed = action->get_speed();
-		int       delay = action->handle_event(this);
+#ifdef RELIT_CAPTURE_SHIM
+		const unsigned stepped = relit_steps;
+#endif
+		int delay = action->handle_event(this);
+#ifdef RELIT_CAPTURE_SHIM
+		if (delay > 0 && relit_steps != stepped && relit_walk_side != 0 && Game_object::order_beside) {    // (Relit mode.)
+			// (The reference's smooth walking: a step straight left or right is quicker, its walk_sideways 75%.)
+			delay = std::max(1, delay * 75 / 100);
+		}
+#endif
 		if (!delay) {
 			// Action finished.
 			// This makes for a smoother scrolling and prevents the
@@ -4940,7 +5014,12 @@ void Main_actor::handle_event(
 			set_action(nullptr);
 		}
 
+#ifdef RELIT_CAPTURE_SHIM
+		// (Test build, Relit mode: timed from when the step was due, as the reference's smooth walking.)
+		gwin->get_tqueue()->add(Game_object::order_beside ? next_step_time(curtime, delay) : curtime + delay, this, udata);
+#else
 		gwin->get_tqueue()->add(curtime + delay, this, udata);
+#endif
 	} else if (in_usecode_control() || get_flag(Obj_flags::paralyzed)) {
 		frame_time = 0;
 		// Keep trying if we are in usecode control.
@@ -5519,7 +5598,12 @@ void Npc_actor::handle_event(
 				set_action(nullptr);
 			}
 		}
+#ifdef RELIT_CAPTURE_SHIM
+		// (Test build, Relit mode: timed from when the step was due, as the reference's smooth walking.)
+		gwin->get_tqueue()->add(Game_object::order_beside ? next_step_time(curtime, delay) : curtime + delay, this, udata);
+#else
 		gwin->get_tqueue()->add(curtime + delay, this, udata);
+#endif
 	}
 }
 

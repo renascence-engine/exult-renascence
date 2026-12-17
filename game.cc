@@ -48,6 +48,7 @@
 #include "mouse.h"
 #include "palette.h"
 #include "playscene.h"
+#include "relit_shim.h"
 #include "scene_layer.h"
 #include "shapeid.h"
 #include "shapes/miscinf.h"
@@ -60,7 +61,9 @@
 #include <optional>
 #include <regex>
 #include <sstream>
-
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cout;
 using std::endl;
 using std::ifstream;

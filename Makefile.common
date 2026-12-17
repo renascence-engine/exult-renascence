@@ -39,6 +39,15 @@ MAIN_OBJS:=actions.o \
 	moons_core.o \
 	seasons.o \
 	seasons_core.o \
+	relit_data.o \
+	relit_data_game.o \
+	relit_stamp.o \
+	treelayer.o \
+	relit_frame.o \
+	relit_climate.o \
+	relit_devscript.o \
+	relit_collect.o \
+	relit_collect_core.o \
 	party.o \
 	party_formation_core.o \
 	perf.o \
@@ -311,6 +320,9 @@ IMAGEWIN_OBJS:=\
 	imagewin/scale_hq3x.o \
 	imagewin/scale_hq4x.o \
 	imagewin/scale_xbr.o \
+	imagewin/relit/colorlut.o \
+	imagewin/relit/hdlights.o \
+	imagewin/relit/lightrender.o \
 	imagewin/scale_interlace.o \
 	imagewin/scale_point.o \
 	imagewin/BilinearScaler.o \

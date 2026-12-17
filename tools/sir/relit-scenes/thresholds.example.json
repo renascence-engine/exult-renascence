@@ -1,0 +1,15 @@
+{
+ "noise_multiplier": 3.0,
+ "limits": {
+  "diff_bytes": 0, "uniform_rel": 1e-6, "outside2": 0.001, "max_err": 8, "float_rel": 0.001,
+  "mae": 0.5, "outside4": 0.01, "ssim_deficit": 0.01
+ },
+ "float_floor": 0.0001,
+ "uniform_mask": {"0": [2]},
+ "noise": {
+  "trinsic-night-still__2300__960x600": {
+   "ao": {"outside2": 0.0, "max_err": 0},
+   "final": {"mae": 0.0, "outside4": 0.0, "ssim_deficit": 0.0}
+  }
+ }
+}

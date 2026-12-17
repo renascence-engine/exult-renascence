@@ -57,6 +57,15 @@ class Spellbook_object;
 class Virtue_stone_object;
 class Dead_body;
 class Ordering_info;
+#ifdef RELIT_CAPTURE_SHIM
+class Game_object;
+
+// (Test build: the painter's dependency sets are ordered by when each object
+// was made, not by its address, which changes from run to run.)
+struct Relit_object_less {
+	bool operator()(const Game_object* a, const Game_object* b) const;
+};
+#endif
 
 template <class T>
 class T_Object_list;
@@ -90,7 +99,13 @@ private:
 	Game_object*       prev;
 
 public:
+#ifdef RELIT_CAPTURE_SHIM
+	using Game_object_set                  = std::set<Game_object*, Relit_object_less>;
+	static inline uint32 relit_next_serial = 0;
+	uint32               relit_serial      = ++relit_next_serial;    // (Test build: order made.)
+#else
 	using Game_object_set = std::set<Game_object*>;
+#endif
 
 private:
 	Game_object_set dependencies;    // Objects which must be painted before
@@ -99,7 +114,16 @@ private:
 	static unsigned char        rotate[8];    // For getting rotated frame #.
 	std::vector<Object_client*> clients;      // Notify when deleted.
 public:
-	uint32 render_seq = 0;    // Render sequence #.
+	// The Relit painter's order (from f2fdb21; changed from f2fdb21: off by
+	// default, so stock ordering is unchanged; on in Relit mode): two things
+	// side by side across the view are ordered, sorting uses
+	// Game_window::get_sort_rect, and people are ordered against the 8 chunks
+	// round theirs.
+	static bool order_beside;
+	uint32      render_seq = 0;    // Render sequence #.
+	// For the painter's ordering in that render (Game_render::paint_object, Relit mode only).
+	uint32 order_index = 0;
+	uint32 order_low   = 0;
 	friend class T_Object_list<Game_object>;
 	friend class T_Object_iterator<Game_object>;
 	friend class T_Flat_object_iterator<Game_object, Map_chunk*>;
@@ -301,6 +325,10 @@ public:
 	void         paint_bbox(int pix);
 	// Make this class abstract.
 	virtual void paint_terrain() = 0;
+
+	// Keep an animated object's animator (and its sound) running when the Relit lighting draws it in its own way
+	// instead of calling paint().
+	virtual void keep_animating() {}
 
 	// Can this be clicked on?
 	virtual bool is_findable() {
@@ -553,6 +581,12 @@ public:
 	virtual bool set_usecode(int ui, const char* nm = nullptr);
 	bool         usecode_exists() const;
 };
+
+#ifdef RELIT_CAPTURE_SHIM
+inline bool Relit_object_less::operator()(const Game_object* a, const Game_object* b) const {
+	return (a ? a->relit_serial : 0) < (b ? b->relit_serial : 0);
+}
+#endif
 
 inline Game_object_weak weak_from_obj(Game_object* obj) {
 	return obj ? obj->weak_from_this() : Game_object_weak();

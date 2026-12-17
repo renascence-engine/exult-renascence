@@ -44,6 +44,7 @@
 #include "objs.h"
 #include "paths.h"
 #include "ready.h"
+#include "relit_shim.h"
 #include "shapeinf.h"
 #include "spellbook.h"
 #include "touchui.h"
@@ -55,7 +56,9 @@
 
 #include <array>
 #include <memory>
-
+#ifdef RELIT_CAPTURE_SHIM
+#	define SDL_GetTicks Relit_shim::game_ticks    // (Test build: the game clock, see relit_shim.h.)
+#endif
 using std::cout;
 using std::endl;
 using std::list;

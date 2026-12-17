@@ -66,6 +66,16 @@ class Palette {
 	static bool has_border(int pal_num);
 	// Push fixed-palette overrides to the layers.
 	void update_ui_layer_palettes();
+	// Keep the Relit lighting renderer in step with the palette.  A palette
+	// part-way through a transition has no number (-1); it tells the
+	// lighting the number of the palette it's closest to instead.
+	int  lighting_palette = -1;
+	void update_lighting(float fade);
+
+	int lighting_number() const {
+		return palette >= 0 ? palette : lighting_palette;
+	}
+
 	// The colours to display for src: buf filled by shaded light, or src.
 	const unsigned char* shaded_colours(const unsigned char* src, unsigned char* buf) const;
 	// pal1 with the border colour, through shaded_colours.
@@ -76,6 +86,11 @@ class Palette {
 	static Sun_tint::Rgb sun_tint_colour;
 
 public:
+	// Which numbered palette this one should count as for the Relit lighting.
+	void set_lighting_palette(int pal) {
+		lighting_palette = pal;
+	}
+
 	static void set_sun_tint(const Sun_tint::Rgb& c) {
 		sun_tint_colour = c;
 	}
