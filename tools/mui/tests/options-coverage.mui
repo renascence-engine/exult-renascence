@@ -1,5 +1,5 @@
 # Options tree coverage: every row of the six tables is in the tree exactly once, every config key under one group.
-# 149 rows without a mod that provides sound effects (150 with mod_sounds); weather-drops added 5, shortcut-bar 18, shortcut-bar-v2 3, paperdolls 2, journal-hints 1, world-map 2, readable-books 4, smooth-movement 2, options-reorg 12 (the preset row, the suggestion row and ten window styles; the count is 163 here, 164 with a mod that provides sound effects), sun-tint 3 (166, 167), relit-session-a 3 here (roof weather, colour look, look strength; the two moons rows are Black Gate only) (169, 170), party-formation 2 (173 here; the base is 171), hires-overlays 1 (179), tts-voices 3 (a voice for each character, speaking pace, creatures speak: 182).
+# 149 rows without a mod that provides sound effects (150 with mod_sounds); weather-drops added 5, shortcut-bar 18, shortcut-bar-v2 3, paperdolls 2, journal-hints 1, world-map 2, readable-books 4, smooth-movement 2, options-reorg 12 (the preset row, the suggestion row and ten window styles; the count is 163 here, 164 with a mod that provides sound effects), sun-tint 3 (166, 167), relit-session-a 3 here (roof weather, colour look, look strength; the two moons rows are Black Gate only) (169, 170), party-formation 2 (173 here; the base is 171), hires-overlays 1 (179), tts-voices 3 (a voice for each character, speaking pace, creatures speak: 182), clip-pack 2 (voice clips, voice clips for barks: 184).
 display 1280 800
 wait 1500
-expect-options-coverage 182
+expect-options-coverage 184

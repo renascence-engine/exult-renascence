@@ -313,7 +313,10 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const Speech_speak
 	Voice_player& clips = Voice_player::get();
 	if (kind == Speech_kind::conversation && clips.enabled() && clips.play_page(game_text, speaker)) {
 		if (on) {
+			have_held = false;
+			pending_barks.clear();
 			queue.stop();
+			renderer.cancel();
 			stop_playing("clip", 0);
 			if (backend) {
 				backend->stop();

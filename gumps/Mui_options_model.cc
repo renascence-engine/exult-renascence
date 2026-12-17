@@ -215,8 +215,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("voice_per_character", -1, 0x100D, 0x100E, "config/audio/tts/voice_per_character"),
                 row("tts_pace", -1, 0x100F, 0x1010, "config/audio/tts/rate"),
                 row("tts_creatures", -1, 0x1011, 0x1012, "config/audio/tts/creatures"),
-                row("voice_clips", -1, 0x13A0, 0x13A1, "config/audio/voice/enabled"),
-                row("voice_clip_barks", -1, 0x13A2, 0x13A3, "config/audio/voice/barks"),
+                row("voice_clips", -1, 0x13C0, 0x13C1, "config/audio/voice/enabled"),
+                row("voice_clip_barks", -1, 0x13C2, 0x13C3, "config/audio/voice/barks"),
         };
 		for (size_t k = rows.size() - 8; k < rows.size(); k++) {    // The read-aloud and voice clip rows.
 			rows[k].native_key = rows[k].keys;
