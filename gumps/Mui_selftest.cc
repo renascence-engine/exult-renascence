@@ -1846,8 +1846,8 @@ namespace {
 				std::cout << "MUI-TEST info text-size " << Mui_theme::text_percent() << "% " << (spec.empty() ? "window" : spec)
 						  << ": " << clips.size() << " clipped" << std::endl;
 				expect(bad.empty(),
-					   "text fits " + (spec.empty() ? std::string("window") : spec) + " at " + std::to_string(Mui_theme::text_percent())
-							   + "%",
+					   "text fits " + (spec.empty() ? std::string("window") : spec) + " at "
+							   + std::to_string(Mui_theme::text_percent()) + "%",
 					   bad);
 			}
 		} else if (cmd == "expect-fonts-roles" || cmd == "font-audit-row") {

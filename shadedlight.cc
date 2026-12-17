@@ -3644,6 +3644,7 @@ bool Shaded_light::hidden_in_table(int shape, int frame) {
 	return shape >= 0 && static_cast<size_t>(shape) < hidden_shapes.size() && hidden_shapes[static_cast<size_t>(shape)]
 		   && hidden_row(shape, frame);
 }
+
 bool Shaded_light::hides(const Game_object& obj) const {
 	const int shape = obj.get_shapenum();
 	return lit_active && shape >= 0 && static_cast<size_t>(shape) < hidden_shapes.size()

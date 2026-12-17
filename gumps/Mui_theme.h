@@ -148,7 +148,8 @@ struct Mui_theme {
 	static float ui_scale(int display_w, int display_h, int percent = 100);
 	// The text size in percent (config/gameplay/ui_text_scale, 60-150, default 100) and as a
 	// multiplier. It scales font sizes only; 100 gives exactly today's sizes.
-	static int   text_percent();
+	static int text_percent();
+
 	static float text_mul() {
 		return float(text_percent()) / 100.0f;
 	}

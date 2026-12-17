@@ -139,6 +139,7 @@ namespace {
 		}
 	}
 }    // namespace
+
 void draw_map_icon(Mui_painter& p, Map_icon icon, int cx, int cy, int size, Mui_colour main, Mui_colour edge, Mui_colour light) {
 	size = std::max(size, map_icon_min);
 	if (icon == Map_icon::avatar) {
@@ -208,6 +209,7 @@ void draw_map_marker(Mui_painter& p, Map_icon icon, int cx, int cy, int size) {
 	// The glyph in ink; its outline and detail take the disc's colour so only the shape shows.
 	draw_glyph(p, icon, cx - gs / 2, cy - gs / 2, gs, ink, disc, disc);
 }
+
 void draw_map_avatar(Mui_painter& p, int cx, int cy, int size, int dir) {
 	size = std::max(size, map_icon_min);
 	if (Shape_frame* frame = patch_frame(Map_icon::avatar)) {

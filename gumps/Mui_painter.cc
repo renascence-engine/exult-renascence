@@ -59,6 +59,7 @@ int Mui_painter::px(float ref) const {
 int Mui_painter::control_px(float ref) const {
 	return std::max(px(ref), px(ref * tmul));
 }
+
 const Mui_text_font* Mui_painter::font(Mui_font_role role) const {
 	const auto& spec = theme.font(role);
 	return Mui_fonts::get().pick(spec.face, int(std::lround(spec.px * scale * tmul)));
@@ -432,8 +433,8 @@ void Mui_painter::text_in_idx(const std::string& s, const TileRect& r, Mui_font_
 	}
 	if (clip_audit && !s.empty() && (f->height() > r.h || w > r.w)) {
 		clip_audit->push_back(
-				"\"" + s.substr(0, 24) + "\" " + std::to_string(w) + "x" + std::to_string(f->height()) + " in " + std::to_string(r.w) + "x"
-				+ std::to_string(r.h));
+				"\"" + s.substr(0, 24) + "\" " + std::to_string(w) + "x" + std::to_string(f->height()) + " in "
+				+ std::to_string(r.w) + "x" + std::to_string(r.h));
 	}
 	const int y = r.y + (r.h - f->height()) / 2;
 	push_clip(r);

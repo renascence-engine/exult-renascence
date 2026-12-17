@@ -399,6 +399,7 @@ namespace {
 	bool marker_style() {
 		return World_hires::wanted();
 	}
+
 	// Marker colour per kind and role (theme roles, so every style draws).
 	Mui_colour item_colour(const Mui_world_map_window::Item& it) {
 		using Kind = Mui_world_map_window::Item::Kind;
@@ -838,6 +839,7 @@ bool World_map_view::hires_fog_check(std::string& got) {
 	got = "fog pixels " + std::to_string(fogs) + ", carrying backdrop " + std::to_string(bad) + ", clear " + std::to_string(soft);
 	return bad == 0;
 }
+
 void World_map_view::zoom_to(int zoom, int sx, int sy) {
 	// Keep the picture pixel under (sx, sy) where it is.
 	fit(rect);
@@ -1559,6 +1561,7 @@ bool Mui_world_map_window::picture_info(int& w, int& h) const {
 bool Mui_world_map_window::detail_view() const {
 	return view && view->detailed();
 }
+
 bool Mui_world_map_window::has_terrain() const {
 	return view && view->has_picture();
 }
@@ -1774,6 +1777,7 @@ bool Mui_world_map_window::has_shrines() const {
 	}
 	return false;
 }
+
 bool Mui_world_map_window::is_tracked(const Item& it) const {
 	return !it.quest_id.empty() && it.quest_id == World_map::get().tracked();
 }
@@ -1969,23 +1973,23 @@ void Mui_world_map_window::build(Mui_box& body) {
 		// Serpent Isle has no shrines: no filter for them.
 		order.erase(std::find(order.begin(), order.end(), Filter::shrines));
 	}
-	auto         label   = [this](Filter f) {
-        switch (f) {
-        case Filter::quests:
-            return msg(0x11D4, "Quests");
-        case Filter::places:
-            return msg(0x11D3, "Places");
-        case Filter::towns:
-            return kind_label(Map_icon::town);
-        case Filter::gates:
-            return kind_label(Map_icon::gate);
-        case Filter::shrines:
-            return kind_label(Map_icon::shrine);
-        case Filter::dungeons:
-            return kind_label(Map_icon::dungeon);
-        case Filter::docks:
-            return kind_label(Map_icon::dock);
-        default:
+	auto label = [this](Filter f) {
+		switch (f) {
+		case Filter::quests:
+			return msg(0x11D4, "Quests");
+		case Filter::places:
+			return msg(0x11D3, "Places");
+		case Filter::towns:
+			return kind_label(Map_icon::town);
+		case Filter::gates:
+			return kind_label(Map_icon::gate);
+		case Filter::shrines:
+			return kind_label(Map_icon::shrine);
+		case Filter::dungeons:
+			return kind_label(Map_icon::dungeon);
+		case Filter::docks:
+			return kind_label(Map_icon::dock);
+		default:
 			return marker_style() ? kind_label(Map_icon::poi) : msg(0x11EA, "Points of interest");
 		}
 	};
