@@ -126,11 +126,27 @@ namespace {
 		expect(t.drop_stale(3000) == 1 && t.size() == 1, "3000 ms: the old one goes");
 		expect(t.take(out) && out.text == "new", "the newer one stays");
 	}
+	void test_silent() {
+		Input in        = person();
+		in.non_speaking = true;
+		expect(decide(in) == Verdict::drop, "a non-speaking creature (animal): dropped");
+		Silent_shapes list;
+		expect(list.empty() && !list.contains(496), "no list: nothing is silent");
+		const std::string text = "# animals\nsi 495 496 0x375  # cat, dog, horse\nbg 100 101\nall 7\nsi junk 12x -1\n";
+		expect(list.parse(text, "si") == 4, "si: three shapes and the shared one");
+		expect(list.contains(495) && list.contains(496) && list.contains(0x375) && list.contains(7), "si shapes are listed");
+		expect(!list.contains(100) && !list.contains(101), "bg shapes are not kept for si");
+		expect(!list.contains(12) && !list.contains(497), "bad words and other shapes are not listed");
+		expect(list.parse("si 495 8", "si") == 1, "a second list adds and skips repeats");
+		list.clear();
+		expect(list.parse(text, "bg") == 3 && list.contains(100) && !list.contains(495), "bg keeps bg and all");
+	}
 }    // namespace
 
 int main() {
 	test_decide();
 	test_pending();
+	test_silent();
 	std::printf("bark_filter_test: %d checks, %d failed\n", checks, failed);
 	return failed ? 1 : 0;
 }

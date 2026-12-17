@@ -1,0 +1,15 @@
+# Creatures whose barks are never read aloud (Exult SIR Edition, Speak barks, docs/tts.md).
+#
+# An animal that shows a text bubble ("Woof!") makes a sound, it does not talk. A numbered NPC whose shape is
+# listed here is not spoken as a bark; the bubble still shows as in stock, and a sound_map.txt rule for
+# event=item_say on that shape (docs/sound_map.md) still plays its sound. Conversations are not affected.
+#
+# Format, one line per game ('#' starts a comment):
+#     si 495 496      the shapes (decimal, or 0x hex) for Serpent Isle
+#     bg 0x1A4        the shapes for Black Gate
+#     all 12          the shapes for either game
+# A mod or a player adds shapes with <PATCH>/tts_bark_silent.txt (its lines add to these).
+#
+# Serpent Isle: 495 cat (Smudge), 496 dog (Buster), 885 horse (Smithz Horse, Death Mare).
+si 495 496 885
+# Black Gate: no shape is listed yet (the numbered animals there were not checked in a game run).

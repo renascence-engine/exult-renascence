@@ -36,6 +36,7 @@ namespace Bark_filter {
 		int  distance              = 0;        // Tiles from the Avatar.
 		int  age_ms                = 0;        // Since the bark appeared.
 		bool conversation_speaking = false;    // A conversation line is being spoken or waits to be.
+		bool non_speaking          = false;    // An animal or other creature that makes sounds, not speech (Silent_shapes).
 	};
 	enum class Verdict {
 		speak,    // Say it now (when nothing else is being spoken).
@@ -43,6 +44,23 @@ namespace Bark_filter {
 		drop
 	};
 	Verdict decide(const Input& in);
+	// The shapes that never speak a bark (animals), from data/tts_bark_silent.txt and <PATCH>/tts_bark_silent.txt.
+	// One line per game: "bg 0x1A4 0x1A5" or "si 495 496" or "all 12"; a number is decimal or 0x hex, '#' starts a
+	// comment. Only the lines for the running game (or "all") are kept. Several parse() calls add up.
+	class Silent_shapes {
+	public:
+		// Returns how many shapes were added by this text.
+		size_t parse(const std::string& text, const std::string& game);
+		bool   contains(int shape) const;
+		bool   empty() const {
+			return shapes.empty();
+		}
+		void clear() {
+			shapes.clear();
+		}
+	private:
+		std::vector<int> shapes;
+	};
 
 	struct Bark {
 		uint64_t    speaker = 0;    // Any stable key for the speaker (the NPC number).
