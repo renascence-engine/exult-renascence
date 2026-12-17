@@ -55,9 +55,11 @@ namespace Bark_filter {
 		}
 		return added;
 	}
+
 	bool Silent_shapes::contains(int shape) const {
 		return std::find(shapes.begin(), shapes.end(), shape) != shapes.end();
 	}
+
 	bool Pending::add(const Bark& bark, bool* dropped_far) {
 		if (dropped_far) {
 			*dropped_far = false;

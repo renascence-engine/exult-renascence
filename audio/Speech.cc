@@ -389,7 +389,7 @@ size_t Speech_text::Pronounce::parse(const std::string& file_text) {
 			if (e.ipa.size() >= 2 && e.ipa.front() == '/' && e.ipa.back() == '/') {    // "/phonemes/" as in a dictionary.
 				e.ipa = trim(e.ipa.substr(1, e.ipa.size() - 2));
 			}
-			e.respelling     = bar == std::string::npos ? std::string() : trim(spoken.substr(bar + 1));
+			e.respelling = bar == std::string::npos ? std::string() : trim(spoken.substr(bar + 1));
 			if (e.ipa.empty() && e.respelling.empty()) {
 				continue;
 			}
@@ -430,6 +430,7 @@ const Speech_text::Pronounce::Entry* Speech_text::Pronounce::find_word(const std
 	}
 	return e;
 }
+
 std::string Speech_text::Pronounce::apply(const std::string& text, bool mark_phonemes) const {
 	if (words.empty()) {
 		return text;

@@ -129,6 +129,7 @@ namespace {
 		expect(t.drop_stale(3000) == 1 && t.size() == 1, "3000 ms: the old one goes");
 		expect(t.take(out) && out.text == "new", "the newer one stays");
 	}
+
 	void test_silent() {
 		Input in        = person();
 		in.non_speaking = true;
@@ -144,9 +145,10 @@ namespace {
 		list.clear();
 		expect(list.parse(text, "bg") == 3 && list.contains(100) && !list.contains(495), "bg keeps bg and all");
 	}
+
 	// The bundled list (data/tts_bark_silent.txt): the farm animals and pets of each game are silent, people are not.
 	void test_bundled() {
-		const char* srcdir = std::getenv("srcdir");
+		const char*   srcdir = std::getenv("srcdir");
 		std::ifstream in(std::string(srcdir ? srcdir : ".") + "/../data/tts_bark_silent.txt");
 		expect(bool(in), "data/tts_bark_silent.txt can be read");
 		const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -154,13 +156,16 @@ namespace {
 		Silent_shapes     bg;
 		si.parse(text, "si");
 		bg.parse(text, "bg");
-		for (const int shape : {495, 496, 498, 500, 329, 970, 885, 874, 447, 302}) {    // SI: cat dog chicken cow pig sheep horse hound wolf bear
+		for (const int shape :
+			 {495, 496, 498, 500, 329, 970, 885, 874, 447, 302}) {    // SI: cat dog chicken cow pig sheep horse hound wolf bear
 			expect(si.contains(shape), ("SI animal shape " + std::to_string(shape) + " is silent").c_str());
 		}
 		for (const int shape : {495, 496, 498, 500, 970, 727, 521, 523}) {    // BG: cat dog chicken cow sheep horse mouse rat
 			expect(bg.contains(shape), ("BG animal shape " + std::to_string(shape) + " is silent").c_str());
 		}
-		for (const int shape : {721, 793, 228, 247, 259, 319, 320, 321, 691, 533, 534}) {    // Avatar, Lord British, pikeman, ..., beast people, goblin, troll, wisp
+		for (const int shape :
+			 {721, 793, 228, 247, 259, 319, 320, 321, 691, 533,
+			  534}) {    // Avatar, Lord British, pikeman, ..., beast people, goblin, troll, wisp
 			expect(!si.contains(shape) && !bg.contains(shape), ("shape " + std::to_string(shape) + " still speaks").c_str());
 		}
 	}

@@ -932,7 +932,7 @@ void Game_object::say(const char* text) {
 		clip = Voice_player::get().bark(text, this);    // A clip from a voice pack, if there is one (docs/voice_pack.md).
 	}
 	eman->add_text(text, this);
-	if (text && *text && !clip) {    // A line that has a clip is not read live as well.
+	if (text && *text && !clip) {       // A line that has a clip is not read live as well.
 		Tts::get().bark(text, this);    // Spoken if read-aloud and spoken barks are on (docs/tts.md).
 	}
 }

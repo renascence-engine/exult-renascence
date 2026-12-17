@@ -958,7 +958,8 @@ void Usecode_internal::item_say(Usecode_value& objval, Usecode_value& strval) {
 		}
 		std::string translated(str);
 		translate_usecode_text(translated);
-		const bool clip = Voice_player::get().bark(translated, obj);    // A clip from a voice pack, if there is one (docs/voice_pack.md).
+		const bool clip
+				= Voice_player::get().bark(translated, obj);    // A clip from a voice pack, if there is one (docs/voice_pack.md).
 		eman->add_text(translated.c_str(), obj);
 		if (!clip) {    // A line that has a clip is not read live as well.
 			Tts::get().bark(translated, obj);

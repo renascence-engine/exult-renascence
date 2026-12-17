@@ -186,11 +186,11 @@ void Tts::configure() {
 	config->value("config/audio/tts/ssml", ssml, "yes");
 	config->value("config/audio/tts/command", command, "");
 	config->value("config/audio/tts/command_rate", command_rate, 22050);
-	command_rate    = std::clamp(command_rate, 8000, 96000);
-	language        = game_language();
-	rate            = float(std::clamp(rate_pct, 50, 200)) / 100.0f;
-	volume          = std::clamp(volume, 0, 100);
-	avatar_voice_id = avatar_v;
+	command_rate                = std::clamp(command_rate, 8000, 96000);
+	language                    = game_language();
+	rate                        = float(std::clamp(rate_pct, 50, 200)) / 100.0f;
+	volume                      = std::clamp(volume, 0, 100);
+	avatar_voice_id             = avatar_v;
 	cast_settings.per_character = per_char != "no";
 	cast_settings.creatures     = creatures == "yes" || creatures == "on";
 	use_ssml                    = ssml != "no" && ssml != "off";
@@ -259,6 +259,7 @@ void Tts::configure() {
 bool Tts::lines_wanted() const {
 	return on || Voice_player::get().enabled();
 }
+
 void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 	backend = std::move(b);
 	if (backend) {
@@ -592,7 +593,7 @@ void Tts::bark(const std::string& game_text, Game_object* speaker) {
 			+ (in.non_speaking                 ? "non-speaking"
 			   : !in.is_person || in.is_avatar ? "not-a-person"
 			   : !in.on_screen                 ? "off-screen"
-												 : "far")
+											   : "far")
 			+ " distance=" + std::to_string(in.distance));
 		return;
 	}
@@ -807,6 +808,7 @@ void Tts::load_cast() {
 			+ " lines not understood)");
 	}
 }
+
 // The spoken forms of names and old words: the Edition's list (tts_pronounce.txt in exult.flx), then
 // <PATCH>/tts_pronounce.txt, whose entries replace the bundled ones. A missing file adds nothing.
 void Tts::load_pronounce() {
@@ -865,6 +867,7 @@ void Tts::load_silent_shapes() {
 		log(std::string("silent shapes not read: ") + e.what());
 	}
 }
+
 const char* Tts::backend_name() const {
 	return backend ? backend->name() : "none";
 }

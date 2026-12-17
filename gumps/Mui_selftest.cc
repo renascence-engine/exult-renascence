@@ -2768,7 +2768,7 @@ namespace {
                     }
                     const bool seen = bar.left.w > 0;
                     out.push_back(seen ? ib->get_pixel8(bar.left.x, bar.left.y) : -1);
-                };
+				};
 				Image_buffer8* const shown_in = fx_layer ? fx_layer : world;
 				std::vector<int>     off;
 				std::vector<int>     on;
@@ -2795,7 +2795,8 @@ namespace {
 					const bool shown = on_screen && Health_bar_wanted(health, max_health) && differs && world_clean
 									   && (bar.left.w == 0 || on.back() == green);
 					expect(shown, "health bar over npc " + rest,
-						   std::string(on_screen ? "" : "off screen, ") + (differs ? (world_clean ? "drawn" : "drawn into the world buffer") : "nothing drawn"));
+						   std::string(on_screen ? "" : "off screen, ")
+								   + (differs ? (world_clean ? "drawn" : "drawn into the world buffer") : "nothing drawn"));
 				} else {
 					expect(on_screen && !differs, "no health bar over npc " + rest,
 						   std::string(on_screen ? "" : "off screen, ") + (differs ? "a bar was drawn" : "none"));
