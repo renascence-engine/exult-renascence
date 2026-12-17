@@ -2273,3 +2273,6 @@
 0x13B1:Draw the Modern world map from the game's own map in fine detail. The first time it is made in the background from your game files, which can take a minute.
 0x13B2:Drawing the detailed map: %1%
 0x13B3:Landmark
+0x13C0:This game or mod has no quest data yet.
+0x13C1:No Bestiary data for this game yet.
+0x13C2:No Library data for this game yet.
