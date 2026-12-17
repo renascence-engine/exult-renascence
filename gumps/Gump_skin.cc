@@ -485,7 +485,7 @@ int Gump_skin::text(
 		Game_window* gw = Game_window::get_instance();
 		const float  us
 				= Mui_theme::ui_scale(gw->get_win()->get_display_width(), gw->get_win()->get_display_height(), Mui::menu_scale());
-		px = std::max(1, static_cast<int>(std::lround(static_cast<float>(theme_ptr->font(role).px) * us)));
+		px = std::max(1, static_cast<int>(std::lround(static_cast<float>(theme_ptr->font(role).px) * us * Mui_theme::text_mul())));
 		f  = Mui_fonts::get().pick(theme_ptr->font(role).face, px);
 	} else if (!s.empty()) {
 		f  = font_for(classic_font, role);

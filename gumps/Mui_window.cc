@@ -171,9 +171,11 @@ bool Mui_window::ensure_layers() {
 	const int pct = Mui::menu_scale();
 	const int opa = Mui::menu_opacity(theme_ptr->opacity);
 	if (layer >= 0 && dw == layer_w && dh == layer_h && opa == opacity_pct) {
-		if (pct != scale_percent) {
-			// The menu size was changed in Options.
+		const int tpct = Mui_theme::text_percent();
+		if (pct != scale_percent || tpct != text_percent) {
+			// The menu size or the text size was changed in Options.
 			scale_percent = pct;
+			text_percent  = tpct;
 			scale         = Mui_theme::ui_scale(dw, dh, pct);
 			dirty         = true;
 			reset_position();
@@ -216,6 +218,7 @@ bool Mui_window::ensure_layers() {
 		w->layer_set_dirty(scrim);
 	}
 	scale_percent = pct;
+	text_percent  = Mui_theme::text_percent();
 	scale         = Mui_theme::ui_scale(dw, dh, pct);
 	dirty         = true;
 	// Size changed: relayout (the widget tree is kept).

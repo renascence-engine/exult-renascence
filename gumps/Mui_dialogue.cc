@@ -346,7 +346,7 @@ void Mui_dialogue::hide() {
 
 const Mui_text_font* Mui_dialogue::body_font() const {
 	const auto& spec = theme->font(Mui_font_role::body);
-	return Mui_fonts::get().pick(spec.face, int(std::lround(spec.px * scale * text_size)));
+	return Mui_fonts::get().pick(spec.face, int(std::lround(spec.px * scale * text_size * Mui_theme::text_mul())));
 }
 
 /*

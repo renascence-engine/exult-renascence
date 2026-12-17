@@ -127,6 +127,7 @@ namespace Mui_manifest {
 		{"ui/layer_text_effects", "display/layers", Cost::gpu, {}},
 		{"ui/menu_style", "look/style", Cost::free, {}},
 		{"ui/menu_scale", "look/style", Cost::free, {}},
+		{"ui/text_scale", "look/style", Cost::free, {}},
 		{"ui/menu_opacity", "look/style", Cost::free, {}},
 		{"ui/window_style_options", "look/style", Cost::free, {}},
 		{"ui/window_style_cheats", "look/style", Cost::free, {}},

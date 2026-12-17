@@ -558,7 +558,8 @@ bool Mui_fonts::ttf_available(Mui_face face) {
 }
 
 const Mui_text_font* Mui_fonts::pick(Mui_face face, int want_px) {
-	if (ttf_on) {
+	// A text size other than 100% always uses the TrueType fonts (exact sizes); 100% keeps the bitmap fonts.
+	if (ttf_on || Mui_theme::text_percent() != 100) {
 		const int f = std::clamp(int(face), 0, int(Mui_face::count) - 1);
 		if (auto tf = ttf_face(Mui_face(f))) {
 			const int px  = std::clamp(want_px, 1, Mui_ttf_face::max_px);

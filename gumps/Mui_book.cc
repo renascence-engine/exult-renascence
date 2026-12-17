@@ -209,7 +209,7 @@ void Mui_book_window::notify_shown() {
 }
 
 void Mui_book_window::flow_for(Mui_painter& p, int avail_w, int view_h, int& out_h) {
-	const int px = std::max(8, int(std::lround(base_text_px * get_scale() * size_factor)));
+	const int px = std::max(8, int(std::lround(base_text_px * get_scale() * size_factor * Mui_theme::text_mul())));
 	font         = Mui_fonts::get().pick(face, px);
 	out_h        = view_h;
 	if (!font) {

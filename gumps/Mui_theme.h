@@ -146,6 +146,12 @@ struct Mui_theme {
 	// by the width on narrow displays, clamped to 1-4, then times the
 	// user's menu size in percent (config/gameplay/menu_scale).
 	static float ui_scale(int display_w, int display_h, int percent = 100);
+	// The text size in percent (config/gameplay/ui_text_scale, 60-150, default 100) and as a
+	// multiplier. It scales font sizes only; 100 gives exactly today's sizes.
+	static int   text_percent();
+	static float text_mul() {
+		return float(text_percent()) / 100.0f;
+	}
 
 	// Day palette helpers (palettes/0).
 	static uint8  nearest_index(uint32 rgb);

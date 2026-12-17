@@ -122,7 +122,7 @@ private:
 class Mui_fonts {
 public:
 	static Mui_fonts& get();
-	// With TrueType on: exactly px (1..Mui_ttf_face::max_px). Otherwise the nearest available size.
+	// With TrueType on, or the text size not 100%: exactly px (1..Mui_ttf_face::max_px). Otherwise the nearest available size.
 	const Mui_text_font* pick(Mui_face face, int px);
 
 	bool using_fallback() const {

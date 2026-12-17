@@ -376,7 +376,8 @@ bool Inventory_gump::lay(Lay& out) const {
         return ref <= 0 ? 0 : std::max(1, int(std::lround(ref * s)));
 	};
 	auto line = [&](Mui_font_role role) {
-		const Mui_text_font* f = Mui_fonts::get().pick(th.font(role).face, int(std::lround(float(th.font(role).px) * s)));
+		const Mui_text_font* f
+				= Mui_fonts::get().pick(th.font(role).face, int(std::lround(float(th.font(role).px) * s * Mui_theme::text_mul())));
 		return f ? f->height() : px(16);
 	};
 	Lay& L = out;
@@ -889,9 +890,9 @@ void Inventory_gump::rebuild_tree() {
 	if (theme && s > 0) {
 		const auto&          m    = theme->metrics;
 		const Mui_text_font* body = Mui_fonts::get().pick(
-				theme->font(Mui_font_role::body).face, int(std::lround(theme->font(Mui_font_role::body).px * s)));
+				theme->font(Mui_font_role::body).face, int(std::lround(theme->font(Mui_font_role::body).px * s * Mui_theme::text_mul())));
 		const Mui_text_font* small = Mui_fonts::get().pick(
-				theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * s)));
+				theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * s * Mui_theme::text_mul())));
 		const float                                            row  = m.control_h;
 		const float                                            ind  = m.indent * 0.75f;
 		const float                                            box  = float(Mui_tree::box_size(int(std::lround(row * s)))) / s;
@@ -1047,9 +1048,9 @@ bool Inventory_gump::labels_fit(std::string& why) const {
 	const float          ks   = last_ks_;
 	const auto&          m    = theme->metrics;
 	const Mui_text_font* body = Mui_fonts::get().pick(
-			theme->font(Mui_font_role::body).face, int(std::lround(theme->font(Mui_font_role::body).px * ks)));
+			theme->font(Mui_font_role::body).face, int(std::lround(theme->font(Mui_font_role::body).px * ks * Mui_theme::text_mul())));
 	const Mui_text_font* small = Mui_fonts::get().pick(
-			theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * ks)));
+			theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * ks * Mui_theme::text_mul())));
 	auto px = [&](float ref) {
 		return ref <= 0 ? 0 : std::max(1, int(std::lround(ref * ks)));
 	};

@@ -1820,6 +1820,36 @@ namespace {
 				}
 				expect(bad.empty(), "control-metrics (" + std::to_string(n) + " controls)", bad);
 			}
+		} else if (cmd == "expect-text-fits") {
+			// expect-text-fits [TARGET]: no single-line text the window draws is taller or wider than its box
+			// (nothing clipped at this text size), and the window is on the display.
+			std::string spec;
+			args >> spec;
+			std::vector<std::string> clips;
+			Mui_painter::clip_audit = &clips;
+			Mui_frame_rects f;
+			std::string     why;
+			const bool      ok_frame = target_frame(win, spec, f, why);
+			Mui_painter::clip_audit  = nullptr;
+			if (!ok_frame) {
+				expect(false, cmd + " " + rest, why);
+			} else {
+				std::string bad;
+				for (size_t i = 0; i < clips.size() && i < 4; i++) {
+					bad += " " + clips[i] + ";";
+				}
+				Image_window* iw = gwin->get_win();
+				if (f.frame.x < 0 || f.frame.y < 0 || f.frame.x + f.frame.w > iw->get_display_width()
+					|| f.frame.y + f.frame.h > iw->get_display_height()) {
+					bad += " window off the display";
+				}
+				std::cout << "MUI-TEST info text-size " << Mui_theme::text_percent() << "% " << (spec.empty() ? "window" : spec)
+						  << ": " << clips.size() << " clipped" << std::endl;
+				expect(bad.empty(),
+					   "text fits " + (spec.empty() ? std::string("window") : spec) + " at " + std::to_string(Mui_theme::text_percent())
+							   + "%",
+					   bad);
+			}
 		} else if (cmd == "expect-fonts-roles" || cmd == "font-audit-row") {
 			// expect-fonts-roles [TARGET]: every text the window draws is in a theme role at
 			// that role's size for the menu scale (one body, one heading, one small size; the
@@ -1845,7 +1875,14 @@ namespace {
 				std::string                  bad;
 				for (const auto& u : uses) {
 					by_role[int(u.role)].insert(u.px);
-					const int want = int(std::lround(float(f.theme->font(u.role).px) * f.scale));
+					const int want = int(std::lround(float(f.theme->font(u.role).px) * f.scale * Mui_theme::text_mul()));
+					if (Mui_theme::text_percent() != 100) {
+						// Not 100%: the font really is that size (the TrueType fonts), not a snapped bitmap size.
+						const Mui_text_font* pf = Mui_fonts::get().pick(f.theme->font(u.role).face, u.px);
+						if (!pf || pf->get_px() != u.px) {
+							bad += " role " + std::to_string(int(u.role)) + " " + std::to_string(u.px) + "px not exact";
+						}
+					}
 					if (u.px != want && bad.find(std::to_string(u.px) + "px") == std::string::npos) {
 						bad += " role " + std::to_string(int(u.role)) + " at " + std::to_string(u.px) + "px (not "
 							   + std::to_string(want) + ")";
