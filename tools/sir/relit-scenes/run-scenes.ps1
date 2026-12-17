@@ -9,6 +9,9 @@
 #       -Out C:\sir\relit-ref\runs\ref1 -Scenes trinsic-night-still -Times 23:00 -Res 960x600
 #   -Scenes all | name,name ; -Times default (the scene's own list from scenes.tsv) | all | 06:00,12:00 ; -Res 960x600,1920x1080
 #   -Repeat 3 writes <run>-r1, -r2, -r3 (noise floor: compare r1 against r2, r1 against r3).
+#   -Phase weather reads scenes-weather.tsv (the scenes of the game chosen by -Game; scripts wx-*, wxc-*, si-wx-*), and
+#   -SkipPass then defaults to 2 (air left out, water on).  -SeaOff puts 'sea off' first in every script (the sea
+#   simulation is not ported; the reference's is on by default).  Climate scenes (wxc-*) run without 'hd_seasons=no'.
 # Needs a build with the capture shim (RELIT_CAPTURE_SHIM=1). Never run on a visible desktop window: the window is
 # created hidden (EXULT_HIDDEN_WINDOW=1). Removes nothing except, with -Force, the exact run folder it is about to refill.
 param(
@@ -17,7 +20,9 @@ param(
 	[string]$Scenes = 'all',
 	[string]$Times = 'default',
 	[string]$Res = '960x600',
-	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out
+	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out; -Phase weather: 2
+	[string]$Phase = '',                     # '' (phase 1 and the SI set) or 'weather' (scenes-weather.tsv)
+	[switch]$SeaOff,                         # 'sea off' first in every script
 	[int]$Repeat = 1,
 	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
 	[string]$GameDir = '',                   # default: the Steam folder of the chosen game
@@ -34,7 +39,8 @@ $VideoXml = ($Video.Split(',') | Where-Object { $_ } | ForEach-Object { $k, $v =
 	(($p | ForEach-Object { "<$_>" }) -join '') + $v + ((($p[($p.Count - 1)..0]) | ForEach-Object { "</$_>" }) -join '') }) -join ''
 $here = $PSScriptRoot
 $gkey = if ($Game -eq 'si') { 'silverseed' } else { 'blackgate' }
-$scenefile = if ($Game -eq 'si') { 'scenes-si.tsv' } else { 'scenes.tsv' }
+$scenefile = if ($Phase -eq 'weather') { 'scenes-weather.tsv' } elseif ($Game -eq 'si') { 'scenes-si.tsv' } else { 'scenes.tsv' }
+if ($Phase -eq 'weather' -and -not $PSBoundParameters.ContainsKey('SkipPass')) { $SkipPass = '2' }
 $waves = if ($Game -eq 'si') { 'sqsfxsi.flx' } else { 'relitsfx.flx' }
 if (-not $GameDir) { $GameDir = if ($Game -eq 'si') { 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - Serpent Isle' } else { 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate' } }
 $runner = Join-Path $here 'run-hidden.ps1'
@@ -42,7 +48,8 @@ $runner = Join-Path $here 'run-hidden.ps1'
 if ($env:PATH -notlike '*C:\msys64\clang64\bin*') { $env:PATH = 'C:\msys64\clang64\bin;' + $env:PATH }
 if (-not $DataPath) { $DataPath = Join-Path (Split-Path $Exe -Parent) 'data' }
 $all = @(Get-Content (Join-Path $here $scenefile) | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object {
-	$f = $_.Split("`t"); [pscustomobject]@{ Name = $f[0]; Times = $f[4]; Desc = $f[5] } })
+	$f = $_.Split("`t"); [pscustomobject]@{ Name = $f[0]; Times = $f[4]; Desc = $f[5]; Game = $f[6] } } |
+	Where-Object { $Phase -ne 'weather' -or $_.Game -eq $Game })
 $wanted = if ($Scenes -eq 'all') { $all } else { $names = $Scenes.Split(','); $all | Where-Object { $names -contains $_.Name } }
 if (-not $wanted) { Write-Output "no scene matches '$Scenes'"; exit 2 }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -97,6 +104,7 @@ foreach ($sc in $wanted) {
 				Set-Content -LiteralPath "$dir\exult.cfg" -Value $cfg -Encoding ASCII
 				$dump = Fwd "$dir\dump"
 				$lines = Get-Content (Join-Path $here "scripts\$($sc.Name).script") | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }
+				if ($SeaOff) { $lines = @('sea off') + $lines }
 				$script = ($lines -join ';').Replace('@HOUR@', "$hh").Replace('@MIN@', "$mm").Replace('@DUMP@', $dump).Replace('@SKIP@', $SkipPass)
 				# Process-scope environment for the child only (run-hidden.ps1 -Env cannot carry ';').
 				$env:SDL_VIDEODRIVER = 'windows'; $env:SDL_GPU_DRIVER = 'vulkan'; $env:EXULT_HIDDEN_WINDOW = '1'

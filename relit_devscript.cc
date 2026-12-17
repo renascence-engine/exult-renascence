@@ -21,16 +21,26 @@
 
 /*
  *  Set EXULT_DEV_SCRIPT to ';'-separated commands and a test build (made with RELIT_CAPTURE_SHIM) runs them in order
- *  once a game is going, as Britannia Relit's dev script does (f2fdb21 devscript.cc).  Only the commands the phase 1
- *  scene scripts (tools/sir/relit-scenes/scripts) use are here:
+ *  once a game is going, as Britannia Relit's dev script does (v0.2.1 devscript.cc).  Only the commands the scene
+ *  scripts (tools/sir/relit-scenes/scripts) use are here:
  *
  *    wait <ms>             Pause the script (the game's clock: EXULT_SHIM_STEP_MS).
  *    tp <x> <y> [z]        Teleport the party to a tile.
  *    track <n>             Log the camera, the Avatar and the frame timers for n frames (bench-5080.sh).
  *    walkto <x> <y> [z]    The Avatar walks there.
  *    time <hour> [min]     Advance the clock to that time of day.
- *    weather <kind> [min]  rain, storm, snow, blizzard (as snow), fog, lightning, clear, auto.
+ *    weather <kind> [min]  rain (gentle), storm, snow, blizzard (snow on a gale), fog, lightning, clear (and the
+ *                          seasons' weather quiet), auto (as the seasons have it).
  *    seasons <0|1>         The lighting's seasons off or on.
+ *    date <season> <day>   Go to that day of a season (spring, summer, autumn, winter); the time stays.
+ *    climate               The seasons' weather and ground where the Avatar is, to the log.
+ *    wetness <0-1>         How wet things are (and the ground held as it is).
+ *    snowcover <0-1>       How deep the snow lies (and the ground held).
+ *    ice <0-1>             Puddles frozen over (and the ground held).
+ *    gale <0-1|auto>       The wind held, or as the weather has it.
+ *    overcast <0-1|auto>   The cloud cover held, or as the weather has it.
+ *    sea on|off|reset|debug <n>|swell <a|auto>   The sea simulation (not ported yet: only the switch).
+ *    fx <name> on|off      One of the lighting's effects (names as in the config).
  *    clouds <0-3>          Cloud shadows as the weather has them, none, a few, many.
  *    god on|off            The party comes to no harm (and is healed first).
  *    skippass <mask>       Leave out screen passes (1 water, 2 air, 4 post).
@@ -60,9 +70,12 @@
 #	include "monsters.h"
 #	include "mouse.h"
 #	include "relit/lightrender.h"
+#	include "relit_climate.h"
+#	include "relit_data.h"
 #	include "relit_shim.h"
 #	include "schedule.h"
 
+#	include <algorithm>
 #	include <cstdlib>
 #	include <deque>
 #	include <iostream>
@@ -125,6 +138,20 @@ namespace {
 		}
 	}
 
+	// The game day (closest to 'day') that's the given day of a season (0 spring to 3 winter): Climate::day_for of
+	// v0.2.1, on the calendar of hd_lights.txt.
+	int day_for(int day, int season, int in_season) {
+		const Relit_data::Calendar& c      = Relit_data::get().calendar;
+		const int                   target = season * c.season_days + std::clamp(in_season, 1, c.season_days) - 1;
+		int                         delta  = target - (day + c.start_day) % c.year_days;
+		if (delta > c.year_days / 2) {
+			delta -= c.year_days;
+		} else if (delta <= -c.year_days / 2) {
+			delta += c.year_days;
+		}
+		const int result = day + delta;
+		return result < 0 ? result + c.year_days : result;
+	}
 	// The frame as shown (no cursor), to 'path'.
 	void screenshot(Game_window* gwin, const std::string& path) {
 		Mouse::mouse()->hide();
@@ -179,24 +206,30 @@ namespace {
 			gwin->set_all_dirty();
 			return 100;
 		} else if (cmd == "weather") {
-			// Start weather as the game does, lasting some game minutes.  (Changed from f2fdb21: this engine has no
-			// thunder-less storm nor blizzard, so rain is the cheat window's rain and a blizzard is snow.)
+			// Start weather as the game does: rain (gentle), storm, snow, blizzard, fog or lightning, lasting some
+			// game minutes.  (From v0.2.1; this engine's Storm_effect and Snowstorm_effect take the same flags.)
 			std::string kind;
 			int         minutes = 60;
 			in >> kind >> minutes;
 			Effects_manager* eman = gwin->get_effects();
 			if (kind == "rain") {
-				eman->start_rain(minutes);
+				eman->add_effect(std::make_unique<Storm_effect>(minutes, 0, nullptr, false));
 			} else if (kind == "storm") {
 				eman->add_effect(std::make_unique<Storm_effect>(minutes, 0));
-			} else if (kind == "snow" || kind == "blizzard") {
+			} else if (kind == "snow") {
 				eman->add_effect(std::make_unique<Snowstorm_effect>(minutes, 0));
+			} else if (kind == "blizzard") {    // (Snow on a gale: the lighting's.)
+				eman->add_effect(std::make_unique<Snowstorm_effect>(minutes, 0, nullptr, true));
 			} else if (kind == "fog") {
 				eman->add_effect(std::make_unique<Fog_effect>(minutes, 0));
 			} else if (kind == "lightning") {
 				eman->add_effect(std::make_unique<Lightning_effect>(minutes, 0));
-			} else if (kind == "clear" || kind == "auto") {
+			} else if (kind == "clear") {    // (The seasons' weather too, as the test window's Clear.)
 				eman->remove_weather_effects();
+				Climate::get().quiet = true;
+			} else if (kind == "auto") {    // As the seasons have it.
+				eman->remove_weather_effects();
+				Climate::get().quiet = false;
 			}
 			return 100;
 		} else if (cmd == "seasons") {    // seasons <0|1>: the seasons off or on (not saved).
@@ -204,6 +237,86 @@ namespace {
 			in >> on;
 			Light_frame::get().seasons = on != 0;
 			return 1;
+		} else if (cmd == "date") {    // date <spring|summer|autumn|winter> <day>: go to that day (the time stays).
+			std::string season;
+			int         in_season = 1;
+			in >> season >> in_season;
+			static const char* const names[] = {"spring", "summer", "autumn", "winter"};
+			for (int i = 0; i < 4; i++) {
+				if (season == names[i]) {
+					Game_clock* clock = gwin->get_clock();
+					clock->set_day(day_for(clock->get_day(), i, in_season));
+					std::cout << "[dev] date " << names[i] << " " << in_season << " (day " << clock->get_day() << ")" << std::endl;
+				}
+			}
+			gwin->set_all_dirty();
+			return 50;
+		} else if (cmd == "climate") {    // climate: the seasons' weather where the Avatar is, now.
+			const Tile_coord      at  = gwin->get_main_actor()->get_tile();
+			const Game_clock*     clk = gwin->get_clock();
+			const Climate::Sky    sky = Climate::sample(at.tx, at.ty, clk->get_total_minutes());
+			const Climate::Ground g   = Climate::ground_at(at.tx, at.ty, clk->get_total_minutes());
+			std::cout << "[dev] climate day " << clk->get_day() << " " << clk->get_hour() << ":" << clk->get_minute() << " cloud "
+					  << sky.cloud << " rain " << sky.rain << " snow " << sky.snow << " fog " << sky.fog << " storm " << sky.storm
+					  << " gale " << sky.gale << " temp " << sky.temp << " ground wet " << g.wet << " snow " << g.snow << " ice "
+					  << g.ice << " active " << Climate::active() << std::endl;
+			return 1;
+		} else if (cmd == "wetness") {    // wetness <0-1>: how wet things are.
+			in >> Light_frame::get().wetness;
+			Light_frame::get().ground_held = true;
+			gwin->set_all_dirty();
+			return 50;
+		} else if (cmd == "snowcover") {    // snowcover <0-1>
+			in >> Light_frame::get().snow_cover;
+			Light_frame::get().ground_held = true;
+			gwin->set_all_dirty();
+			return 50;
+		} else if (cmd == "ice") {    // ice <0-1>: puddles frozen over (and the ground held, as wetness).
+			in >> Light_frame::get().ice;
+			Light_frame::get().ground_held = true;
+			gwin->set_all_dirty();
+			return 50;
+		} else if (cmd == "gale") {    // gale <0-1|auto>: the wind held (eased to it), or as the weather has it.
+			std::string v;
+			in >> v;
+			Light_frame::get().gale_held = v == "auto" ? -1.0f : std::clamp(std::strtof(v.c_str(), nullptr), 0.0f, 1.0f);
+			return 50;
+		} else if (cmd == "overcast") {    // overcast <0-1|auto>: the cloud cover held, or as the weather has it.
+			std::string v;
+			in >> v;
+			Light_frame::get().overcast_held = v == "auto" ? -1.0f : std::clamp(std::strtof(v.c_str(), nullptr), 0.0f, 1.0f);
+			return 50;
+		} else if (cmd == "sea") {    // sea on|off|reset, sea debug <n>, sea swell <a|auto>
+			std::string a;
+			in >> a;
+			Light_frame& f = Light_frame::get();
+			if (a == "debug") {
+				in >> f.sea_debug;
+			} else if (a == "swell") {
+				std::string v;
+				in >> v;
+				f.sea_swell = v == "auto" ? -1.0f : std::stof(v);
+			} else if (a == "reset") {
+				f.sea_reset = true;
+			} else if (a == "dump") {
+				in >> f.sea_dump;
+			} else {
+				f.sea_sim = a != "off";
+			}
+			gwin->set_all_dirty();
+			return 50;
+		} else if (cmd == "fx") {    // fx <name> on|off: one of the lighting's effects (names as in the config).
+			std::string name;
+			std::string state;
+			in >> name >> state;
+			Light_frame& f = Light_frame::get();
+			for (int i = 0; i < Light_frame::Fx_count; i++) {
+				if (name == Light_frame::effect_keys[i]) {
+					f.effect_on[i] = state != "off";
+				}
+			}
+			gwin->set_all_dirty();
+			return 50;
 		} else if (cmd == "clouds") {    // clouds <0-3>: as the weather has them, none, a few, many.
 			in >> Light_frame::get().cloud_mode;
 			return 50;

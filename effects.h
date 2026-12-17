@@ -473,7 +473,7 @@ public:
 class Storm_effect : public Weather_effect {
 	bool start;    // 1 to start storm.
 public:
-	Storm_effect(int duration, int delay = 0, Game_object* egg = nullptr);
+	Storm_effect(int duration, int delay = 0, Game_object* egg = nullptr, bool thunder = true);
 	// Execute when due.
 	void handle_event(unsigned long curtime, uintptr udata) override;
 };
@@ -482,9 +482,13 @@ public:
  *  Snow storm.
  */
 class Snowstorm_effect : public Weather_effect {
-	bool start;    // 1 to start storm.
+	bool start;       // 1 to start storm.
+	bool blizzard;    // Driven on a gale (only the Relit lighting shows it).
 public:
-	Snowstorm_effect(int duration, int delay = 0, Game_object* egg = nullptr);
+	Snowstorm_effect(int duration, int delay = 0, Game_object* egg = nullptr, bool blizzard = false);
+	float gale() const override {
+		return blizzard ? 1.0f : 0.0f;
+	}
 	// Execute when due.
 	void handle_event(unsigned long curtime, uintptr udata) override;
 };

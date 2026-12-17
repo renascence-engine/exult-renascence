@@ -1691,6 +1691,7 @@ class Rain_effect : public Weather_effect {
 protected:
 	Particle drops[MAXDROPS];    // Drops moving down the screen.
 	int      num_drops;          // # to actually use.
+	int      max_drops;          // The most it ramps up to (changed from stock: a gentle rain stops at half, as v0.2.1's).
 	bool     gradual;
 	Functor  do_drop;    // Controls how drops move.
 	// Larger rain and snow (weatherdrops.h), used only when its settings are not stock.
@@ -1721,18 +1722,18 @@ protected:
 			}
 		} else if (gradual && curtime < stop_time) {    // Keep going?
 			// Start gradually.
-			if (num_drops < MAXDROPS) {
+			if (num_drops < max_drops) {
 				num_drops += (rand() % 5);
 			}
-			if (num_drops > MAXDROPS) {
-				num_drops = MAXDROPS;
+			if (num_drops > max_drops) {
+				num_drops = max_drops;
 			}
 		}
 	}
 
 public:
-	Rain_effect(int duration, int delay = 0, int ndrops = MAXDROPS, int n = -1, Game_object* egg = nullptr)
-			: Weather_effect(duration, delay, n, egg), num_drops(ndrops), gradual(ndrops == 0) {
+	Rain_effect(int duration, int delay = 0, int ndrops = MAXDROPS, int n = -1, Game_object* egg = nullptr, int maxdrops = MAXDROPS)
+			: Weather_effect(duration, delay, n, egg), num_drops(ndrops), max_drops(maxdrops), gradual(ndrops == 0) {
 		weatherType = n;
 	}
 
@@ -2035,15 +2036,19 @@ void Lightning_effect::handle_event(
 Storm_effect::Storm_effect(
 		int          duration,    // In game minutes.
 		int          delay,       // In msecs.
-		Game_object* egg          // Egg that caused it, or null.
+		Game_object* egg,         // Egg that caused it, or null.
+		bool         thunder      // False for a gentle rain: lighter, no lightning (changed from stock, as v0.2.1's).
 		)
 		: Weather_effect(duration, delay, 2, egg), start(true) {
 	// Start raining soon.
 	eman->add_effect(std::make_unique<Clouds_effect>(duration + 1, delay));
 	const int rain_delay = 20 + rand() % 1000;
-	eman->add_effect(std::make_unique<Rain_effect<Raindrop>>(duration + 2, rain_delay, 0));
-	const int lightning_delay = rain_delay + rand() % 500;
-	eman->add_effect(std::make_unique<Lightning_effect>(duration - 2, lightning_delay));
+	eman->add_effect(
+			std::make_unique<Rain_effect<Raindrop>>(duration + 2, rain_delay, 0, -1, nullptr, thunder ? MAXDROPS : MAXDROPS / 2));
+	if (thunder) {
+		const int lightning_delay = rain_delay + rand() % 500;
+		eman->add_effect(std::make_unique<Lightning_effect>(duration - 2, lightning_delay));
+	}
 }
 
 /**
@@ -2080,9 +2085,10 @@ void Effects_manager::start_rain(int duration) {
 Snowstorm_effect::Snowstorm_effect(
 		int          duration,    // In game minutes.
 		int          delay,       // In msecs.
-		Game_object* egg          // Egg that caused it, or null.
+		Game_object* egg,         // Egg that caused it, or null.
+		bool         blizzard     // Driven on a gale (changed from stock: only the Relit lighting shows it).
 		)
-		: Weather_effect(duration, delay, 1, egg), start(true) {
+		: Weather_effect(duration, delay, 1, egg), start(true), blizzard(blizzard) {
 	// Start snowing soon.
 	eman->add_effect(std::make_unique<Clouds_effect>(duration + 1, delay));
 	eman->add_effect(std::make_unique<Rain_effect<Snowflake>>(duration + 2, 20 + rand() % 1000, 0));
