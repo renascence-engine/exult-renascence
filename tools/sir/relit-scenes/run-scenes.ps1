@@ -23,6 +23,7 @@ param(
 	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out; -Phase weather: 2
 	[string]$Phase = '',                     # '' (phase 1 and the SI set) or 'weather' (scenes-weather.tsv)
 	[switch]$SeaOff,                         # 'sea off' first in every script
+	[switch]$SeaOffAtDump,                   # 'sea off' just before 'dump' (keeps a walking scene's timing as captured without it)
 	[switch]$SeaOn,                          # 'sea on' first: the phase 1 and SI goldens were captured with the reference's sea on, and this build's default is off
 	[int]$Repeat = 1,
 	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
@@ -109,6 +110,7 @@ foreach ($sc in $wanted) {
 				# (-SeaOn goes just before 'dump', after 'still on': at the start its 50 ms would move every later step of
 				# the script, and the trees' sway and the animations with it.)
 				if ($SeaOn) { $lines = @($lines | ForEach-Object { if ($_.Trim().StartsWith('dump ')) { 'sea on' }; $_ }) }
+				if ($SeaOffAtDump) { $lines = @($lines | ForEach-Object { if ($_.Trim().StartsWith('dump ')) { 'sea off' }; $_ }) }
 				$script = ($lines -join ';').Replace('@HOUR@', "$hh").Replace('@MIN@', "$mm").Replace('@DUMP@', $dump).Replace('@SKIP@', $SkipPass)
 				# Process-scope environment for the child only (run-hidden.ps1 -Env cannot carry ';').
 				$env:SDL_VIDEODRIVER = 'windows'; $env:SDL_GPU_DRIVER = 'vulkan'; $env:EXULT_HIDDEN_WINDOW = '1'
