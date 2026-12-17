@@ -865,7 +865,7 @@ void Game_window::paint_dirty() {
 		}
 	} else {
 		// Relit mode: one large area (the trees swaying) with the small ones (animations) far from it paints as two,
-		// the large one and the union of the rest, when that is under three quarters of the whole union: else the
+		// the large one and the union of the rest, when that is under nine tenths of the whole union: else the
 		// whole union is the whole window at the Fens.  (Not in the reference, which paints each.)
 		std::vector<TileRect> parts;
 		if (dirty_apart && dirty_rects.size() > 1) {
@@ -889,7 +889,7 @@ void Game_window::paint_dirty() {
 			}
 			const TileRect c         = clip_to_win(rest);
 			const long     rest_area = c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
-			if (any && 4 * (big_area + rest_area) < 3 * long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
+			if (any && 10 * (big_area + rest_area) < 9 * long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
 				parts = {dirty_rects[big], rest};
 			}
 		}
