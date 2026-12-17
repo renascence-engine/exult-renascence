@@ -234,8 +234,8 @@ void Tts::configure() {
 		voice_used = voice_id;
 	}
 	if (on) {
-		load_pronounce();
 		load_cast();
+		load_pronounce();
 		if (!warmed && backend) {    // The first line of a voice is slow to start; make that happen now.
 			backend->warm_up(voice_used);
 			const std::string avatar_v
@@ -740,35 +740,6 @@ std::string Tts::game_language() {
 	}
 }
 
-// The spoken forms of names and old words: the Edition's list (tts_pronounce.txt in exult.flx), then
-// <PATCH>/tts_pronounce.txt, whose entries replace the bundled ones. A missing file adds nothing.
-void Tts::load_pronounce() {
-	pronounce = Speech_text::Pronounce();
-	try {
-		IExultDataSource ds(File_spec(BUNDLE_CHECK(BUNDLE_EXULT_FLX, EXULT_FLX)), EXULT_FLX_TTS_PRONOUNCE_TXT);
-		if (ds.good() && ds.getSize() > 0) {
-			const std::string text(reinterpret_cast<const char*>(ds.getPtr()), ds.getSize());
-			log("pronounce " + std::to_string(pronounce.parse(text)) + " words from exult.flx");
-		}
-	} catch (const std::exception& e) {
-		log(std::string("pronounce (bundled) not read: ") + e.what());
-	}
-	const char* name = "<PATCH>/tts_pronounce.txt";
-	if (!is_system_path_defined("<PATCH>") || !U7exists(name)) {
-		return;
-	}
-	try {
-		auto in = U7open_in(name, true);
-		if (!in) {
-			return;
-		}
-		const std::string text((std::istreambuf_iterator<char>(*in)), std::istreambuf_iterator<char>());
-		log("pronounce " + std::to_string(pronounce.parse(text)) + " words from " + name);
-	} catch (const std::exception& e) {
-		log(std::string("pronounce not read: ") + e.what());
-	}
-}
-
 // A text file of the mod's patch folder. Empty when there is none.
 std::string Tts::read_patch_file(const char* name) {
 	if (!is_system_path_defined("<PATCH>") || !U7exists(name)) {
@@ -807,6 +778,35 @@ void Tts::load_cast() {
 			+ " lines not understood)");
 	}
 }
+// The spoken forms of names and old words: the Edition's list (tts_pronounce.txt in exult.flx), then
+// <PATCH>/tts_pronounce.txt, whose entries replace the bundled ones. A missing file adds nothing.
+void Tts::load_pronounce() {
+	pronounce = Speech_text::Pronounce();
+	try {
+		IExultDataSource ds(File_spec(BUNDLE_CHECK(BUNDLE_EXULT_FLX, EXULT_FLX)), EXULT_FLX_TTS_PRONOUNCE_TXT);
+		if (ds.good() && ds.getSize() > 0) {
+			const std::string text(reinterpret_cast<const char*>(ds.getPtr()), ds.getSize());
+			log("pronounce " + std::to_string(pronounce.parse(text)) + " words from exult.flx");
+		}
+	} catch (const std::exception& e) {
+		log(std::string("pronounce (bundled) not read: ") + e.what());
+	}
+	const char* name = "<PATCH>/tts_pronounce.txt";
+	if (!is_system_path_defined("<PATCH>") || !U7exists(name)) {
+		return;
+	}
+	try {
+		auto in = U7open_in(name, true);
+		if (!in) {
+			return;
+		}
+		const std::string text((std::istreambuf_iterator<char>(*in)), std::istreambuf_iterator<char>());
+		log("pronounce " + std::to_string(pronounce.parse(text)) + " words from " + name);
+	} catch (const std::exception& e) {
+		log(std::string("pronounce not read: ") + e.what());
+	}
+}
+
 const char* Tts::backend_name() const {
 	return backend ? backend->name() : "none";
 }

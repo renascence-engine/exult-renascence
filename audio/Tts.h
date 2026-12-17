@@ -52,8 +52,8 @@ public:
 	// when it is off. Called when a conversation starts.
 	void configure();
 	// Speak a line. A new line replaces the one being said, except that the line after an Avatar's
-	// answer waits until the answer has been said. The speaker picks the voice (per character); a speaker
-	// without a voice (the Avatar's own words, creatures) is not read.
+	// answer waits until the answer has been said. The speaker picks the voice (per character); a creature
+	// is not read unless config/audio/tts/creatures or the cast file says so.
 	void say(const std::string& game_text, Speech_kind kind, const Speech_speaker& speaker);
 	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker_label = std::string());
 	// A line floated over a person's head (Usecode_internal::item_say, Game_object::say). Spoken when
@@ -124,14 +124,8 @@ private:
 	int                             command_rate = 22050;
 	std::string                     language     = "en";
 	Speech_text::Pronounce          pronounce;
-	Speech_cast                     cast;
-	Speech_cast_settings            cast_settings;
-	std::vector<Speech_voice>       voice_list;    // What the backend offers, read when read-aloud is configured.
-	bool                            use_ssml = true;
-	std::string                     last_speaker_key;       // Who spoke the last line of this conversation.
-	int                             pending_lead_ms = 0;    // Silence in front of the line being rendered.
-	float                           rate            = 1.0f;
-	int                             volume          = 100;    // Per cent, on top of the speech volume.
+	float                           rate   = 1.0f;
+	int                             volume = 100;    // Per cent, on top of the speech volume.
 	std::string                     dump_dir;
 	unsigned                        dump_count = 0;
 	std::unique_ptr<Speech_backend> backend;
@@ -148,5 +142,13 @@ private:
 	std::atomic<bool> ready{false};
 	int               play_id  = -1;
 	uint64_t          play_gen = 0;
+
+	// Voice per character (TTS 1.1).
+	Speech_cast               cast;
+	Speech_cast_settings      cast_settings;
+	std::vector<Speech_voice> voice_list;    // What the backend offers, read when read-aloud is configured.
+	bool                      use_ssml = true;
+	std::string               last_speaker_key;       // Who spoke the last line of this conversation.
+	int                       pending_lead_ms = 0;    // Silence in front of the line being rendered.
 };
 #endif
