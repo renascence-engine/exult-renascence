@@ -93,7 +93,6 @@ void Tree_layer::reset() {
 	riders_changed = false;
 	visits.clear();
 	shelf_x = shelf_y = shelf_h = 0;
-	dead_area                   = 0;
 	Light_frame::get().tree_sheet.fresh.clear();
 }
 
@@ -120,10 +119,7 @@ void Tree_layer::begin_pass(Game_window* gwin, int x, int y, int w, int h) {
 	visits.clear();
 	Image_window8* win = gwin->get_win();
 	pass               = TileRect(x, y, w, h);
-	// (Changed from 14347067c: while the margin's painted the window's rectangle takes it in already, and the
-	// margin again round that never matched a pass, so the sheet was never cleared and a dense wood asked for the
-	// whole window every frame.)
-	const TileRect all = win->in_margin_paint() ? gwin->get_full_rect() : gwin->get_paint_rect();
+	const TileRect all = gwin->get_paint_rect();
 	full               = pass.intersect(all) == all;
 	if (wanted(gwin) != win->get_tree_tracking()) {
 		if (!full) {    // (sync() sees to it; until then, as it was.)
@@ -227,8 +223,7 @@ void Tree_layer::mark(Game_window* gwin, const Entry& e) {
 // A tree's gone (or moved): nothing is in front of it any more, so its bit
 // is free for another.
 void Tree_layer::drop(Game_window* gwin, Entry& e) {
-	e.dead = true;
-	dead_area += long(e.w + 2 * side) * (e.h + 2);
+	e.dead       = true;
 	uint32* seen = nullptr;
 	int     pitch;
 	int     x0;
@@ -322,13 +317,13 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 		int ax;
 		int ay;
 		if (!alloc(r.w, r.h, ax, ay)) {
-			// (The sheet's full of trees long gone: painting it all again clears it.  Not when the trees on it
-			// are all still in view, as in a dense wood: that only fills it again, and was done every frame.)
-			want_full = !full && dead_area >= long(r.w + 2 * side) * (r.h + 2);
+			// (The sheet's full.  Changed from 14347067c, which asks for the whole window again here, to clear the
+			// sheet: but with the margin no pass ever counts as full, so that never cleared it, and in a dense wood
+			// (Yew) it asked every frame.  The trees left over stand still, as there.)
 #ifdef RELIT_CAPTURE_SHIM
 			if (trace_trees()) {
-				std::cout << "[treefull] " << obj->get_shapenum() << " " << r.w << "x" << r.h << " full " << full << " dead "
-						  << dead_area << " entries " << entries.size() << " want " << want_full << std::endl;
+				std::cout << "[treefull] " << obj->get_shapenum() << " " << r.w << "x" << r.h << " full " << full << " entries "
+						  << entries.size() << std::endl;
 			}
 #endif
 			return false;

@@ -155,9 +155,6 @@ private:
 	std::unique_ptr<Image_buffer8> sheet;
 	// The sheet's filled in rows ("shelves"), left to right.
 	int shelf_x = 0, shelf_y = 0, shelf_h = 0;
-	// Sheet area held by trees dropped since it was last cleared (changed from 14347067c: painting it all again to
-	// make room only helps when this would hold the tree).
-	long dead_area = 0;
 
 	TileRect         pass;
 	bool             in_pass   = false;
