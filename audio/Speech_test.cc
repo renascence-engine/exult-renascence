@@ -284,10 +284,11 @@ namespace {
 		const auto u1 = Speech_choose_voice(v, "en", person(77, -1), nullptr, st);
 		const auto u2 = Speech_choose_voice(v, "en", person(77, -1), nullptr, st);
 		expect(!u1.silent && !u1.voice_id.empty() && u1.voice_id == u2.voice_id, "unknown sex: one fixed voice");
-		// The Avatar is never read; creatures not by default.
+		// The Avatar has the narrator's voice unless the cast file names one; creatures are not read by default.
 		Speech_speaker av = person(0, 0, "Newbie");
 		av.avatar         = true;
-		expect(Speech_choose_voice(v, "en", av, nullptr, st).silent, "the Avatar is silent");
+		const auto avc    = Speech_choose_voice(v, "en", av, nullptr, st);
+		expect(!avc.silent && avc.how == "avatar", "the Avatar is not silent: the narrator's voice");
 		Speech_speaker cr = person(99, 0, "Wolf");
 		cr.creature       = true;
 		auto c1           = Speech_choose_voice(v, "en", cr, nullptr, st);

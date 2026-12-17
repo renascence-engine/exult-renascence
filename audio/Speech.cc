@@ -1543,11 +1543,6 @@ Speech_voice_choice Speech_choose_voice(
 		c.language   = v.language;
 		c.how        = how;
 	};
-	if (who.avatar) {
-		c.silent = true;
-		c.how    = "avatar";
-		return c;
-	}
 	const Speech_cast_entry* e = cast ? cast->find(who.npc, who.face, who.name) : nullptr;
 	if (e && e->silent) {
 		c.silent = true;
@@ -1587,6 +1582,10 @@ Speech_voice_choice Speech_choose_voice(
 			return c;
 		}
 		// Missing on this machine: the pool, keeping its pitch and rate.
+	}
+	if (who.avatar) {    // The Avatar has the narrator's voice unless the cast file names one.
+		narrator("avatar");
+		return c;
 	}
 	const bool anonymous = who.npc <= 0 && who.face <= 0 && who.name.empty();
 	// A row that names no voice does not override the narrator setting (everyone has a row in voice_cast.tsv).

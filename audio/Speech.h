@@ -359,7 +359,7 @@ private:
 /*
  *  Voice per character. A speaker is told apart by NPC number (stable for a
  *  save and a mod) or by the name shown. The voice comes from, in order:
- *  the cast file (<PATCH>/tts_names.txt), silence for the Avatar and (by
+ *  the cast file (<PATCH>/tts_names.txt), the Avatar's own words (the narrator's voice unless cast), silence for (by
  *  default) creatures, the voice chosen in Options (when it names one), then
  *  a pool of the installed voices of the speaker's sex: one picked by a
  *  stable hash of the NPC number, with a small pitch and rate offset of its own.
@@ -371,7 +371,7 @@ struct Speech_speaker {
 	int         sex = -1;            // 0 male, 1 female, -1 not known.
 	std::string desc;                // What the game calls the shape (woman, wench, old man): a hint of the sex.
 	bool        creature = false;    // Not a person (monster shape class): no voice by default.
-	bool        avatar   = false;    // The Avatar's own words are never read.
+	bool        avatar   = false;    // The Avatar: the narrator's voice unless the cast file names one.
 };
 
 struct Speech_cast_entry {
