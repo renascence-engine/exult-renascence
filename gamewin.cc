@@ -1253,6 +1253,11 @@ void Game_window::trace_dirty_obj(const Game_object* obj, const TileRect& r) con
 #if defined(RELIT_CAPTURE_SHIM) && defined(_WIN32)
 extern "C" char __ImageBase;    // (Test build: to name who adds a big dirty area, with nm.)
 #endif
+// The pixels a rectangle paints (Relit mode's dirty areas).
+static long rect_area(const TileRect& r) {
+	return long(r.w) * r.h;
+}
+
 void Game_window::add_dirty_apart(const TileRect& r0) {
 	if (r0.w <= 0 || r0.h <= 0) {
 		return;
@@ -1267,29 +1272,44 @@ void Game_window::add_dirty_apart(const TileRect& r0) {
 				  << std::hex << at << std::dec << std::endl;
 	}
 #endif
-	TileRect r      = r0;
-	bool     merged = true;
+	// Relit mode: an area joins one near it only when their union paints under a paint call's worth of pixels
+	// more than the two (changed from f2fdb21, which joins any within a tile: at the Fens the swamp's
+	// animations chained into one area of most of the window).  Past 64 areas the new one joins the area it
+	// costs least to join.
+	constexpr long call_cost = 16384;    // (As in paint_dirty.)
+	TileRect       r         = r0;
+	bool           merged    = true;
 	while (merged) {
 		merged = false;
 		for (size_t i = 0; i < dirty_rects.size(); i++) {
 			TileRect close_by = dirty_rects[i];
 			close_by.enlarge(c_tilesize);
-			if (close_by.intersects(r)) {
-				r = dirty_rects[i].add(r);
+			if (!close_by.intersects(r)) {
+				continue;
+			}
+			const TileRect u = dirty_rects[i].add(r);
+			if (rect_area(u) - rect_area(dirty_rects[i]) - rect_area(r) < call_cost || dirty_rects[i].intersects(r)) {
+				r = u;
 				dirty_rects.erase(dirty_rects.begin() + long(i));
 				merged = true;
 				break;
 			}
 		}
 	}
-	dirty_rects.push_back(r);
-	if (dirty_rects.size() > 64) {    // (The reference's 24 joined a burst and the clouds into the whole window.)
-		TileRect all = dirty_rects[0];
-		for (const TileRect& d : dirty_rects) {
-			all = all.add(d);
+	if (dirty_rects.size() >= 64) {
+		size_t best   = 0;
+		long   best_w = -1;
+		for (size_t i = 0; i < dirty_rects.size(); i++) {
+			const long w = rect_area(dirty_rects[i].add(r)) - rect_area(dirty_rects[i]);
+			if (best_w < 0 || w < best_w) {
+				best   = i;
+				best_w = w;
+			}
 		}
-		dirty_rects.assign(1, all);
+		r = dirty_rects[best].add(r);
+		dirty_rects.erase(dirty_rects.begin() + long(best));
 	}
+	dirty_rects.push_back(r);
 }
 
 /*

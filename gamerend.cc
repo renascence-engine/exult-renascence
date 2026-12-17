@@ -789,6 +789,11 @@ void Game_render::paint_object(Game_object* obj) {
  *  Paint 'dirty' rectangle.
  */
 
+// The pixels a rectangle paints (Relit mode's dirty areas).
+static long rect_area(const TileRect& r) {
+	return long(r.w) * r.h;
+}
+
 void Game_window::paint_dirty() {
 #ifdef RELIT_CAPTURE_SHIM
 	// (Test build: the reference's timers, for bench-5080.sh.)
@@ -881,16 +886,13 @@ void Game_window::paint_dirty() {
 				}
 			}
 			constexpr long call_cost = 16384;    // (Pixels one more paint call costs: measured at the Fens.)
-			auto           area      = [](const TileRect& r) {
-                return long(r.w) * r.h;
-			};
 			for (;;) {
 				size_t bi    = 0;
 				size_t bj    = 0;
 				long   waste = call_cost;
 				for (size_t i = 0; i < parts.size(); i++) {
 					for (size_t j = i + 1; j < parts.size(); j++) {
-						const long w = area(parts[i].add(parts[j])) - area(parts[i]) - area(parts[j]);
+						const long w = rect_area(parts[i].add(parts[j])) - rect_area(parts[i]) - rect_area(parts[j]);
 						if (w < waste) {
 							waste = w;
 							bi    = i;
