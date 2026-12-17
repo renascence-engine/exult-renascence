@@ -612,6 +612,10 @@
  "reference": "Britannia Relit v0.2.1 (14347067c) + relit-capture-shim-v021.patch, C:\\sir\\relit-ref\\br021-shim; phase 2 golden golden\\v021-p2 (17 Dec), noise runs v021-p2-n2, v021-p2-n3",
  "noise_note": "17 Dec: 3 reference captures of the 133 phase 2 weather runs (scenes-weather.tsv, -Phase weather -SeaOff, skippass 2). n3 is byte-identical to the golden in every file of every run. n2 differs in one run (wx-yew-snow 12:00 960x600): a breath puff (uniform block 0 float 388, breath_info.x, and floats 392-583, breaths[]). Breath in the cold is read only by air.frag (phase 4, not ported; ours sends none), so those floats are masked for phase 2. Block 0 floats 389-391 (dragons, gold, cloud drift) are still compared. Phase 1 masks kept (clock, ship wakes). No noise entries.",
  "mask_reasons": {
-  "0:388,392-583": "breath puffs (air.frag only, phase 4): the reference breathes at times set by its rand() order; masked for phase 2 only"
- }
+  "0:388,392-583": "breath puffs (air.frag only, phase 4): the reference breathes at times set by its rand() order; masked for phase 2 only",
+  "L2:air": "skippass 2 leaves the air pass out of every phase 2 frame (phase 4), so its target holds what the frames before the 'skippass' command drew; not compared"
+ },
+ "skip_targets": [
+  "air"
+ ]
 }

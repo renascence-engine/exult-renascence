@@ -155,6 +155,11 @@ class Tests(unittest.TestCase):
         wild = {"noise": {"*": {"surface_plane": {"diff_bytes": 1}}}}
         self.assertEqual(self.run_case(tw, wild)["layers"]["L1"], "pass")
 
+    def test_skip_targets_leaves_a_skipped_pass_out(self):
+        def tw(f):
+            o = bytearray(f["occlusion0"]); o[0] ^= 100; o[1] ^= 100; f["occlusion0"] = bytes(o)
+        self.assertEqual(self.run_case(tw)["layers"]["L2"], "fail")
+        self.assertEqual(self.run_case(tw, {"skip_targets": ["occlusion0"]})["layers"]["L2"], "pass")
     def test_item_missing_in_one_run_fails(self):
         with tempfile.TemporaryDirectory() as t:
             tmp = Path(t)
