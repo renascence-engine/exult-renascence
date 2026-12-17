@@ -77,8 +77,8 @@ namespace {
 		frame.river_ty      = ty;
 		frame.river_map_num = map_num;
 		frame.river_game    = game;
-		frame.river_map.assign(W * W * 4, 0);
-		std::vector<float> nearest(W * W, 1.0f);
+		frame.river_map.assign(size_t(W) * W * 4, 0);
+		std::vector<float> nearest(size_t(W) * W, 1.0f);
 		bool               flowing = false;
 		auto               unit    = [](float x, float y) {
             const float len = std::max(std::hypot(x, y), 0.001f);
@@ -126,7 +126,7 @@ namespace {
 						if (k + 1 == p.size()) {
 							cover *= std::clamp((1 - t) * std::sqrt(len2) / 8, 0.0f, 1.0f);
 						}
-						frame.river_map[i * 4]     = uint8(std::clamp(128 + v.first * 127, 0.0f, 255.0f));
+						frame.river_map[ptrdiff_t(i) * 4] = uint8(std::clamp(128 + v.first * 127, 0.0f, 255.0f));
 						frame.river_map[i * 4 + 1] = uint8(std::clamp(128 + v.second * 127, 0.0f, 255.0f));
 						frame.river_map[i * 4 + 2] = uint8(cover * 255);
 						flowing                    = flowing || frame.river_map[i * 4 + 2] != 0;
@@ -271,29 +271,29 @@ void Game_window::update_lighting() {
                         sol_key = cy * c_num_chunks + cx;
                         sol     = &Solids_of(map, cx, cy, now, skip_lift);
                     }
-                    const uint16 bits                 = frame.off_view_solids == 2 ? 0xffff
-															   : frame.off_view_solids ? sol->lifts[size_t(iy * c_tiles_per_chunk + ix)]
-																					   : 0;
-                    uint8*       cell                 = &frame.roof_map[size_t(B * (j * W + i))];
-                    cell[0]                           = uint8(r0);
+					const uint16 bits                 = frame.off_view_solids == 2 ? 0xffff
+														: frame.off_view_solids    ? sol->lifts[size_t(iy) * c_tiles_per_chunk + ix]
+																				   : 0;
+					uint8*       cell                 = &frame.roof_map[size_t(B) * (size_t(j) * W + i)];
+					cell[0]                           = uint8(r0);
                     cell[1]                           = uint8(r1);
                     cell[2]                           = uint8(bits & 0xff);
                     cell[3]                           = uint8(bits >> 8);
-                    frame.woodland[size_t(j * W + i)] = sol->woodland[size_t(iy * c_tiles_per_chunk + ix)];
-                    frame.leaf_map[size_t(j * W + i)]
-                            = frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy * c_tiles_per_chunk + ix)]) : 0;
-                }
+					frame.woodland[size_t(j) * W + i] = sol->woodland[size_t(iy) * c_tiles_per_chunk + ix];
+					frame.leaf_map[size_t(j) * W + i]
+							= frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy) * c_tiles_per_chunk + ix]) : 0;
+				}
             }
 		};
 		int dx = ox - frame.roof_tx;
 		int dy = oy - frame.roof_ty;
 		dx     = (dx + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
 		dy     = (dy + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
-		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W * H) || lift != frame.avatar_lift
+		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W) * H || lift != frame.avatar_lift
 			|| inside_now != frame.inside || std::abs(dx) >= W / 2 || std::abs(dy) >= H / 2 || newly_read) {
-			frame.roof_map.assign(size_t(B * W * H), 255);
-			frame.leaf_map.assign(size_t(W * H), 0);
-			frame.woodland.resize(size_t(W * H));
+			frame.roof_map.assign(size_t(B) * W * H, 255);
+			frame.leaf_map.assign(size_t(W) * H, 0);
+			frame.woodland.resize(size_t(W) * H);
 			fill_rect(0, 0, W, H);
 		} else {
 			if (dx != 0 || dy != 0) {
@@ -399,14 +399,14 @@ void Game_window::update_lighting() {
 					Map_chunk* chunk  = map->get_chunk(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
 					const int  ix     = tx % c_tiles_per_chunk;
 					const int  iy     = ty % c_tiles_per_chunk;
-					const bool roofed = frame.roof_map[size_t(B * (mj * W + mi) + 1)] != 255;
+					const bool roofed = frame.roof_map[size_t(B) * (size_t(mj) * W + mi) + 1] != 255;
 					const bool wall   = chunk && chunk->get_lowest_blocked(lift + 1, ix, iy) == lift + 1
 									  && chunk->get_lowest_blocked(lift + 3, ix, iy) == lift + 3;
-					kind[size_t(j * gw + i)] = uint8((roofed ? 1 : 0) | (wall ? 2 : 0));
+					kind[size_t(j) * gw + i] = uint8((roofed ? 1 : 0) | (wall ? 2 : 0));
 				}
 			}
 			auto at = [&](int i, int j) -> int {
-				return i < 0 || j < 0 || i >= gw || j >= gh ? 0 : kind[size_t(j * gw + i)];
+				return i < 0 || j < 0 || i >= gw || j >= gh ? 0 : kind[size_t(j) * gw + i];
 			};
 			// How walled in a roofed floor tile is: looking out eight ways,
 			// in how many a wall's met before the open sky.  (Under a roof as
@@ -467,15 +467,15 @@ void Game_window::update_lighting() {
 					}
 				}
 			}
-			rooms.assign(size_t(rw * rh), 0);
+			rooms.assign(size_t(rw) * rh, 0);
 			for (int j = 0; j < rh; j++) {
 				for (int i = 0; i < rw; i++) {
-					uint8& r = rooms[size_t(j * rw + i)];
-					if (room[size_t((j + 1) * (rw + 2) + i + 1)]) {
+					uint8& r = rooms[size_t(j) * rw + i];
+					if (room[size_t(j + 1) * (rw + 2) + i + 1]) {
 						r = 128;
 					} else if ((at(i + reach + 1, j + reach + 1) & 3) == 3) {    // A roofed wall: round a room?
 						for (int k = 0; k < 9 && r == 0; k++) {
-							r = room[size_t((j + k / 3) * (rw + 2) + i + k % 3)] ? 64 : 0;
+							r = room[size_t(j + k / 3) * (rw + 2) + i + k % 3] ? 64 : 0;
 						}
 					}
 				}
@@ -488,14 +488,14 @@ void Game_window::update_lighting() {
 		}
 		for (int j = 0; j < room_h && !rooms.empty(); j++) {
 			for (int i = 0; i < room_w; i++) {
-				const uint8 r = rooms[size_t(j * room_w + i)];
+				const uint8 r = rooms[size_t(j) * room_w + i];
 				if (r == 0) {
 					continue;
 				}
 				const int mi = (room_tx + i - ox + c_num_tiles) % c_num_tiles;
 				const int mj = (room_ty + j - oy + c_num_tiles) % c_num_tiles;
 				if (mi < W && mj < H) {
-					uint8& c = frame.roof_map[size_t(B * (mj * W + mi) + 1)];
+					uint8& c = frame.roof_map[size_t(B) * (size_t(mj) * W + mi) + 1];
 					if (c < 64) {
 						c |= r;
 					}
@@ -623,8 +623,8 @@ void Game_window::update_lighting() {
 		// Scripted rain has no position. Start its leading edge upwind
 		// once, then let it pass the Avatar independently of the camera.
 		const Tile_coord at = main_actor->get_tile();
-		const float      x  = float(at.tx * c_tilesize + c_tilesize / 2);
-		const float      y  = float(at.ty * c_tilesize + c_tilesize / 2);
+		const float      x  = float(at.tx * c_tilesize + float(c_tilesize / 2));
+		const float      y  = float(at.ty * c_tilesize + float(c_tilesize / 2));
 		if (fall_rain > 0 && showers.amount == 0) {
 			showers.front_x         = x;
 			showers.front_y         = y;

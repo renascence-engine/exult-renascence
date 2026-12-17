@@ -161,8 +161,8 @@ void Tree_layer::begin_pass(Game_window* gwin, int x, int y, int w, int h) {
 	// Within the rectangle no tree's been met yet.
 	const TileRect area = pass.intersect(TileRect(x0, y0, x1 - x0, y1 - y0));
 	for (int row = area.y; row < area.y + area.h; row++) {
-		std::fill_n(seen + row * pitch + area.x, std::max(area.w, 0), 0u);
-		std::fill_n(front + row * pitch + area.x, std::max(area.w, 0), 0u);
+		std::fill_n(seen + ptrdiff_t(row) * pitch + area.x, std::max(area.w, 0), 0u);
+		std::fill_n(front + ptrdiff_t(row) * pitch + area.x, std::max(area.w, 0), 0u);
 	}
 	in_pass = true;
 }
@@ -207,7 +207,7 @@ void Tree_layer::mark(Game_window* gwin, const Entry& e) {
 	const TileRect area = grown(e.rect).intersect(pass).intersect(TileRect(x0, y0, x1 - x0, y1 - y0));
 	const uint32   bit  = 1u << e.bit;
 	for (int row = area.y; row < area.y + area.h; row++) {
-		uint32* s = seen + row * pitch + area.x;
+		uint32* s = seen + ptrdiff_t(row) * pitch + area.x;
 		for (int i = 0; i < area.w; i++) {
 			s[i] |= bit;
 		}
@@ -231,8 +231,8 @@ void Tree_layer::drop(Game_window* gwin, Entry& e) {
 	const TileRect area = grown(e.rect).intersect(TileRect(x0, y0, x1 - x0, y1 - y0));
 	const uint32   keep = ~(1u << e.bit);
 	for (int row = area.y; row < area.y + area.h; row++) {
-		uint32* s = seen + row * pitch + area.x;
-		uint32* f = front + row * pitch + area.x;
+		uint32* s = seen + ptrdiff_t(row) * pitch + area.x;
+		uint32* f = front + ptrdiff_t(row) * pitch + area.x;
 		for (int i = 0; i < area.w; i++) {
 			s[i] &= keep;
 			f[i] &= keep;
@@ -371,7 +371,7 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 					if (!tree(i, row)) {
 						continue;
 					}
-					const unsigned char* c = day + 3 * index[size_t(ay + row) * sheet_w + ax + i];
+					const unsigned char* c = day + ptrdiff_t(3) * index[size_t(ay + row) * sheet_w + ax + i];
 					all++;
 					green += c[1] * 100 > c[0] * 105 && c[1] * 100 > c[2] * 115;
 					inner += tree(i - 1, row) && tree(i + 1, row) && tree(i, row - 1) && tree(i, row + 1);
@@ -783,7 +783,7 @@ int Tree_layer::check(Game_window* gwin, std::ostream& out, const std::string& d
 	std::vector<unsigned char> made(size_t(area.w) * area.h);
 	std::vector<int>           owner(size_t(area.w) * area.h, -1);    // (Which tree's each pixel is.)
 	for (int y = 0; y < area.h; y++) {
-		std::copy_n(bits + (area.y + y) * lw + area.x, area.w, made.begin() + size_t(y) * area.w);
+		std::copy_n(bits + ptrdiff_t(area.y + y) * lw + area.x, area.w, made.begin() + size_t(y) * area.w);
 	}
 	// The trees, back to front, each pixel unless something's in front.
 	std::vector<const Entry*> order;

@@ -113,7 +113,7 @@ static const Sprite_glow& Glow_of(const ShapeID& sprite) {
 				if (c == 255) {
 					continue;
 				}
-				const unsigned char* rgb    = pal + 3 * c;
+				const unsigned char* rgb    = pal + ptrdiff_t(3) * c;
 				const int            bright = std::max({rgb[0], rgb[1], rgb[2]});
 				const int            chroma = bright - std::min({rgb[0], rgb[1], rgb[2]});
 				if (bright > 140 && (chroma > 30 || bright > 215)) {
@@ -180,7 +180,7 @@ static const Glass_colours& Glass_of(const Game_object* win) {
 				if (c >= first) {
 					++counts[part][c];
 				}
-				const unsigned char* rgb    = pal + 3 * c;
+				const unsigned char* rgb    = pal + ptrdiff_t(3) * c;
 				const int            bright = std::max({rgb[0], rgb[1], rgb[2]});
 				const int            chroma = bright - std::min({rgb[0], rgb[1], rgb[2]});
 				if (bright < 90 || chroma < 60) {
@@ -202,7 +202,7 @@ static const Glass_colours& Glass_of(const Game_object* win) {
 			if (!counts[p][c]) {
 				continue;
 			}
-			const auto* rgb = pal + 3 * shapes->get_xform(c - first).colors[0];
+			const auto* rgb = pal + ptrdiff_t(3) * shapes->get_xform(c - first).colors[0];
 			const auto  mm  = std::minmax_element(rgb, rgb + 3);
 			if (*mm.second < 44 || *mm.first * 2 > *mm.second) {
 				continue;    // Leading, wood or clear glass.
@@ -214,7 +214,7 @@ static const Glass_colours& Glass_of(const Game_object* win) {
 			}
 		}
 		if (best >= 0) {
-			const auto* rgb  = pal + 3 * shapes->get_xform(best - first).colors[0];
+			const auto* rgb  = pal + ptrdiff_t(3) * shapes->get_xform(best - first).colors[0];
 			const float peak = float(*std::max_element(rgb, rgb + 3));
 			for (int i = 0; i < 3; ++i) {
 				g.panes[p][i] = std::pow(rgb[i] / peak, 2.2f);
@@ -280,7 +280,7 @@ static const Sprite_cells& Cells_of(Game_object* obj) {
 	c.y0 = floor8(-sh->get_yabove());
 	c.w  = floor8(sh->get_xright()) - c.x0 + 1;
 	c.h  = floor8(sh->get_ybelow()) - c.y0 + 1;
-	c.on.assign(size_t(c.w * c.h), false);
+	c.on.assign(size_t(c.w) * c.h, false);
 	for (int j = 0; j < c.h; j++) {
 		for (int i = 0; i < c.w; i++) {
 			int count = 0;
@@ -289,7 +289,7 @@ static const Sprite_cells& Cells_of(Game_object* obj) {
 					count += sh->has_point((c.x0 + i) * 8 + sx, (c.y0 + j) * 8 + sy) ? 1 : 0;
 				}
 			}
-			c.on[size_t(j * c.w + i)] = count >= 6;    // (Of 16.)
+			c.on[size_t(j) * c.w + i] = count >= 6;    // (Of 16.)
 		}
 	}
 	return c;
@@ -366,7 +366,7 @@ const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int ski
 								const float u     = i + 0.5f - x;
 								const float v     = j + 0.5f - y;
 								const float d2    = u * u + v * v;
-								auto&       w     = sol.woodland[size_t(j * c_tiles_per_chunk + i)];
+								auto&       w     = sol.woodland[size_t(j) * c_tiles_per_chunk + i];
 								const float shade = std::max(0.0f, 1.0f - d2 / (radius * radius));
 								w[1]              = std::max(w[1], uint8(255 * shade));
 								const float roots = std::max(0.0f, 1.0f - d2 / 6.25f);
@@ -391,7 +391,7 @@ const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int ski
 						const int shift = 4 * z + 2;
 						for (int j = 0; j < cells.h; j++) {
 							for (int i = 0; i < cells.w; i++) {
-								if (!cells.on[size_t(j * cells.w + i)]) {
+								if (!cells.on[size_t(j) * cells.w + i]) {
 									continue;
 								}
 								const int sx = hx + (cells.x0 + i) * 8 + 4;    // (On the screen, at lift 0.)
@@ -406,9 +406,9 @@ const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int ski
 								if (px < 0 || py < 0 || px >= 8 * c_tiles_per_chunk || py >= 8 * c_tiles_per_chunk) {
 									continue;
 								}
-								sol.lifts[size_t((py / 8) * c_tiles_per_chunk + px / 8)] |= uint16(1u << z);
+								sol.lifts[size_t(py / 8) * c_tiles_per_chunk + px / 8] |= uint16(1u << z);
 								if (m == Gbuf::Stone || solid_shade) {    // (Rock, palms: solid, as on the screen.)
-									sol.hard[size_t((py / 8) * c_tiles_per_chunk + px / 8)] |= uint16(1u << z);
+									sol.hard[size_t(py / 8) * c_tiles_per_chunk + px / 8] |= uint16(1u << z);
 								}
 							}
 						}
@@ -419,8 +419,8 @@ const Chunk_solids& Solids_of(Game_map* map, int cx, int cy, uint64 now, int ski
 				const int sy = ey - info.get_3d_ytiles(frame) + 1;
 				for (int ty = std::max(sy, 0); ty <= std::min(ey, c_tiles_per_chunk - 1); ty++) {
 					for (int tx = std::max(sx, 0); tx <= std::min(ex, c_tiles_per_chunk - 1); tx++) {
-						sol.lifts[size_t(ty * c_tiles_per_chunk + tx)] |= bits;
-						sol.hard[size_t(ty * c_tiles_per_chunk + tx)] |= bits;
+						sol.lifts[size_t(ty) * c_tiles_per_chunk + tx] |= bits;
+						sol.hard[size_t(ty) * c_tiles_per_chunk + tx] |= bits;
 					}
 				}
 			}
@@ -519,7 +519,7 @@ static const std::array<float, 4>& Autumn_of(Shape_frame* frame, int shape, int 
 				if (c == 255) {
 					continue;
 				}
-				const float r  = pal[3 * c] / 255.0f;
+				const float r  = pal[ptrdiff_t(3) * c] / 255.0f;
 				const float g  = pal[3 * c + 1] / 255.0f;
 				const float b  = pal[3 * c + 2] / 255.0f;
 				const float mx = std::max({r, g, b});
@@ -570,7 +570,7 @@ static const std::array<float, 3>& Water_of(Shape_frame* frame, int shape, int f
 				if (c == 255) {
 					continue;
 				}
-				const unsigned char* rgb = pal + 3 * c;
+				const unsigned char* rgb = pal + ptrdiff_t(3) * c;
 				if (rgb[2] > rgb[0] * 1.1f && rgb[2] + 10 > rgb[1] * 0.85f) {
 					sx += x;
 					sy += y;
@@ -626,7 +626,7 @@ static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
 				if (c == 255) {
 					continue;
 				}
-				const unsigned char* rgb = pal + 3 * c;
+				const unsigned char* rgb = pal + ptrdiff_t(3) * c;
 				if (kind == 1 && rgb[1] > 100 && rgb[1] > 2 * rgb[0] && rgb[1] > 2 * rgb[2]) {
 					if (x > eye_x) {    // (The right eye, seen from the front.)
 						eye_x = x;
@@ -1403,8 +1403,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
             if (i < 0 || j < 0 || i >= gw || j >= gh) {
                 return 0;
             }
-            signed char& v = grid[size_t(j * gw + i)];
-            if (v < 0) {
+			signed char& v = grid[size_t(j) * gw + i];
+			if (v < 0) {
                 Map_chunk* c = gwin->get_map()->get_chunk(
                         ((tx + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk,
                         ((ty + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk);

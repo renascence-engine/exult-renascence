@@ -83,7 +83,7 @@ static bool Is_floor_piece(const Shape_info& info) {
  *  lift (0-15).  Made again when a few seconds old.
  */
 struct Chunk_floors {
-	std::array<uint16, c_tiles_per_chunk * c_tiles_per_chunk> tops{};
+	std::array<uint16, size_t(c_tiles_per_chunk) * c_tiles_per_chunk> tops{};
 	Uint64                                                    made = 0;
 };
 
@@ -124,7 +124,7 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 				const int sy    = ey - info.get_3d_ytiles(frame) + 1;
 				for (int ty = std::max(sy, 0); ty <= std::min(ey, c_tiles_per_chunk - 1); ty++) {
 					for (int tx = std::max(sx, 0); tx <= std::min(ex, c_tiles_per_chunk - 1); tx++) {
-						f.tops[size_t(ty * c_tiles_per_chunk + tx)] |= uint16(1u << top);
+						f.tops[size_t(ty) * c_tiles_per_chunk + tx] |= uint16(1u << top);
 					}
 				}
 			}
@@ -138,7 +138,7 @@ static bool Floor_top_at(int tx, int ty, int top, Uint64 now) {
 	tx                    = (tx + c_num_tiles) % c_num_tiles;
 	ty                    = (ty + c_num_tiles) % c_num_tiles;
 	const Chunk_floors& f = Floors_of(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk, now);
-	return f.tops[size_t((ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk)] & (1u << top);
+	return f.tops[size_t(ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk] & (1u << top);
 }
 
 /*
@@ -189,7 +189,7 @@ static const Chunk_floors& Ranges_of(int cx, int cy, Uint64 now) {
 				const int  sy    = ey - info.get_3d_ytiles(frame) + 1;
 				for (int ty = std::max(sy, 0); ty <= std::min(ey, c_tiles_per_chunk - 1); ty++) {
 					for (int tx = std::max(sx, 0); tx <= std::min(ex, c_tiles_per_chunk - 1); tx++) {
-						f.tops[size_t(ty * c_tiles_per_chunk + tx)] |= bits;
+						f.tops[size_t(ty) * c_tiles_per_chunk + tx] |= bits;
 					}
 				}
 			}
@@ -203,7 +203,7 @@ static bool Range_at(int tx, int ty, int lift, Uint64 now) {
 	tx                    = (tx + c_num_tiles) % c_num_tiles;
 	ty                    = (ty + c_num_tiles) % c_num_tiles;
 	const Chunk_floors& f = Ranges_of(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk, now);
-	return f.tops[size_t((ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk)] & (1u << lift);
+	return f.tops[size_t(ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk] & (1u << lift);
 }
 
 /*
@@ -255,7 +255,7 @@ uint16 Slope_at(int tx, int ty, Uint64 now) {
 					const int         sy   = ey - info.get_3d_ytiles(frame) + 1;
 					for (int y = std::max(sy, 0); y <= std::min(ey, c_tiles_per_chunk - 1); y++) {
 						for (int x = std::max(sx, 0); x <= std::min(ex, c_tiles_per_chunk - 1); x++) {
-							f.tops[size_t(y * c_tiles_per_chunk + x)] |= bits;
+							f.tops[size_t(y) * c_tiles_per_chunk + x] |= bits;
 						}
 					}
 				}
@@ -263,7 +263,7 @@ uint16 Slope_at(int tx, int ty, Uint64 now) {
 		}
 		it = cache.find(key);
 	}
-	return it->second.tops[size_t((ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk)];
+	return it->second.tops[size_t(ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk];
 }
 
 /*
@@ -688,7 +688,7 @@ static const bool* Sandy_colours() {
 	const Relit_data::Shore&    rule       = Relit_data::get().shore;
 	if (pal && pal != made_from) {
 		for (int i = 0; i < 255; i++) {
-			const int r = pal[3 * i];
+			const int r = pal[ptrdiff_t(3) * i];
 			const int g = pal[3 * i + 1];
 			const int b = pal[3 * i + 2];
 			sandy[i]    = r >= g + rule.sandy[0] && g >= b + rule.sandy[1] && r >= rule.sandy[2];
@@ -713,7 +713,7 @@ static const bool* Grassy_colours() {
 	const Relit_data::Shore&    rule        = Relit_data::get().shore;
 	if (pal && pal != made_from) {
 		for (int i = 0; i < 255; i++) {
-			const int r = pal[3 * i];
+			const int r = pal[ptrdiff_t(3) * i];
 			const int g = pal[3 * i + 1];
 			const int b = pal[3 * i + 2];
 			grassy[i]   = g >= r + rule.grassy[0] && g >= b + rule.grassy[1];
@@ -735,7 +735,7 @@ static const bool* Sea_colours() {
 	const unsigned char*        pal       = Game_window::get_instance()->get_win()->get_albedo_palette();
 	if (pal && pal != made_from) {
 		for (int i = 0; i < 255; i++) {
-			const int r = pal[3 * i];
+			const int r = pal[ptrdiff_t(3) * i];
 			const int g = pal[3 * i + 1];
 			const int b = pal[3 * i + 2];
 			// (Not the one pure blue: the snow's art has it too, in dots
@@ -758,7 +758,7 @@ static const bool* Snow_colours() {
 	const unsigned char*        pal       = Game_window::get_instance()->get_win()->get_albedo_palette();
 	if (pal && pal != made_from) {
 		for (int i = 0; i < 255; i++) {
-			const int r = pal[3 * i];
+			const int r = pal[ptrdiff_t(3) * i];
 			const int g = pal[3 * i + 1];
 			const int b = pal[3 * i + 2];
 			// (The rock's own greys go up to near white: not those.)
