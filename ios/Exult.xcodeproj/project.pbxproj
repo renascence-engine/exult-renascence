@@ -849,6 +849,7 @@
 		A1B2C3D4E5F600020000AE17 /* water.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = water.frag.spv.h; path = ../imagewin/relit/shaders/water.frag.spv.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE18 /* relit_climate.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_climate.cc; path = ../relit_climate.cc; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE19 /* relit_climate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_climate.h; path = ../relit_climate.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000B101 /* relit_climate_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_climate_core.h; path = ../relit_climate_core.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE1A /* relit_collect.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_collect.cc; path = ../relit_collect.cc; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE1B /* relit_collect.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = relit_collect.h; path = ../relit_collect.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE1C /* relit_collect_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = relit_collect_core.cc; path = ../relit_collect_core.cc; sourceTree = "<group>"; };
@@ -1635,6 +1636,7 @@
 				A1B2C3D4E5F600020000AE17 /* water.frag.spv.h */,
 				A1B2C3D4E5F600020000AE18 /* relit_climate.cc */,
 				A1B2C3D4E5F600020000AE19 /* relit_climate.h */,
+				A1B2C3D4E5F600020000B101 /* relit_climate_core.h */,
 				A1B2C3D4E5F600020000AE1A /* relit_collect.cc */,
 				A1B2C3D4E5F600020000AE1B /* relit_collect.h */,
 				A1B2C3D4E5F600020000AE1C /* relit_collect_core.cc */,
