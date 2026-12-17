@@ -62,3 +62,27 @@ void ttsBarksConversation 0x2001 () {
 	UI_remove_npc_face0();
 	UI_error_message("TEST INFO conversation done");
 }
+/*
+ *  Animals do not speak their barks (fix/animal-barks): Buster the dog (NPC 260, shape 496) and Smudge the cat
+ *  (NPC 261, shape 495) are near; their text bubbles are shown but never spoken. Caladin, a person, is spoken.
+ */
+void ttsBarksAnimals 0x2007 () {
+	UI_error_message("TEST INFO tts barks animals scenario start");
+	var dog = UI_get_npc_object(-260);
+	var cat = UI_get_npc_object(-261);
+	AVATAR->move_object([1000, 1000, 0]);
+	dog->move_object([1002, 1001, 0]);
+	cat->move_object([1003, 1001, 0]);
+	CALADIN->move_object([1002, 999, 0]);
+	dog->item_say("Woof woof, said the dog.");
+	cat->item_say("Meow meow, said the cat.");
+	script AVATAR after 60 ticks { nohalt; call 0x2008; }
+}
+void ttsBarksAnimalsHuman object#(0x2008) () {
+	UI_error_message("TEST INFO tts barks animals: now a person");
+	CALADIN->item_say("Hail, human friend.");
+	script AVATAR after 60 ticks { nohalt; call 0x2009; }
+}
+void ttsBarksAnimalsDone object#(0x2009) () {
+	UI_error_message("TEST INFO tts barks animals done");
+}
