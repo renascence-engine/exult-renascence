@@ -105,7 +105,10 @@ foreach ($sc in $wanted) {
 				Set-Content -LiteralPath "$dir\exult.cfg" -Value $cfg -Encoding ASCII
 				$dump = Fwd "$dir\dump"
 				$lines = Get-Content (Join-Path $here "scripts\$($sc.Name).script") | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }
-				if ($SeaOff) { $lines = @('sea off') + $lines } elseif ($SeaOn) { $lines = @('sea on') + $lines }
+				if ($SeaOff) { $lines = @('sea off') + $lines }
+				# (-SeaOn goes just before 'dump', after 'still on': at the start its 50 ms would move every later step of
+				# the script, and the trees' sway and the animations with it.)
+				if ($SeaOn) { $lines = @($lines | ForEach-Object { if ($_.Trim().StartsWith('dump ')) { 'sea on' }; $_ }) }
 				$script = ($lines -join ';').Replace('@HOUR@', "$hh").Replace('@MIN@', "$mm").Replace('@DUMP@', $dump).Replace('@SKIP@', $SkipPass)
 				# Process-scope environment for the child only (run-hidden.ps1 -Env cannot carry ';').
 				$env:SDL_VIDEODRIVER = 'windows'; $env:SDL_GPU_DRIVER = 'vulkan'; $env:EXULT_HIDDEN_WINDOW = '1'
