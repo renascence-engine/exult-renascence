@@ -10,7 +10,7 @@ skippass @SKIP@
 weather clear
 wetness 1
 ice 1
-wait 20000
+wait 6000
 still on
 dump @DUMP@
 quit

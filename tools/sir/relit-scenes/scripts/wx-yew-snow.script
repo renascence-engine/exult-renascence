@@ -10,7 +10,7 @@ skippass @SKIP@
 weather snow 600
 snowcover 1
 gale 0
-wait 20000
+wait 6000
 still on
 dump @DUMP@
 quit

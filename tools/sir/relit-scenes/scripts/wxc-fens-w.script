@@ -9,7 +9,7 @@ god on
 time @HOUR@ @MIN@
 date winter 5
 skippass @SKIP@
-wait 20000
+wait 6000
 still on
 dump @DUMP@
 quit

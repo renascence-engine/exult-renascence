@@ -9,7 +9,7 @@ time @HOUR@ @MIN@
 skippass @SKIP@
 weather clear
 wetness 0
-wait 20000
+wait 6000
 still on
 dump @DUMP@
 quit
