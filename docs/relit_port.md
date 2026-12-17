@@ -41,6 +41,12 @@ Eleven SI scenes from their `places_si` (Monitor, Fawn, Moonshade, the Sleeping 
 - Their rows alone, our build as shipped: 35 of 55 pass L1 to L3. The rest come from our base's SI `shape_info.txt` light fixes (782 is a wall and 998 a statue in SI, not lights; 926 gives no light; the burning urn 992 is bright). Their build still has the old rows, so walls 782 glow in Fawn and at the Furnace.
 - With their `shape_info.txt` put in a scratch patch folder (`run-scenes.ps1 -PatchDir`): 45 of 55 pass. Fawn (5 runs) passes L1 and L2 and differs at L3 only by an NPC's bark text over the picture. Monitor (5 runs) differs by two items on the ground beside a body that our base does not place. Both are game logic, not light.
 - The overlay rows change the final picture only at Monitor by day (MAE 0.19, 1.4 % of pixels: the shutters let in daylight) and the Sleeping Bull (MAE 0.002). In the swamp the `dusted` bit is set on reeds and brambles; it shows only with snow.
+## clang-tidy on the adopted code
+James decided on 17 Dec that adopted Britannia Relit code is held to the bug-finding checks only, so it stays close to upstream and their later releases merge cleanly.
+- `imagewin/relit/.clang-tidy` keeps `bugprone-*` (with the repository's exclusions), `clang-analyzer-*`, `clang-diagnostic-*` and `performance-*`, and drops the style families (`misc-*`, `modernize-*`, `readability-*`, `objc-*`). The repository's `.clang-tidy` enables no `cert-*` checks, so none are lost.
+- `tools/sir/tidy-adopted-files.txt` lists the adopted files that sit outside that directory (`relit_*.cc`, `treelayer.cc`). Run them with `clang-tidy --config-file=imagewin/relit/.clang-tidy <file>`.
+- Our own code keeps the full `.clang-tidy`, and rule 11 applies to it unchanged. No `NOLINT` comments are used.
+- The 90 bug-class findings of batch 26 are fixed in the adopted files (an operand widened before the multiply, explicit conversions on three integer divisions, `floor(x + 0.5f)` for one rounding, one dead store removed). The values are unchanged. The same fixes, against Britannia Relit's own v0.2.1 sources, are in `.agents/tasks/relit/upstream-pr/` for Max.
 ## Timings against the reference
 
 RTX 5080, same scenes, 600 frames after 120 warm-up, build b7926aa1e (details in the run notes, `speed.md`):

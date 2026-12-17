@@ -1115,9 +1115,9 @@ bool Light_renderer::resize(int w, int h) {
 	tinfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
 	tinfo.size  = Uint32(
             3 * align16(size_t(w) * h) + 3 * align16(size_t(w) * h * 4) + 256 * 2 * 4
-            + 3 * Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h
-            + Light_frame::print_map_size * Light_frame::print_map_size
-            + 4 * Light_frame::river_map_size * Light_frame::river_map_size);
+            + 3 * size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h
+            + size_t(Light_frame::print_map_size) * Light_frame::print_map_size
+            + 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size);
 	transfer    = SDL_CreateGPUTransferBuffer(device, &tinfo);
 	placeholder = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
 	bool ok     = index_tex && surface_tex && normal_tex && palette_tex && effects_tex && ceiling_tex && glass_tex && roof_tex
@@ -1581,21 +1581,21 @@ bool Light_renderer::upload(
 		pdst[i * 4 + 3]         = 255;
 		pdst[(256 + i) * 4 + 3] = 255;
 	}
-	uint8* rdst = pdst + 256 * 2 * 4;
+	uint8* rdst = pdst + ptrdiff_t(256) * 2 * 4;
 	if (roofs) {
-		std::memcpy(rdst, roofs, Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h);
+		std::memcpy(rdst, roofs, size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h);
 	} else {
-		std::memset(rdst, 255, Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h);
+		std::memset(rdst, 255, size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h);
 		for (int i = 0; i < Light_frame::roof_map_w * Light_frame::roof_map_h; i++) {
 			rdst[i * Light_frame::roof_map_bytes + 2] = rdst[i * Light_frame::roof_map_bytes + 3] = 0;    // (Nothing solid.)
 		}
 	}
 	// The lie of the land under it, a texel (red) for each tile corner.
-	uint8* hdst = rdst + Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h;
+	uint8* hdst = rdst + ptrdiff_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h;
 	std::memset(hdst, 0, size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h);
 	if (heights) {
 		for (int i = 0; i < Light_frame::roof_map_w * Light_frame::roof_map_h; i++) {
-			hdst[i * Light_frame::roof_map_bytes]     = heights[i];
+			hdst[ptrdiff_t(i) * Light_frame::roof_map_bytes] = heights[i];
 			hdst[i * Light_frame::roof_map_bytes + 1] = desert ? desert[i] : 0;
 		}
 		hdst[1] = raised ? 255 : 0;    // (Green, in the first: the land drawn raised.)
@@ -1606,7 +1606,7 @@ bool Light_renderer::upload(
 			hdst[i * Light_frame::roof_map_bytes + 3] = uint8(leaves[i] >> 8);
 		}
 	}
-	constexpr size_t map_size = Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h;
+	constexpr size_t map_size = size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h;
 	static_assert(sizeof(Light_frame::Woodland) == Light_frame::roof_map_bytes);
 	uint8* wdst = hdst + map_size;
 	if (woodland) {
@@ -1621,7 +1621,7 @@ bool Light_renderer::upload(
 	} else {
 		std::memset(mdst, 0, print_size);
 	}
-	const size_t river_size = 4 * Light_frame::river_map_size * Light_frame::river_map_size;
+	const size_t river_size = 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size;
 	if (rivers) {
 		std::memcpy(mdst + print_size, rivers, river_size);
 	} else {
@@ -1666,7 +1666,7 @@ bool Light_renderer::upload(
 	region.h           = 2;
 	region.texture     = palette_tex;
 	SDL_UploadToGPUTexture(pass, &src, &region, true);
-	src.offset         = Uint32(3 * index_size + 3 * plane_size + 256 * 2 * 4);
+	src.offset         = Uint32(3 * index_size + 3 * plane_size + size_t(256) * 2 * 4);
 	src.pixels_per_row = Light_frame::roof_map_w;
 	src.rows_per_layer = 3 * Light_frame::roof_map_h;
 	region.w           = Light_frame::roof_map_w;
@@ -2226,21 +2226,21 @@ bool Light_renderer::prepare(
 	if (!surface || !surface_plane || !normal_plane || !ceiling_plane || !effects || !glass || !resize(surface->w, surface->h)
 		|| !upload(
 				surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live,
-				frame.roof_map.size() == size_t(Light_frame::roof_map_bytes * Light_frame::roof_map_w * Light_frame::roof_map_h)
+				frame.roof_map.size() == size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h
 						? frame.roof_map.data()
 						: nullptr,
-				frame.terrain_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.terrain_map.data()
+				frame.terrain_map.size() == size_t(Light_frame::roof_map_w) * Light_frame::roof_map_h ? frame.terrain_map.data()
 																									  : nullptr,
-				frame.desert_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.desert_map.data()
+				frame.desert_map.size() == size_t(Light_frame::roof_map_w) * Light_frame::roof_map_h ? frame.desert_map.data()
 																									 : nullptr,
 				frame.terrain_raised,
-				frame.leaf_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.leaf_map.data()
+				frame.leaf_map.size() == size_t(Light_frame::roof_map_w) * Light_frame::roof_map_h ? frame.leaf_map.data()
 																								   : nullptr,
-				frame.woodland.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h) ? frame.woodland.data()
+				frame.woodland.size() == size_t(Light_frame::roof_map_w) * Light_frame::roof_map_h ? frame.woodland.data()
 																								   : nullptr,
 				frame.print_map.size() == size_t(Light_frame::print_map_size) * Light_frame::print_map_size ? frame.print_map.data()
 																											: nullptr,
-				frame.river_map.size() == size_t(4 * Light_frame::river_map_size * Light_frame::river_map_size)
+				frame.river_map.size() == 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size
 						? frame.river_map.data()
 						: nullptr)
 		|| !upload_trees(surface, tree_front, frame)) {
@@ -2302,7 +2302,7 @@ bool Light_renderer::prepare(
 		static float  mean_z = -1.0f;
 		static Uint64 last   = 0;
 		const Uint64  now    = SDL_GetTicks();
-		if (frame.terrain_map.size() == size_t(Light_frame::roof_map_w * Light_frame::roof_map_h)) {
+		if (frame.terrain_map.size() == size_t(Light_frame::roof_map_w) * Light_frame::roof_map_h) {
 			double sum = 0;
 			for (const unsigned char h : frame.terrain_map) {
 				sum += h;
@@ -2412,7 +2412,7 @@ bool Light_renderer::prepare(
 			next_light_seed = next_light_seed % 1023 + 1;
 		}
 		seeds.push_back({wx, wy, l.z, seed});
-		float* p   = u.lights[3 * count];
+		float* p   = u.lights[ptrdiff_t(3) * count];
 		float* c   = u.lights[3 * count + 1];
 		float* own = u.lights[3 * count + 2];
 		// Screen-relative world units to texture-relative ones.
@@ -2448,14 +2448,13 @@ bool Light_renderer::prepare(
 		n++;
 	}
 	u.sky_extra[2] = float(n);
-	n              = 0;
 	u.sky_extra[3] = frame.insects;
 	n              = 0;
 	for (const Breath& b : frame.breaths) {
 		if (n == max_breaths) {
 			break;
 		}
-		float* a = u.breaths[2 * n];
+		float* a = u.breaths[ptrdiff_t(2) * n];
 		float* c = u.breaths[2 * n + 1];
 		a[0]     = b.x + float(origin_x);
 		a[1]     = b.y + float(origin_y);
@@ -2483,7 +2482,7 @@ bool Light_renderer::prepare(
 			if (priority != pass || x < -reach || x > view.w + reach || y < -reach || y > view.h + reach) {
 				continue;
 			}
-			float* a = u.motes[2 * n];
+			float* a = u.motes[ptrdiff_t(2) * n];
 			float* c = u.motes[2 * n + 1];
 			a[0]     = m.x + float(origin_x);
 			a[1]     = m.y + float(origin_y);
@@ -2502,7 +2501,7 @@ bool Light_renderer::prepare(
 		if (n == max_leaves) {
 			break;
 		}
-		float* a = u.leaves[2 * n];
+		float* a = u.leaves[ptrdiff_t(2) * n];
 		float* c = u.leaves[2 * n + 1];
 		a[0]     = f.x + float(origin_x);
 		a[1]     = f.y + float(origin_y);
@@ -2567,7 +2566,7 @@ bool Light_renderer::prepare(
 		if (n == max_carpets) {
 			break;
 		}
-		float* a = u.carpets[2 * n];
+		float* a = u.carpets[ptrdiff_t(2) * n];
 		float* b = u.carpets[2 * n + 1];
 		a[0]     = c.x + float(origin_x);
 		a[1]     = c.y + float(origin_y);
@@ -2582,7 +2581,7 @@ bool Light_renderer::prepare(
 		if (n == max_dragons) {
 			break;
 		}
-		float* a = u.dragons[2 * n];
+		float* a = u.dragons[ptrdiff_t(2) * n];
 		float* b = u.dragons[2 * n + 1];
 		a[0]     = d.x + float(origin_x);
 		a[1]     = d.y + float(origin_y);
@@ -2603,7 +2602,7 @@ bool Light_renderer::prepare(
 		if (n == max_openings) {
 			break;
 		}
-		float* a = u.openings[2 * n];
+		float* a = u.openings[ptrdiff_t(2) * n];
 		float* b = u.openings[2 * n + 1];
 		a[0]     = o.x + float(origin_x);
 		a[1]     = o.y + float(origin_y);
@@ -2621,7 +2620,7 @@ bool Light_renderer::prepare(
 		if (n == max_sun_windows) {
 			break;
 		}
-		auto* pane = &u.sun_windows[5 * n];
+		auto* pane = &u.sun_windows[ptrdiff_t(5) * n];
 		pane[0][0] = win.x + float(origin_x);
 		pane[0][1] = win.y + float(origin_y);
 		pane[0][2] = win.sill;
@@ -2641,7 +2640,7 @@ bool Light_renderer::prepare(
 		if (n == max_walkers) {
 			break;
 		}
-		float* a = u.walkers[2 * n];
+		float* a = u.walkers[ptrdiff_t(2) * n];
 		float* b = u.walkers[2 * n + 1];
 		a[0]     = w.x + float(origin_x);
 		a[1]     = w.y + float(origin_y);
@@ -2745,7 +2744,7 @@ bool Light_renderer::prepare(
 	// after it four more lights (2-5, 6-9, 10-13), as far as there are lights.
 	// Each is then blurred.  (A pass not run is never read: the shaders only
 	// look up the lights there are.)
-	const int shadow_count = int(u.depth_cue2[2] + 0.5f);
+	const int shadow_count = int(std::floor(u.depth_cue2[2] + 0.5f));
 	for (int i = 0; i < shadow_passes; i++) {
 		const int first = i == 0 ? 0 : 2 + 4 * (i - 1);
 		if (first >= shadow_count && i > 0) {
@@ -2769,8 +2768,8 @@ bool Light_renderer::prepare(
 	// Glow, then its halo: blurred across and down at half size, then again
 	// at quarter size for a wider spread.
 	run_pass(glow);
-	const float half_w = 1.0f / ((width + 1) / 2), half_h = 1.0f / ((height + 1) / 2);
-	const float quarter_h   = 1.0f / ((height + 3) / 4);
+	const float half_w = 1.0f / float((width + 1) / 2), half_h = 1.0f / float((height + 1) / 2);
+	const float quarter_h   = 1.0f / float((height + 3) / 4);
 	const float steps[4][2] = {
 			{    half_w,         0},
             {         0,    half_h},
