@@ -434,8 +434,9 @@ struct Light_frame {
 	// bold).
 	static float depth_relief_for(int level);
 	static float depth_haze_for(int level);
-	// (Dev: screen passes left out, for timing: 1 water, 2 air, 4 post.)
-	int                      skip_passes = 0;
+	// (Dev: screen passes left out, for timing: 1 water, 2 air, 4 post.  Changed from v0.2.1: the air (rain and snow
+	// drops, breath, fireflies) is not ported until phase 4, so it starts out left off.)
+	int                      skip_passes = 2;
 	int                      crt_kind    = 0;
 	Crt                      crt;
 	static const char* const crt_names[];    // "off", then the tubes.
@@ -457,7 +458,8 @@ struct Light_frame {
 	// 'sea_debug' shows the simulation (water.frag: 1 surface, 2 flow,
 	// 3 foam, 4 bed); 'sea_swell' sets the swell's height by hand (< 0:
 	// the weather's).
-	bool  sea_sim   = true;
+	// (Changed from v0.2.1: off by default, the simulation is not ported yet; the analytic surf shows.)
+	bool  sea_sim   = false;
 	int   sea_debug = 0;
 	float sea_swell = -1;
 	bool  sea_reset = false;    // Start the simulation afresh (dev script).
