@@ -2617,7 +2617,9 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	Actor*    party[9];
 	const int cnt = gwin->get_party(party, 1);
 	for (int i = 0; i < cnt; i++) {
-		if (party[i]->get_light_source() > 0) {
+		// (Not one away from the map, holding a torch still: its position is invalid, chunk 255, and a chunk that
+		// does not exist is what the light's wall and ceiling tests would look in.)
+		if (party[i]->get_light_source() > 0 && !party[i]->is_pos_invalid()) {
 			add(party[i], party[i]->get_light_source() + 1, Hd_object_table::default_light(), 0.7f, true);
 		}
 	}
