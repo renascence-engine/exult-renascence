@@ -10,7 +10,7 @@
 #   -Scenes all | name,name ; -Times default (the scene's own list from scenes.tsv) | all | 06:00,12:00 ; -Res 960x600,1920x1080
 #   -Repeat 3 writes <run>-r1, -r2, -r3 (noise floor: compare r1 against r2, r1 against r3).
 #   -Phase weather reads scenes-weather.tsv (the scenes of the game chosen by -Game; scripts wx-*, wxc-*, si-wx-*), and
-#   -SkipPass then defaults to 2 (air left out, water on).  -SeaOff puts 'sea off' first in every script (the sea
+#   -SkipPass then defaults to 2 (air left out, water on).  -SeaOff puts 'sea off' first in every script, -SeaOn 'sea on' (the sea
 #   simulation is not ported; the reference's is on by default).  Climate scenes (wxc-*) run without 'hd_seasons=no'.
 # Needs a build with the capture shim (RELIT_CAPTURE_SHIM=1). Never run on a visible desktop window: the window is
 # created hidden (EXULT_HIDDEN_WINDOW=1). Removes nothing except, with -Force, the exact run folder it is about to refill.
@@ -23,6 +23,7 @@ param(
 	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out; -Phase weather: 2
 	[string]$Phase = '',                     # '' (phase 1 and the SI set) or 'weather' (scenes-weather.tsv)
 	[switch]$SeaOff,                         # 'sea off' first in every script
+	[switch]$SeaOn,                          # 'sea on' first: the phase 1 and SI goldens were captured with the reference's sea on, and this build's default is off
 	[int]$Repeat = 1,
 	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
 	[string]$GameDir = '',                   # default: the Steam folder of the chosen game
@@ -104,7 +105,7 @@ foreach ($sc in $wanted) {
 				Set-Content -LiteralPath "$dir\exult.cfg" -Value $cfg -Encoding ASCII
 				$dump = Fwd "$dir\dump"
 				$lines = Get-Content (Join-Path $here "scripts\$($sc.Name).script") | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }
-				if ($SeaOff) { $lines = @('sea off') + $lines }
+				if ($SeaOff) { $lines = @('sea off') + $lines } elseif ($SeaOn) { $lines = @('sea on') + $lines }
 				$script = ($lines -join ';').Replace('@HOUR@', "$hh").Replace('@MIN@', "$mm").Replace('@DUMP@', $dump).Replace('@SKIP@', $SkipPass)
 				# Process-scope environment for the child only (run-hidden.ps1 -Env cannot carry ';').
 				$env:SDL_VIDEODRIVER = 'windows'; $env:SDL_GPU_DRIVER = 'vulkan'; $env:EXULT_HIDDEN_WINDOW = '1'
