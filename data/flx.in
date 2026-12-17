@@ -58,3 +58,4 @@ shortcutbar.vga
 ./luts/season_summer.cube
 ./luts/season_autumn.cube
 ./luts/season_winter.cube
+./tts_bark_silent.txt

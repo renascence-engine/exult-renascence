@@ -15,9 +15,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Bark_filter.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <sstream>
 
 namespace Bark_filter {
 	Verdict decide(const Input& in) {
+		if (in.non_speaking) {
+			return Verdict::drop;
+		}
 		if (!in.is_person || in.is_avatar || !in.on_screen || in.distance > max_tiles) {
 			return Verdict::drop;
 		}
@@ -27,6 +32,32 @@ namespace Bark_filter {
 		return in.conversation_speaking ? Verdict::wait : Verdict::speak;
 	}
 
+	size_t Silent_shapes::parse(const std::string& text, const std::string& game) {
+		size_t             added = 0;
+		std::istringstream lines(text);
+		std::string        line;
+		while (std::getline(lines, line)) {
+			line = line.substr(0, line.find('#'));
+			std::istringstream words(line);
+			std::string        which;
+			if (!(words >> which) || (which != "all" && which != game)) {
+				continue;
+			}
+			std::string word;
+			while (words >> word) {
+				char*      end   = nullptr;
+				const long shape = std::strtol(word.c_str(), &end, 0);
+				if (end != word.c_str() && *end == '\0' && shape >= 0 && shape < 0x10000 && !contains(int(shape))) {
+					shapes.push_back(int(shape));
+					added++;
+				}
+			}
+		}
+		return added;
+	}
+	bool Silent_shapes::contains(int shape) const {
+		return std::find(shapes.begin(), shapes.end(), shape) != shapes.end();
+	}
 	bool Pending::add(const Bark& bark, bool* dropped_far) {
 		if (dropped_far) {
 			*dropped_far = false;

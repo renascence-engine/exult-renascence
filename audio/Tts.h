@@ -90,6 +90,7 @@ private:
 	void                            stop_playing(const char* reason, uint64_t generation);
 	std::unique_ptr<Speech_backend> make_backend(const std::string& which) const;
 	void                            load_pronounce();
+	void                            load_silent_shapes();
 	bool                            on = false;
 	bool                 configured    = false;    // configure() has run (it runs at the first bark if no conversation did).
 	bool                 barks_on      = false;    // config/audio/tts/barks resolved: on while TTS is on.
@@ -121,6 +122,7 @@ private:
 	int                             command_rate = 22050;
 	std::string                     language     = "en";
 	Speech_text::Pronounce          pronounce;
+	Bark_filter::Silent_shapes      silent_shapes;    // Shapes that never speak a bark (animals).
 	float                           rate   = 1.0f;
 	int                             volume = 100;    // Per cent, on top of the speech volume.
 	std::string                     dump_dir;

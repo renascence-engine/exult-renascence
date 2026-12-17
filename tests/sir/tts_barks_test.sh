@@ -9,6 +9,7 @@
 # 2. Stock unchanged: Classic with Speak barks at its default (auto), and Read aloud off: no bark is spoken, and with
 #    Read aloud off no TTS line at all.
 # 3. A conversation line cuts a bark that is being said.
+# 4. Animals (dog, cat, cow, pig, sheep, chicken, ox) are never spoken; a person next to them is.
 set -u
 HERE=${0:A:h}
 ENGINE=${HERE:h:h}
@@ -94,5 +95,13 @@ for l in open(sys.argv[1]):
 sys.exit(0 if bark is not None and conv_seen and conv_started else 1)
 PY
 then pass "a conversation line cuts the bark and is itself spoken"; else fail "conversation vs bark (see $OUT/conv.log)"; fi
+# 4. Animals do not speak their barks (fix/animal-barks): a dog and a cat close by are never spoken, a person is.
+run animals "$ON" '' 0x2007 50
+grep -q "HEADLESS: result PASS" "$OUT/animals.log" && pass "animals: run finished" || fail "animals: run did not finish"
+for t in "Woof woof" "Meow meow" "Moo moo" "Oink oink" "Baa baa" "Cluck cluck" "Mooo mooo"; do
+	(( $(said animals "$t") == 0 )) && pass "animal bark not spoken: $t" || fail "animal bark not spoken: $t"
+done
+(( $(said animals "Hail, human") == 1 )) && pass "a person's bark is still spoken" || fail "a person's bark is still spoken"
+grep -q "bark drop reason=non-speaking" "$OUT/animals.log" && pass "animal barks dropped as non-speaking" || fail "animal barks dropped as non-speaking"
 echo "TTS-BARKS-TEST DONE $fails failed"
 exit $((fails > 0))

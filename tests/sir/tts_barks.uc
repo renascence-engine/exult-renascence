@@ -62,3 +62,44 @@ void ttsBarksConversation 0x2001 () {
 	UI_remove_npc_face0();
 	UI_error_message("TEST INFO conversation done");
 }
+/*
+ *  Animals do not speak their barks (fix/animal-barks): Buster the dog (NPC 260, shape 496) and Smudge the cat
+ *  (NPC 261, shape 495) are near; their text bubbles are shown but never spoken. Caladin, a person, is spoken.
+ *  Elsi (NPC 278) is a real cow (shape 500). A pig (329), a sheep (970), a chicken (498) and an ox (cow-shaped, 500, as
+ *  the mod's ox is) are numbered NPCs given those shapes, so their barks reach the same filter as a numbered creature's.
+ */
+void ttsBarksAnimals 0x2007 () {
+	UI_error_message("TEST INFO tts barks animals scenario start");
+	var dog = UI_get_npc_object(-260);
+	var cat = UI_get_npc_object(-261);
+	AVATAR->move_object([1000, 1000, 0]);
+	dog->move_object([1002, 1001, 0]);
+	cat->move_object([1003, 1001, 0]);
+	CALADIN->move_object([1002, 999, 0]);
+	var cow = UI_get_npc_object(-278);
+	cow->move_object([1004, 1001, 0]);
+	MARSTEN->set_item_shape(329);
+	MARSTEN->move_object([1005, 1001, 0]);
+	HARNNA->set_item_shape(970);
+	HARNNA->move_object([1003, 1002, 0]);
+	SHAMINO->set_item_shape(498);
+	SHAMINO->move_object([1004, 1002, 0]);
+	DUPRE->set_item_shape(500);
+	DUPRE->move_object([1005, 1002, 0]);
+	dog->item_say("Woof woof, said the dog.");
+	cat->item_say("Meow meow, said the cat.");
+	cow->item_say("Moo moo, said the cow.");
+	MARSTEN->item_say("Oink oink, said the pig.");
+	HARNNA->item_say("Baa baa, said the sheep.");
+	SHAMINO->item_say("Cluck cluck, said the chicken.");
+	DUPRE->item_say("Mooo mooo, said the ox.");
+	script AVATAR after 60 ticks { nohalt; call 0x2008; }
+}
+void ttsBarksAnimalsHuman object#(0x2008) () {
+	UI_error_message("TEST INFO tts barks animals: now a person");
+	CALADIN->item_say("Hail, human friend.");
+	script AVATAR after 60 ticks { nohalt; call 0x2009; }
+}
+void ttsBarksAnimalsDone object#(0x2009) () {
+	UI_error_message("TEST INFO tts barks animals done");
+}

@@ -202,6 +202,7 @@ void Tts::configure() {
 	}
 	if (on) {
 		load_pronounce();
+		load_silent_shapes();
 		if (!warmed && backend) {    // The first line of a voice is slow to start; make that happen now.
 			backend->warm_up(voice_used);
 			const std::string avatar_v
@@ -425,8 +426,9 @@ void Tts::bark(const std::string& game_text, Game_object* speaker) {
 	}
 	Actor*             actor = speaker->as_actor();
 	Bark_filter::Input in;
-	in.is_person = actor && actor->get_npc_num() > 0;
-	in.is_avatar = actor && actor == avatar;
+	in.is_person    = actor && actor->get_npc_num() > 0;
+	in.is_avatar    = actor && actor == avatar;
+	in.non_speaking = in.is_person && silent_shapes.contains(speaker->get_shapenum());
 	if (in.is_person && !in.is_avatar) {
 		Game_object* outer = speaker->get_outermost();
 		if (outer && outer->get_chunk()) {
@@ -441,9 +443,10 @@ void Tts::bark(const std::string& game_text, Game_object* speaker) {
 	in.conversation_speaking = conversation_speaking();
 	if (Bark_filter::decide(in) == Bark_filter::Verdict::drop) {
 		log(std::string("bark drop reason=")
-			+ (!in.is_person || in.is_avatar ? "not-a-person"
-			   : !in.on_screen               ? "off-screen"
-											 : "far")
+			+ (in.non_speaking                 ? "non-speaking"
+			   : !in.is_person || in.is_avatar ? "not-a-person"
+			   : !in.on_screen                 ? "off-screen"
+												 : "far")
 			+ " distance=" + std::to_string(in.distance));
 		return;
 	}
@@ -645,6 +648,35 @@ void Tts::load_pronounce() {
 	}
 }
 
+// The shapes whose barks are never spoken (animals): the Edition's list (tts_bark_silent.txt in exult.flx), then
+// <PATCH>/tts_bark_silent.txt, which adds to it. A missing file adds nothing.
+void Tts::load_silent_shapes() {
+	silent_shapes.clear();
+	const std::string game = Game::get_game_type() == SERPENT_ISLE ? "si" : "bg";
+	try {
+		IExultDataSource ds(File_spec(BUNDLE_CHECK(BUNDLE_EXULT_FLX, EXULT_FLX)), EXULT_FLX_TTS_BARK_SILENT_TXT);
+		if (ds.good() && ds.getSize() > 0) {
+			const std::string text(reinterpret_cast<const char*>(ds.getPtr()), ds.getSize());
+			log("silent shapes " + std::to_string(silent_shapes.parse(text, game)) + " from exult.flx");
+		}
+	} catch (const std::exception& e) {
+		log(std::string("silent shapes (bundled) not read: ") + e.what());
+	}
+	const char* name = "<PATCH>/tts_bark_silent.txt";
+	if (!is_system_path_defined("<PATCH>") || !U7exists(name)) {
+		return;
+	}
+	try {
+		auto in = U7open_in(name, true);
+		if (!in) {
+			return;
+		}
+		const std::string text((std::istreambuf_iterator<char>(*in)), std::istreambuf_iterator<char>());
+		log("silent shapes " + std::to_string(silent_shapes.parse(text, game)) + " from " + name);
+	} catch (const std::exception& e) {
+		log(std::string("silent shapes not read: ") + e.what());
+	}
+}
 const char* Tts::backend_name() const {
 	return backend ? backend->name() : "none";
 }
