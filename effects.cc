@@ -1949,6 +1949,12 @@ public:
 		if (gwin->is_main_actor_inside() && weatherType != 3) {
 			return;    // Inside.
 		}
+		float amount;
+		if (precipitation(amount) != 0 && gwin->shows_hd_weather()) {
+			// The Relit lighting draws rain and snow itself.  (From v0.2.1 effects.cc; changed from v0.2.1: fog's
+			// sparkles still paint here until the air pass is on, phase 4.)
+			return;
+		}
 		// Get transform table.
 		const int      scrolltx = gwin->get_scrolltx();
 		const int      scrollty = gwin->get_scrollty();
