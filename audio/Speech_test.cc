@@ -808,6 +808,17 @@ namespace {
 				"<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-GB\">"
 				"<phoneme alphabet=\"ipa\" ph=\"aɪˈoʊloʊ\">eye oh low</phoneme> &amp; &lt;co&gt;</speak>",
 				"SSML phoneme element, escaped");
+		// A voice's own pitch and rate go into the per-sentence SSML as <prosody> (AVSpeech ignores the utterance's).
+		expect_eq(
+				Speech_text::ssml(pr.apply("Iolo", true), "en-GB", 1.1f, 0.9f),
+				"<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-GB\">"
+				"<prosody pitch=\"+15%\" rate=\"80%\"><phoneme alphabet=\"ipa\" ph=\"aɪˈoʊloʊ\">eye oh "
+				"low</phoneme></prosody></speak>",
+				"per-character pitch and rate in the sentence SSML");
+		// "ipa:/x/" (dictionary slashes) and "IPA:" are read as plain IPA.
+		Speech_text::Pronounce sl;
+		sl.parse("Iolo = IPA:/aɪˈoʊloʊ/ | Eye-oh-low\n");
+		expect(sl.find("iolo") && sl.find("iolo")->ipa == "aɪˈoʊloʊ", "IPA between slashes, any case");
 		// clean() applies it, and marks only when asked.
 		Speech_text::Options o;
 		o.pronounce = &pr;
