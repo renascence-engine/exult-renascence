@@ -93,6 +93,9 @@ void Tree_layer::reset() {
 	riders_changed = false;
 	visits.clear();
 	shelf_x = shelf_y = shelf_h = 0;
+	changes++;
+	settled = false;
+	tried.clear();
 	Light_frame::get().tree_sheet.fresh.clear();
 }
 
@@ -108,10 +111,18 @@ void Tree_layer::sync(Game_window* gwin) {
 		gwin->get_win()->set_tree_tracking(want);
 		publish();
 		gwin->set_all_dirty();
-	} else if (want_full) {
-		gwin->set_all_dirty();
+	} else if (want_full || need_whole || settled) {
+		// (14347067c paints the whole window again whenever it's asked; not when that would change nothing.)
+		if (need_whole || !settled_now(gwin)) {
+			gwin->set_all_dirty();
+		}
 	}
-	want_full = false;
+	want_full  = false;
+	need_whole = false;
+}
+
+bool Tree_layer::settled_now(Game_window* gwin) const {
+	return settled && changes == settled_changes && gwin->get_view_px() == settled_vx && gwin->get_view_py() == settled_vy;
 }
 
 void Tree_layer::begin_pass(Game_window* gwin, int x, int y, int w, int h) {
@@ -121,6 +132,15 @@ void Tree_layer::begin_pass(Game_window* gwin, int x, int y, int w, int h) {
 	pass               = TileRect(x, y, w, h);
 	const TileRect all = gwin->get_paint_rect();
 	full               = pass.intersect(all) == all;
+
+	const TileRect window = gwin->get_full_rect();    // (While the margin's painted, it takes that in.)
+	whole                 = pass.intersect(window) == window;
+	hold                  = !whole && settled_now(gwin);
+	pass_failed           = false;
+	pass_changes          = changes;
+	if (whole) {
+		tried.clear();
+	}
 	if (wanted(gwin) != win->get_tree_tracking()) {
 		if (!full) {    // (sync() sees to it; until then, as it was.)
 			want_full = true;
@@ -184,6 +204,7 @@ bool Tree_layer::alloc(int w, int h, int& ax, int& ay) {
 		return false;
 	}
 	if (shelf_x + w > sheet_w) {    // The next shelf.
+		changes++;
 		shelf_y += shelf_h;
 		shelf_x = 0;
 		shelf_h = 0;
@@ -193,6 +214,7 @@ bool Tree_layer::alloc(int w, int h, int& ax, int& ay) {
 	}
 	ax = shelf_x + side;
 	ay = shelf_y + 1;
+	changes++;
 	shelf_x += w;
 	shelf_h = std::max(shelf_h, h);
 	return true;
@@ -223,7 +245,8 @@ void Tree_layer::mark(Game_window* gwin, const Entry& e) {
 // A tree's gone (or moved): nothing is in front of it any more, so its bit
 // is free for another.
 void Tree_layer::drop(Game_window* gwin, Entry& e) {
-	e.dead       = true;
+	e.dead = true;
+	changes++;
 	uint32* seen = nullptr;
 	int     pitch;
 	int     x0;
@@ -297,8 +320,17 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 		// Met for the first time: it can only be taken out of the picture
 		// if all of it that's in the picture is being painted now (else
 		// the rest of it would stay there, standing still).
+		if (hold) {    // (See treelayer.h.)
+			if (changes != settled_changes || !tried.count(obj)) {
+				need_whole = true;
+			}
+			return false;
+		}
 		const TileRect shown = r.intersect(gwin->get_paint_rect());
 		if (want_full || (!full && pass.intersect(shown) != shown)) {
+			if (whole) {
+				tried.insert(obj);
+			}
 			return false;
 		}
 		uint32 used = 0;
@@ -308,6 +340,9 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 			}
 		}
 		if (used == 0xffffffffu) {
+			if (whole) {
+				tried.insert(obj);
+			}
 			return false;    // (Too many trees in one place: this one stands still.)
 		}
 		int bit = 0;
@@ -317,12 +352,14 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 		int ax;
 		int ay;
 		if (!alloc(r.w, r.h, ax, ay)) {
-			// (The sheet's full.  Changed from 14347067c, which asks for the whole window again here, to clear the
-			// sheet: but with the margin no pass ever counts as full, so that never cleared it, and in a dense wood
-			// (Yew) it asked every frame.  The trees left over stand still, as there.)
+			want_full   = !full;    // (The sheet's full of trees long gone.)
+			pass_failed = true;
+			if (whole) {
+				tried.insert(obj);
+			}
 #ifdef RELIT_CAPTURE_SHIM
 			if (trace_trees()) {
-				std::cout << "[treefull] " << obj->get_shapenum() << " " << r.w << "x" << r.h << " full " << full << " entries "
+				std::cout << "[treefull] " << obj->get_shapenum() << " " << r.w << "x" << r.h << " whole " << whole << " entries "
 						  << entries.size() << std::endl;
 			}
 #endif
@@ -705,6 +742,15 @@ void Tree_layer::end_pass(Game_window* gwin) {
 			for (const int o : next[pick]) {
 				after[o]--;
 			}
+		}
+	}
+	if (whole) {    // (See treelayer.h.)
+		settled         = pass_failed && changes == pass_changes;
+		settled_changes = changes;
+		settled_vx      = gwin->get_view_px();
+		settled_vy      = gwin->get_view_py();
+		if (!settled) {
+			tried.clear();
 		}
 	}
 	visits.clear();
