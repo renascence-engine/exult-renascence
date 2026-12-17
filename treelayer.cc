@@ -120,7 +120,10 @@ void Tree_layer::begin_pass(Game_window* gwin, int x, int y, int w, int h) {
 	visits.clear();
 	Image_window8* win = gwin->get_win();
 	pass               = TileRect(x, y, w, h);
-	const TileRect all = gwin->get_paint_rect();
+	// (Changed from 14347067c: while the margin's painted the window's rectangle takes it in already, and the
+	// margin again round that never matched a pass, so the sheet was never cleared and a dense wood asked for the
+	// whole window every frame.)
+	const TileRect all = win->in_margin_paint() ? gwin->get_full_rect() : gwin->get_paint_rect();
 	full               = pass.intersect(all) == all;
 	if (wanted(gwin) != win->get_tree_tracking()) {
 		if (!full) {    // (sync() sees to it; until then, as it was.)

@@ -688,6 +688,10 @@ public:
 	// the window that the lighting sees but isn't shown (so shadows cast
 	// from just off the screen are there): its width, or 0.
 	int get_paint_margin();
+	// Whether the buffers take in the margin now (between BeginPaintMargin and its end).
+	bool in_margin_paint() const {
+		return margin_paint_active;
+	}
 	// Let painting reach into the margin, on every side (the buffers and
 	// their layers grow to take it in); the rectangle (game coordinates) is
 	// widened into it where it reaches an edge of the window.
