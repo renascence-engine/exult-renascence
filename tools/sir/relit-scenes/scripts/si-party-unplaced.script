@@ -1,0 +1,9 @@
+# si-party-unplaced: regression for the 17 Dec crash (a party member off the map, carrying a light, took the light
+# collector to a chunk that does not exist). Not a parity scene: no reference dump, it passes if the run reaches 'quit'.
+tp 975 2551 0
+god on
+unplaced 1
+time 23 0
+wait 1500
+dump @DUMP@
+quit

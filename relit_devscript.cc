@@ -33,6 +33,7 @@
  *    seasons <0|1>         The lighting's seasons off or on.
  *    clouds <0-3>          Cloud shadows as the weather has them, none, a few, many.
  *    god on|off            The party comes to no harm (and is healed first).
+ *    unplaced <npc>        That NPC joins the party carrying a lit light, taken off the map (a position that is invalid).
  *    skippass <mask>       Leave out screen passes (1 water, 2 air, 4 post).
  *    view <n>              The lighting's debug view.
  *    spawn <shape> [n]     Hostile creatures a few tiles from the Avatar, fighting (the fight scene).
@@ -59,6 +60,7 @@
 #	include "gamewin.h"
 #	include "monsters.h"
 #	include "mouse.h"
+#	include "party.h"
 #	include "relit/lightrender.h"
 #	include "relit_shim.h"
 #	include "schedule.h"
@@ -221,6 +223,18 @@ namespace {
 				}
 			}
 			std::cout << "[dev] god mode " << (on ? "on" : "off") << std::endl;
+			return 50;
+		} else if (cmd == "unplaced") {    // unplaced <npc>: that NPC joins the party carrying a lit light, off the map.
+			int num = -1;
+			in >> num;
+			Actor* npc = num > 0 ? gwin->get_npc(num) : nullptr;
+			if (npc) {
+				gwin->get_party_man()->add_to_party(npc);
+				npc->add_light_source(3);
+				npc->remove_this();    // Off the map, as a party member away from it is: its position is invalid.
+				std::cout << "[dev] npc " << num << " unplaced: invalid " << npc->is_pos_invalid() << " light "
+						  << npc->get_light_source() << std::endl;
+			}
 			return 50;
 		} else if (cmd == "skippass") {    // skippass <mask>: leave out screen passes for timing (1 water, 2 air, 4 post).
 			in >> Light_frame::get().skip_passes;

@@ -11,3 +11,4 @@ si-ice-cave	1432	735	0	12:00,18:30,23:00	Ice cave		3
 si-lava	1500	2580	0	12:00,18:30,23:00	Furnace lava		3
 si-deep-forest	600	1900	0	12:00,18:30,23:00	Deep forest		3
 si-beach	478	2483	0	12:00,18:30,23:00	Start beach		3
+si-party-unplaced	975	2551	0	23:00	Party member off the map carrying a light (crash regression, no reference dump)		x
