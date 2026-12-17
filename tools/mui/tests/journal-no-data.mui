@@ -1,0 +1,38 @@
+# mod: uic
+# The journal, Bestiary and Library open and say so when the game or mod has no quests.txt or codex.txt (fix/journal-no-data).
+# The uic throwaway mod has neither file.
+display 1280 800
+wait 1500
+style modern
+# Option off, no data: the journal opens on its Quests list with the no-quest-data note and no codex sections.
+open quests
+wait 300
+expect-section 0
+expect-codex-count -1
+expect-has quests.empty
+expect-widget quests.empty This game or mod has no quest data yet.
+close
+wait 300
+# Option on, no codex.txt: the Bestiary and Library open and say there is no data.
+set-config config/gameplay/codex/enabled yes
+codex-reload
+open quests
+wait 300
+expect-section 0
+expect-widget quests.empty This game or mod has no quest data yet.
+section 1
+wait 300
+expect-section 1
+expect-codex-count 0
+expect-widget codex.empty No Bestiary data for this game yet.
+expect-no-widget codex.count
+section 2
+wait 300
+expect-section 2
+expect-widget codex.empty No Library data for this game yet.
+section 3
+wait 300
+expect-section 3
+section 0
+close
+wait 300

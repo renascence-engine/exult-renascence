@@ -34,6 +34,10 @@ public:
 		return is_active;
 	}
 
+	// True while the option is on but the game or mod has no usable <PATCH>/codex.txt: the journal then says so.
+	static bool no_data() {
+		return !is_active && option_enabled();
+	}
 	// config/gameplay/codex/enabled (missing = no), show_stats (missing = no), show_total (missing = no),
 	// journey (missing = yes).
 	static bool option_enabled();

@@ -474,11 +474,15 @@ void Mui_codex_section::build(Mui_box& body, int section) {
 	const std::string count_text = replace_arg(
 			replace_arg(msg(0x12E4, "%1 of %2 entries shown"), "%1", std::to_string(shown.size())), "%2",
 			std::to_string(rows.size()));
-	body.add<Mui_label>(count_text, Mui_font_role::small, Mui_colour::text_dim)->id = "codex.count";
+	if (!Codex_log::no_data()) {
+		body.add<Mui_label>(count_text, Mui_font_role::small, Mui_colour::text_dim)->id = "codex.count";
+	}
 	if (shown.empty()) {
 		auto* note = body.add<Mui_label>(
-				shown.empty() && !search.empty() ? msg(0xE3F, "Nothing matches.")
-				: view == 1                      ? msg(0x12C5, "Nothing is recorded yet. Meet creatures to fill the Bestiary.")
+				Codex_log::no_data() && view == 1   ? msg(0x13C1, "No Bestiary data for this game yet.")
+				: Codex_log::no_data() && view == 2 ? msg(0x13C2, "No Library data for this game yet.")
+				: shown.empty() && !search.empty()  ? msg(0xE3F, "Nothing matches.")
+				: view == 1                         ? msg(0x12C5, "Nothing is recorded yet. Meet creatures to fill the Bestiary.")
 							: msg(0x12E7, "Nothing is recorded yet. Open books and scrolls to fill the Library."),
 				Mui_font_role::body, Mui_colour::text_dim, true);
 		note->id = "codex.empty";
