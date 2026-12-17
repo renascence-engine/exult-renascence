@@ -70,6 +70,12 @@ namespace {
 	}
 }    // namespace
 
+#ifdef RELIT_CAPTURE_SHIM
+static bool trace_trees() {    // (Test build, EXULT_TRACE_DIRTY: why the tree sheet asks for the whole window.)
+	static const bool trace = SDL_getenv("EXULT_TRACE_DIRTY") != nullptr;
+	return trace;
+}
+#endif
 Tree_layer& Tree_layer::get() {
 	static Tree_layer layer;
 	return layer;
@@ -276,6 +282,13 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 		Entry& e = entries[found];
 		if (e.shape != obj->get_shapenum() || e.frame != obj->get_framenum() || e.wx != wx || e.wy != wy || e.w != r.w
 			|| e.h != r.h) {
+#ifdef RELIT_CAPTURE_SHIM
+			if (trace_trees()) {
+				std::cout << "[treedrop] changed " << e.shape << ":" << e.frame << " -> " << obj->get_shapenum() << ":"
+						  << obj->get_framenum() << " at " << e.wx << "," << e.wy << " -> " << wx << "," << wy << " " << e.w << "x"
+						  << e.h << " -> " << r.w << "x" << r.h << std::endl;
+			}
+#endif
 			drop(gwin, e);    // (Not as it was: anew.)
 			found = -1;
 		} else if (e.visited) {
@@ -309,6 +322,12 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 			// (The sheet's full of trees long gone: painting it all again clears it.  Not when the trees on it
 			// are all still in view, as in a dense wood: that only fills it again, and was done every frame.)
 			want_full = !full && dead_area >= long(r.w + 2 * side) * (r.h + 2);
+#ifdef RELIT_CAPTURE_SHIM
+			if (trace_trees()) {
+				std::cout << "[treefull] " << obj->get_shapenum() << " " << r.w << "x" << r.h << " full " << full << " dead "
+						  << dead_area << " entries " << entries.size() << " want " << want_full << std::endl;
+			}
+#endif
 			return false;
 		}
 		clear_place(ax, ay, r.w, r.h);
@@ -607,6 +626,13 @@ void Tree_layer::end_pass(Game_window* gwin) {
 		}
 		place(gwin, e);
 		if (!e.rect.intersects(shown) || (!e.visited && e.rect.intersects(pass))) {
+#ifdef RELIT_CAPTURE_SHIM
+			if (trace_trees()) {
+				std::cout << "[treedrop] " << (e.rect.intersects(shown) ? "unmet " : "gone ") << e.shape << ":" << e.frame << " "
+						  << e.rect.x << "," << e.rect.y << " " << e.w << "x" << e.h << " pass " << pass.x << "," << pass.y << " "
+						  << pass.w << "x" << pass.h << std::endl;
+			}
+#endif
 			drop(gwin, e);
 		}
 	}
