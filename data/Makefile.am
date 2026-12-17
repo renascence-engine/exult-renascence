@@ -55,7 +55,8 @@ EXULT_FLX_OBJECTS = \
 	luts/season_spring.cube \
 	luts/season_summer.cube \
 	luts/season_autumn.cube \
-	luts/season_winter.cube
+	luts/season_winter.cube \
+	tts_bark_silent.txt
 
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS = \
 	fonts/original.in \

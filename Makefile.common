@@ -434,7 +434,8 @@ EXULT_FLX_OBJECTS := \
 	data/fonts/ui_serif.ttf \
 	data/fonts/ui_serif_bold.ttf \
 	data/controller_map.txt \
-	data/tts_pronounce.txt
+	data/tts_pronounce.txt \
+	data/tts_bark_silent.txt
 
 EXULT_FONTS_ORIGINAL_VGA := data/fonts_original.vga data/fonts_original_vga.h
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS := \
