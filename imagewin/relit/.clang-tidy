@@ -1,0 +1,28 @@
+# Adopted Britannia Relit code (James, 17 Dec, rule 11 for adopted code). This keeps the bug-finding checks of the
+# repository's .clang-tidy (bugprone, clang-analyzer, clang-diagnostic, performance) and drops the style families
+# (misc, modernize, readability, objc), so the adopted files stay close to upstream and later Britannia Relit
+# releases merge cleanly. The repository's cert-* set is empty, so nothing is lost there.
+# The adopted files that sit outside this directory are listed in tools/sir/tidy-adopted-files.txt; run those with
+#   clang-tidy --config-file=imagewin/relit/.clang-tidy <file>
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-branch-clone,
+  -bugprone-macro-parentheses,
+  -bugprone-parent-virtual-call,
+  -bugprone-signed-char-misuse,
+  -bugprone-narrowing-conversions,
+  -bugprone-easily-swappable-parameters,
+  clang-diagnostic-*,
+  -clang-diagnostic-implicit-fallthrough,
+  -clang-diagnostic-weak-template-vtables,
+  -clang-diagnostic-implicit-int-conversion,
+  clang-analyzer-*,
+  -clang-analyzer-alpha*,
+  performance-*
+CheckOptions:
+    - key: bugprone-argument-comment.StrictMode
+      value: 1
+    - key: bugprone-exception-escape.FunctionsThatShouldNotThrow
+      value: WinMain,SDL_main
+FormatStyle: 'file'

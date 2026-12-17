@@ -1,0 +1,10 @@
+# Files adopted from Britannia Relit (GPL-2.0-or-later) that live outside imagewin/relit/. clang-tidy runs on them with
+# imagewin/relit/.clang-tidy (bug-finding checks only). Everything in imagewin/relit/ picks that file up by itself.
+# Our own code keeps the full .clang-tidy. Decision: James, 17 Dec (.agents/tasks/kiro-decisions.md).
+relit_climate.cc
+relit_collect.cc
+relit_collect_core.cc
+relit_devscript.cc
+relit_frame.cc
+relit_stamp.cc
+treelayer.cc
