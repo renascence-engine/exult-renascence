@@ -2259,7 +2259,7 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 		} else {
 			deadline = 0;
 			std::cout << "MUI-TEST info detail " << int(hr.state()) << " " << hr.percent() << "% render_ms " << hr.render_ms()
-					  << std::endl;
+					  << " effects_skipped " << hr.effects_skipped() << std::endl;
 		}
 	} else if (cmd == "expect-map-detail") {
 		// expect-map-detail idle|gathering|rendering|ready|failed|wanted|unwanted

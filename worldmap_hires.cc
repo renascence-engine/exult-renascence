@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "objiter.h"
+#include "shadedlight.h"
 #include "shapeid.h"
 #include "tiles.h"
 #include "utils.h"
@@ -50,7 +51,7 @@ namespace fs = std::filesystem;
 namespace {
 	constexpr uint32_t start_delay_ms = 4000;    // After the world map is loaded: let the game settle first.
 	constexpr uint32_t check_every_ms = 1000;
-	constexpr int      render_version = 1;    // Part of the stamp: change it when the picture the passes make changes.
+	constexpr int      render_version = 2;    // Part of the stamp: change it when the picture the passes make changes.
 	constexpr int      chunk_total    = Wmr::world_chunks * Wmr::world_chunks;
 
 	// The file names whose size and time make the stamp.
@@ -299,6 +300,7 @@ void World_hires::begin_gathering() {
 	scene = std::make_shared<Wmr::Scene>();
 	scene->flat.assign(size_t(Wmr::world_tiles) * size_t(Wmr::world_tiles), uint16_t(Wmr::none));
 	next_chunk   = 0;
+	skipped      = 0;
 	render_start = SDL_GetTicks();
 	phase        = State::gathering;
 }
@@ -361,6 +363,12 @@ bool World_hires::gather_some() {
 				const int shape = obj->get_shapenum();
 				const int frame = obj->get_framenum();
 				if (shape < 0 || shape > 0xFFFF || frame < 0 || frame > 255) {
+					continue;
+				}
+				// Light pools and glows are effects, not scenery: a sprite the shaded light hides (the lamp's disc) or a
+				// translucent shape would show as an opaque patch here.
+				if (obj->get_info().has_translucency() || Shaded_light::get().hidden_in_table(shape, frame)) {
+					skipped++;
 					continue;
 				}
 				if (!s.find(shape, frame)) {

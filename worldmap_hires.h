@@ -83,6 +83,11 @@ public:
 		return render_time;
 	}
 
+	// Objects left out of the picture as effects (light pools, translucent glows), counted by the last gathering.
+	int effects_skipped() const {
+		return skipped;
+	}
+
 	int tiles_read() const {
 		return reads;
 	}
@@ -111,6 +116,7 @@ private:
 	double                           render_time  = 0;
 	uint32_t                         render_start = 0;
 	int                              reads        = 0;
+	int                              skipped      = 0;
 	std::unique_ptr<Lru>             lru;
 	std::shared_ptr<Wmr::Cache_file> file;
 	void                             compute_stamp();
