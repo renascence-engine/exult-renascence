@@ -864,47 +864,58 @@ void Game_window::paint_dirty() {
 			add_dirty(r);
 		}
 	} else {
-		// Relit mode: one large area (the trees swaying) with the small ones (animations) far from it paints as two,
-		// the large one and the union of the rest, when that is under nine tenths of the whole union: else the
-		// whole union is the whole window at the Fens.  (Not in the reference, which paints each.)
+		// Relit mode: the areas are joined two by two while that paints no more than a paint call's worth of
+		// pixels beyond the pair (the trees swaying are one large area, the animations round them many small ones,
+		// the clouds drift far off at the edges), the rest paint by themselves. (Not in the reference, which
+		// paints each.)
 		std::vector<TileRect> parts;
 		if (dirty_apart && dirty_rects.size() > 1) {
-			size_t big      = 0;
-			long   big_area = -1;
-			for (size_t i = 0; i < dirty_rects.size(); i++) {
-				const TileRect c    = clip_to_win(dirty_rects[i]);
-				const long     area = c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
-				if (area > big_area) {
-					big      = i;
-					big_area = area;
+			for (const TileRect& r : dirty_rects) {
+				TileRect grown = r;
+				if (win->get_tree_tracking()) {
+					grown.enlarge(Tree_layer::reach);
+				}
+				const TileRect box = clip_to_win(grown);
+				if (box.w > 0 && box.h > 0) {
+					parts.push_back(box);
 				}
 			}
-			TileRect rest;
-			bool     any = false;
-			for (size_t i = 0; i < dirty_rects.size(); i++) {
-				if (i != big) {
-					rest = any ? rest.add(dirty_rects[i]) : dirty_rects[i];
-					any  = true;
+			constexpr long call_cost = 16384;    // (Pixels one more paint call costs: measured at the Fens.)
+			auto           area      = [](const TileRect& r) {
+                return long(r.w) * r.h;
+			};
+			for (;;) {
+				size_t bi    = 0;
+				size_t bj    = 0;
+				long   waste = call_cost;
+				for (size_t i = 0; i < parts.size(); i++) {
+					for (size_t j = i + 1; j < parts.size(); j++) {
+						const long w = area(parts[i].add(parts[j])) - area(parts[i]) - area(parts[j]);
+						if (w < waste) {
+							waste = w;
+							bi    = i;
+							bj    = j;
+						}
+					}
 				}
+				if (waste >= call_cost) {
+					break;
+				}
+				parts[bi] = parts[bi].add(parts[bj]);
+				parts.erase(parts.begin() + long(bj));
 			}
-			const TileRect c         = clip_to_win(rest);
-			const long     rest_area = c.w > 0 && c.h > 0 ? long(c.w) * c.h : 0;
-			if (any && 10 * (big_area + rest_area) < 9 * long(std::max(whole.w, 0)) * std::max(whole.h, 0)) {
-				parts = {dirty_rects[big], rest};
-			}
-		}
-		if (parts.empty()) {
-			parts.push_back(dirty);
-		}
-		for (const TileRect& part : parts) {
-			TileRect grown = part;
+		} else {
+			TileRect grown = dirty;
 			if (win->get_tree_tracking()) {
 				grown.enlarge(Tree_layer::reach);
 			}
-			TileRect box = clip_to_win(grown);
+			const TileRect box = clip_to_win(grown);
 			if (box.w > 0 && box.h > 0) {
-				paint(box);    // (Could create new dirty rects.)
+				parts.push_back(box);
 			}
+		}
+		for (TileRect box : parts) {
+			paint(box);    // (Could create new dirty rects.)
 		}
 		clear_dirty();
 	}

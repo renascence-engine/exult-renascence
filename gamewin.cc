@@ -1037,7 +1037,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	bodies.resize(0);
 	moving_barge       = nullptr;    // Get out of barge mode.
 	landing_barge      = nullptr;
-	special_light      = 0;        // Clear out light spells.
+	special_light      = 0;    // Clear out light spells.
 	special_light_tier = 0;
 	ambient_light      = false;    // And ambient lighting.
 	infravision_active = false;
@@ -1224,7 +1224,7 @@ void Game_window::set_camera_actor(Actor* a) {
 		// Cache out temp. objects.
 		emulate_cache(camera_actor->get_chunk(), main_actor->get_chunk());
 	}
-	camera_actor       = a;
+	camera_actor = a;
 	if (g_shortcutBar) {
 		g_shortcutBar->set_changed();    // The custom bar follows the camera's character.
 	}
@@ -1283,7 +1283,7 @@ void Game_window::add_dirty_apart(const TileRect& r0) {
 		}
 	}
 	dirty_rects.push_back(r);
-	if (dirty_rects.size() > 24) {
+	if (dirty_rects.size() > 64) {    // (The reference's 24 joined a burst and the clouds into the whole window.)
 		TileRect all = dirty_rects[0];
 		for (const TileRect& d : dirty_rects) {
 			all = all.add(d);
@@ -1782,16 +1782,16 @@ void Game_window::write(bool nopaint) {
 			map->write_ireg();    // Write ireg files.
 		}
 	}
-	write_npcs();              // Write out npc.dat.
+	write_npcs();    // Write out npc.dat.
 	Party_hold_saving(false);
-	usecode->write();          // Usecode.dat (party, global flags).
-	Notebook_gump::write();    // Write out journal.
+	usecode->write();                     // Usecode.dat (party, global flags).
+	Notebook_gump::write();               // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
 	World_map::get().write();             // Explored areas and pins (only when the world map is on).
 	Codex_log::get_instance().write();    // Codex counters (only when the codex is on and something was counted).
 	Custom_bar::save_slots();             // Quick slots (only when the custom shortcut bar is on and a slot is set).
 	Actor::write_ring_sidecar();          // Rings in extra slots (only when some are worn; else no file).
-	write_gwin();              // Write our data.
+	write_gwin();                         // Write our data.
 	write_saveinfo(!nopaint);
 }
 
