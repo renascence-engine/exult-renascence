@@ -87,6 +87,7 @@ void Tree_layer::reset() {
 	riders_changed = false;
 	visits.clear();
 	shelf_x = shelf_y = shelf_h = 0;
+	dead_area                   = 0;
 	Light_frame::get().tree_sheet.fresh.clear();
 }
 
@@ -217,7 +218,8 @@ void Tree_layer::mark(Game_window* gwin, const Entry& e) {
 // A tree's gone (or moved): nothing is in front of it any more, so its bit
 // is free for another.
 void Tree_layer::drop(Game_window* gwin, Entry& e) {
-	e.dead       = true;
+	e.dead = true;
+	dead_area += long(e.w + 2 * side) * (e.h + 2);
 	uint32* seen = nullptr;
 	int     pitch;
 	int     x0;
@@ -304,7 +306,9 @@ bool Tree_layer::paint(Game_window* gwin, Game_object* obj, int lx, int ly, cons
 		int ax;
 		int ay;
 		if (!alloc(r.w, r.h, ax, ay)) {
-			want_full = !full;    // (The sheet's full of trees long gone.)
+			// (The sheet's full of trees long gone: painting it all again clears it.  Not when the trees on it
+			// are all still in view, as in a dense wood: that only fills it again, and was done every frame.)
+			want_full = !full && dead_area >= long(r.w + 2 * side) * (r.h + 2);
 			return false;
 		}
 		clear_place(ax, ay, r.w, r.h);
