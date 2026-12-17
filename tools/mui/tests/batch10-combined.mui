@@ -19,6 +19,8 @@ set-config config/gameplay/menu_scale none
 set-config config/gameplay/menu_opacity 80
 set-config config/gameplay/paperdoll/style themed
 worldmap on
+# These checks are about the plain picture of batch 24; the detailed map has its own script (worldmap-hires.mui).
+set-config config/video/worldmap/detail no
 map-reveal-place Fawn
 shortbar game si
 shortbar stock on

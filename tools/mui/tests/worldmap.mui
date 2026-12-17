@@ -30,6 +30,8 @@ expect-worldmap-file absent
 avatar-goto 600 600
 expect-map-count 0 0
 worldmap on
+# These checks are about the plain picture of batch 24; the detailed map has its own script (worldmap-hires.mui).
+set-config config/video/worldmap/detail no
 expect-map-cell 0 37 37 revealed
 expect-map-cell 0 39 38 revealed
 expect-map-cell 0 57 37 fogged

@@ -1,0 +1,92 @@
+# mod: uicq
+# timeout: 900
+# The high-detail Modern world map (docs/worldmap_hires.md): drawn once from the game's own data into a cache in the
+# user's data folder, read tile by tile, fog over it, coloured markers with a glyph for each kind of place.
+# Run with EXULT_WORLDMAP_CACHE set to a scratch folder (run.sh passes the environment on). Shots in ${SHOTS}/hires-*.png.
+display 960 600
+pause-world on
+wait 1500
+worldmap on
+style modern
+expect-map-detail wanted
+expect-map-marker-style yes
+# ---- No cache yet: the plain picture shows while it is made.
+map-detail-forget
+map-reveal-area 0 600 1500 2500 2900
+map-reveal-area 0 1700 400 2500 1300
+map-reveal-place Fawn
+avatar-goto 1040 1790
+open worldmap
+wait 400
+expect-map-detail-view no
+expect-map-picture 804 800 illustrated
+shot ${SHOTS}/hires-building.png
+map-detail-wait 600
+expect-map-detail ready
+wait 800
+# ---- Ready: the picture is the detailed one, and no unexplored chunk carries a map pixel.
+expect-map-detail-view yes
+expect-map-fog clean
+expect-map-paint-ms 1000
+shot ${SHOTS}/hires-zoom1.png
+map-zoom 3
+map-centre
+wait 500
+expect-map-zoom 3
+shot ${SHOTS}/hires-zoom3.png
+map-zoom 6
+map-centre
+wait 500
+shot ${SHOTS}/hires-zoom6.png
+map-zoom 8
+map-centre
+wait 500
+expect-map-fog clean
+shot ${SHOTS}/hires-zoom8.png
+expect-map-detail-reads >0
+close
+wait 300
+# ---- The cache is there: opening needs only the paint.
+open worldmap
+wait 400
+expect-map-detail-view yes
+expect-map-paint-ms 40
+map-zoom 2
+wait 400
+expect-map-paint-ms 40
+close
+wait 300
+# ---- Everything revealed (the cheat) shows the whole detailed map.
+map-reveal-area 0 0 0 3071 3071
+open worldmap
+wait 600
+expect-map-detail-view yes
+shot ${SHOTS}/hires-whole.png
+close
+wait 300
+# ---- Off, and the other styles: the picture of batch 24.
+set-config config/video/worldmap/detail no
+expect-map-detail unwanted
+expect-map-marker-style no
+open worldmap
+wait 400
+expect-map-detail-view no
+expect-map-picture 804 800 illustrated
+close
+wait 300
+set-config config/video/worldmap/detail yes
+style ultima
+expect-map-detail unwanted
+open worldmap
+wait 400
+expect-map-detail-view no
+expect-map-picture 804 800 illustrated
+close
+wait 300
+style classic
+expect-map-detail unwanted
+open worldmap
+wait 400
+expect-map-detail-view no
+expect-map-picture 201 200 illustrated
+close

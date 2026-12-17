@@ -3927,3 +3927,9 @@ bool Mui_selftest::pinch_window(float wx, float wy, float scale) {
 void Mui_selftest::set_wait(uint32 ms) {
 	state().next_time = SDL_GetTicks() + ms;
 }
+
+void Mui_selftest::repeat_command(uint32 ms) {
+	State& st = state();
+	--st.pc;
+	st.next_time = SDL_GetTicks() + ms;
+}

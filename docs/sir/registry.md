@@ -123,7 +123,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/audio/soundscape/{enabled,background,volume}` | soundscape | yes, soundscapes, 70 | Only in `sir-soundscape`. Defaults are not "off": see the card. |
 | `config/gameplay/quest_journal_show_all` | quest-journal | no | |
 | `config/gameplay/quest_journal_hints` | quest-journal (journal-hints) | no | Hint 1, Hint 2 and Solution entries in the Quest Journal, from `<PATCH>/quest_hints.txt`. |
-| `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
+| `config/video/worldmap/{enabled,quest_markers,detail}` | world-map, worldmap-hires (`detail`) | no, yes, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. `detail` (worldmap-hires) turns the high-detail Modern map on or off; off restores the picture of batch 24. All keys go in `data/mui_config_keys.txt`. |
 | `config/video/void_fill` | void-fill | no | yes or no. One key; the tuning is in `<PATCH>/void_fill.txt`. |
 | `config/video/environment/{enabled,fade_tiles,dump_dir}` | environment-foundation | no, data, empty | `enabled` yes or no (turns on the occlusion grid and the tables). `fade_tiles` 0-8 overrides the data file's roof fade width. `dump_dir` is a debug key for headless scripts only (no Options row; listed for the settings manifest). |
 | `config/gameplay/smooth_walking` | smooth-movement | no | yes or no. A single `config/gameplay` key (existing exception, beside `smooth_scrolling`). |
@@ -256,6 +256,7 @@ gpu-scaling | feature/gpu-scaling | 0x1240-0x124F |
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
+worldmap-hires | feature/worldmap-hires | 0x13B0-0x13BF | world-map,modern-ui
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -484,3 +485,13 @@ Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21;
 | `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
 | Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | |
+---
+## 33. worldmap-hires block (16 Dec 2026, Screens stream)
+Branch `feature/worldmap-hires`, cut from `sir-integration` 63e360709 (batch 24). Card: `.agents/tasks/pm/cards/worldmap-hires.md`. Doc: `docs/worldmap_hires.md`. Edition T.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x13B0-0x13BF | 0x13B0 Options row "Detailed world map:", 0x13B1 its help, 0x13B2 progress line "Drawing the detailed map: %1%", 0x13B3 "Landmark" (the legend word for a point of interest on the detailed map). 0x13B4-0x13BF free. |
+| Config keys | `config/video/worldmap/detail` | `yes` by default, in Modern only (Classic and Enhanced never read it). In `data/mui_config_keys.txt`. |
+| Environment | `EXULT_WORLDMAP_CACHE` (folder), `EXULT_WORLDMAP_THREADS` (1-16) | Test hooks: where the cache is kept, and how many threads draw it. |
+| Cache files | `<HOME>/worldmap_cache/si-<stamp>.wmc` | Made at run time from the player's own game files and the patch; never shipped. Caches of other game files are removed after 30 days. |
+| Patch-folder data files, `flx.in` entries, usecode intrinsics, key actions, save files | none | `worldmap_poi_si.txt` (existing) is edited: the shrine rule becomes a landmark rule and the obelisk rule goes. |

@@ -51,6 +51,7 @@ MAIN_OBJS:=actions.o \
 	environment.o \
 	environment_core.o \
 	worldmap.o \
+	worldmap_hires.o \
 	readnpcs.o \
 	npcextra.o \
 	npcextra_core.o \
@@ -162,7 +163,8 @@ QUEST_OBJS:=\
 	quests/worldmap_store.o \
 	quests/worldmap_art.o \
 	quests/worldmap_geo.o \
-	quests/worldmap_poi.o
+	quests/worldmap_poi.o \
+	quests/worldmap_render.o
 CONTROLLER_OBJS:=\
 	controller/Controller.o \
 	controller/Controller_map.o \

@@ -1304,6 +1304,9 @@ public:
 	// The object's art is not drawn this paint: lighting relights the world
 	// and its row sets shaded_row_hidden.
 	bool hides(const Game_object& obj) const;
+	// The table row of this shape and frame is hidden (the sprite stood in for a light pool); reads the table if
+	// needed. For the world map's picture, which has no lighting.
+	bool hidden_in_table(int shape, int frame);
 
 	// Lighting is on and so are traced shadows; the occlusion grid then
 	// turns itself on.

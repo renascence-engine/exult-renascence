@@ -365,6 +365,9 @@
     <ClCompile Include="..\..\worldmap.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\worldmap_hires.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\readnpcs.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -474,6 +477,9 @@
       <Filter>quests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\quests\worldmap_poi.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\worldmap_render.cc">
       <Filter>quests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\quests\quest_expr.cc">
@@ -1378,6 +1384,9 @@
     <ClInclude Include="..\..\quests\worldmap_poi.h">
       <Filter>quests</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\quests\worldmap_render.h">
+      <Filter>quests</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\quests\quest_expr.h">
       <Filter>quests</Filter>
     </ClInclude>
@@ -2147,6 +2156,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\worldmap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\worldmap_hires.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\cheat_screen_strings.h">

@@ -409,6 +409,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\quests\worldmap_art.cc" />
     <ClCompile Include="..\..\quests\worldmap_geo.cc" />
     <ClCompile Include="..\..\quests\worldmap_poi.cc" />
+    <ClCompile Include="..\..\quests\worldmap_render.cc" />
     <ClCompile Include="..\..\quests\quest_expr.cc" />
     <ClCompile Include="..\..\quests\quest_hints.cc" />
     <ClCompile Include="..\..\quests\quest_state.cc" />
@@ -620,6 +621,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\environment.cc" />
     <ClCompile Include="..\..\environment_core.cc" />
     <ClCompile Include="..\..\worldmap.cc" />
+    <ClCompile Include="..\..\worldmap_hires.cc" />
     <ClCompile Include="..\..\readnpcs.cc" />
     <ClCompile Include="..\..\npcextra.cc" />
     <ClCompile Include="..\..\npcextra_core.cc" />
@@ -734,6 +736,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\quests\worldmap_art.h" />
     <ClInclude Include="..\..\quests\worldmap_geo.h" />
     <ClInclude Include="..\..\quests\worldmap_poi.h" />
+    <ClInclude Include="..\..\quests\worldmap_render.h" />
     <ClInclude Include="..\..\quests\quest_expr.h" />
     <ClInclude Include="..\..\quests\quest_hints.h" />
     <ClInclude Include="..\..\quests\quest_state.h" />
@@ -966,6 +969,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\environment.h" />
     <ClInclude Include="..\..\environment_core.h" />
     <ClInclude Include="..\..\worldmap.h" />
+    <ClInclude Include="..\..\worldmap_hires.h" />
     <ClInclude Include="..\..\rect.h" />
     <ClInclude Include="..\..\schedule.h" />
     <ClInclude Include="..\..\server\objserial.h" />
