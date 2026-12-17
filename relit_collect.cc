@@ -1080,6 +1080,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	std::vector<const Game_object*>             magic_objs;
 	std::vector<Actor*>                         enchanted;    // Actors: magic weapons, enchantments.
 	std::vector<std::pair<float, Smoke_source>> smokes;       // Likewise.
+	std::vector<const Game_object*>             roofs;        // For drips after rain.
 	// The cold (Britannia's seasons; without them, only over snow): homes
 	// are heated (chimneys smoke more, windows glow), and breath shows.
 	const bool seasons = Climate::active();
@@ -1129,6 +1130,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				}
 				if (Actor* act = obj->as_actor()) {
 					enchanted.push_back(act);
+				}
+				// (Changed from v0.2.1: roofs only for drips; the birds that sit on them are phase 5.)
+				if (!dungeon && !has_dungeon && table.material(obj->get_shapenum()) == Gbuf::Roof
+					&& obj->get_lift() < gwin->get_render_skip_lift() && frame_out.wetness > 0.15f) {
+					roofs.push_back(obj);
 				}
 				// Smoke from chimneys and fires, and from roofs over hearths.
 				if (!dungeon && !has_dungeon
@@ -2081,6 +2087,41 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				continue;
 			}
 			frame_out.footprints.push_back({sx, sy, it->angle, it->side, (now_ms - it->when) / 1000.0f});
+		}
+	}
+	// Water dripping off the eaves after rain: from points along the
+	// lower edges (south and east) of roofs, nearest the middle first.
+	frame_out.drips.clear();
+	{
+		std::vector<std::pair<float, Drip>> drips;
+		for (const Game_object* roof : roofs) {
+			int x;
+			int y;
+			gwin->get_shape_location(roof, x, y);
+			const Gbuf_stamp box = Object_stamp(roof, x, y);
+			const Tile_coord t   = roof->get_tile();
+			for (int k = 0; k < 1; k++) {
+				const uint32 h  = uint32(t.tx * 73856093) ^ uint32(t.ty * 19349663) ^ uint32(k * 83492791);
+				const float  u  = (h % 1000) / 1000.0f;
+				const bool   se = (h >> 10) & 1;    // South edge or east edge.
+				Drip         d;
+				d.x     = se ? box.xa + u * (box.xb - box.xa) : float(box.xb) + 0.5f;
+				d.y     = se ? float(box.yb) + 0.5f : box.ya + u * (box.yb - box.ya);
+				d.z     = float(box.za);
+				d.phase = ((h >> 12) % 1000) / 1000.0f;
+				if (d.z < 6 || Roofed(d.x + 2, d.y + 2, 0)) {
+					continue;    // Too low, or it'd fall onto another roof.
+				}
+				const float sx = d.x - d.z - mid_x;
+				const float sy = d.y - d.z - mid_y;
+				drips.push_back({sx * sx + sy * sy, d});
+			}
+		}
+		std::sort(drips.begin(), drips.end(), [](const auto& a, const auto& b) {
+			return a.first < b.first;
+		});
+		for (size_t i = 0; i < drips.size() && i < 32 && frame_out.on(Light_frame::Fx_wet); i++) {
+			frame_out.drips.push_back(drips[i].second);
 		}
 	}
 	// In caves by day, daylight comes down through cracks in the rock here
