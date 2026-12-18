@@ -22,7 +22,9 @@
 #ifndef GAMEREND_H
 #define GAMEREND_H 1
 
+class Actor;
 class Game_object;
+class Tile_coord;
 struct Gbuf_stamp;
 struct Point_light;
 #include <cstddef>
@@ -97,6 +99,18 @@ public:
 	static float enchantment_hue(const Game_object* actor);
 	// Is this object part of a ship (on a barge that floats)?
 	bool is_ship_part(const Game_object* obj) const;
+	// Someone's been struck in combat (for sparks, blood, a flash): what kind of blow (lightrender.h, Impact::Kind), by whom (the
+	// spray flies away from them; may be null), whether it was a heavy one, and a delay before it shows (a body hitting the
+	// ground).  Used only while Relit mode is on; with it off these return at once.  (From v0.2.1, gamerend.h.)
+	static void note_impact(
+			const Game_object* actor, int kind, const Game_object* from = nullptr, bool heavy = false, int delay_ms = 0);
+	// An explosion scorched the ground round tile 't' ('radius' in tiles).
+	static void note_scorch(const Tile_coord& t, float radius);
+	// The game's hit points went down: what kind of blow that was and whether it was a heavy one (the Tactical::struck of
+	// v0.2.1, which this engine has no use for beyond its sparks and blood), a blow glancing off armour, a body falling.
+	static void note_struck(Actor* target, Game_object* attacker, int damage, int type, int old_hp, int new_hp);
+	static void note_glanced(Actor* target, Game_object* attacker);
+	static void note_fallen(Actor* actor);
 
 	void set_bbox_index(int index) {
 		bbox_palindex = index;

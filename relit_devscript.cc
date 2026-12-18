@@ -43,6 +43,9 @@
  *    fx <name> on|off      One of the lighting's effects (names as in the config).
  *    clouds <0-3>          Cloud shadows as the weather has them, none, a few, many.
  *    god on|off            The party comes to no harm (and is healed first).
+ *    effect <sprite> [dx dy [reps]]   A sprite effect near the Avatar (looping, harmless).
+ *    hit [kind [heavy [npc#]]]        The Avatar is struck (kind: Impact::Kind, 0 glances off), by that NPC.
+ *    scorch [radius dx dy] The ground scorched by the Avatar's tile (offset dx dy).
  *    skippass <mask>       Leave out screen passes (1 water, 2 air, 4 post).
  *    view <n>              The lighting's debug view.
  *    spawn <shape> [n]     Hostile creatures a few tiles from the Avatar, fighting (the fight scene).
@@ -66,6 +69,7 @@
 #	include "effects.h"
 #	include "gameclk.h"
 #	include "gamemap.h"
+#	include "gamerend.h"
 #	include "gamewin.h"
 #	include "monsters.h"
 #	include "mouse.h"
@@ -336,6 +340,32 @@ namespace {
 			}
 			std::cout << "[dev] god mode " << (on ? "on" : "off") << std::endl;
 			return 50;
+		} else if (cmd == "effect") {    // effect <sprite> [dx dy [reps]]: a sprite effect near the Avatar (looping, harmless).
+			int sprite = 1;
+			int dx     = 0;
+			int dy     = 0;
+			int reps   = 40;
+			in >> sprite >> dx >> dy >> reps;
+			Tile_coord t = gwin->get_main_actor()->get_tile();
+			t.tx += dx;
+			t.ty += dy;
+			gwin->get_effects()->add_effect(std::make_unique<Sprites_effect>(sprite, t, 0, 0, 0, 0, reps));
+			return 50;
+		} else if (cmd == "hit") {    // hit [kind [heavy [npc#]]]: the Avatar is struck (kind: Impact::Kind, 0 glances off), by
+									  // that NPC (the spray flies away from them).
+			int kind  = 1;
+			int heavy = 0;
+			int from  = -1;
+			in >> kind >> heavy >> from;
+			Game_render::note_impact(gwin->get_main_actor(), kind, from >= 0 ? gwin->get_npc(from) : nullptr, heavy != 0);
+			return 0;
+		} else if (cmd == "scorch") {    // scorch [radius dx dy]: the ground scorched by the Avatar.
+			float radius = 1.5f;
+			int   dx     = 2;
+			int   dy     = 0;
+			in >> radius >> dx >> dy;
+			Game_render::note_scorch(gwin->get_main_actor()->get_tile() + Tile_coord(dx, dy, 0), radius);
+			return 0;
 		} else if (cmd == "skippass") {    // skippass <mask>: leave out screen passes for timing (1 water, 2 air, 4 post).
 			in >> Light_frame::get().skip_passes;
 			gwin->set_all_dirty();

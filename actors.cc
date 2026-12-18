@@ -3090,6 +3090,7 @@ int Actor::apply_damage(
 		ctx.armour = get_worn_armour_shape();
 		ctx.site   = static_cast<int>(Sfx_site::Deflect_actor);
 		Object_sfx::Play(this, ctx);
+		Game_render::note_glanced(this, attacker);    // (Sparks: it glanced off.)
 
 		// Flash red outline.
 		hit = true;
@@ -3206,6 +3207,9 @@ int Actor::reduce_health(
 		delta = oldhp + 50;
 	}
 	// Don't set health yet!! (see tournament below for why)
+	if (delta > 0) {    // Blood or a flash (Relit lighting only).
+		Game_render::note_struck(this, attacker, delta, type, oldhp, val);
+	}
 	// The following thresholds are exact.
 	if (this == gwin->get_main_actor() &&
 		// Flash red if Avatar badly hurt.
@@ -4667,6 +4671,7 @@ void Actor::die(Game_object* attacker) {
 	set_action(nullptr);
 	schedule.reset();
 	gwin->get_tqueue()->remove(this);    // Remove from time queue.
+	Game_render::note_fallen(this);      // (Dust where the body lands: Relit lighting only.)
 	Actor::set_flag(Obj_flags::dead);    // IMPORTANT:  Set this before moving
 	clear_type_flag(Actor::tf_bleeding);
 	//   objs. so Usecode(eventid=6) isn't called.

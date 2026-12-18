@@ -40,6 +40,7 @@
 #include "game.h"
 #include "gameclk.h"
 #include "gamemap.h"
+#include "gamerend.h"
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
 #include "shadedweather.h"
@@ -714,6 +715,8 @@ void Explosion_effect::handle_event(
 		}
 		Shape_frame*       shape = sprite.get_shape();
 		const int          width = shape->get_width();    // Get the sprite's width
+		// (It scorches the ground: Relit lighting only.  From v0.2.1 effects.cc.)
+		Game_render::note_scorch(pos, std::max(1.0f, 0.55f * float(width) / float(2 * c_tilesize)));
 		Game_object_vector vec;                           // Find objects near explosion.
 		Game_object::find_nearby(vec, pos, c_any_shapenum, width / (2 * c_tilesize), 0);
 		// Objects could disappear due to Avatar being killed and teleported.
