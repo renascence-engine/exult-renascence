@@ -24,6 +24,10 @@ param(
 	[string]$DataPath = '',                  # default: <Exe folder>\data
 	[string]$PatchDir = '',                  # optional <patch> folder (diagnosis: e.g. one data file swapped in)
 	[int]$TimeoutSec = 180,
+	[string]$Display = '',                   # display size 'WxH' (default: the game size, or 1024x768 for 960x600): the 4K path is 3840x2160
+	[int]$Scale = 1,                         # <video><scale>: 3 with 960x540 on a 3840x2160 display is James's 4K setting
+	[string]$ScaleMethod = 'Point',          # <video><scale_method>: Point, bilinear, 2xBR ...
+	[string]$FillScaler = 'Point',           # <video><fill_scaler>
 	[string]$Video = '',                     # extra <video> keys for both builds: 'hd_terrain=0,hd_seasons=no'
 	[switch]$Force,
 	[switch]$ListOnly
@@ -68,7 +72,7 @@ foreach ($sc in $wanted) {
 				}
 				New-Item -ItemType Directory -Force -Path "$dir\gamedat", "$dir\saves" | Out-Null
 				# 960x600 keeps the 1024x768 display of the proven run; other sizes use the game size as the display.
-				$dw, $dh = if ("$w`x$h" -eq '960x600') { 1024, 768 } else { [int]$w, [int]$h }
+				$dw, $dh = if ($Display) { $Display.Split('x') } elseif ("$w`x$h" -eq '960x600') { 1024, 768 } else { [int]$w, [int]$h }
 				$cfg = @"
 <config>
   <disk>
@@ -87,9 +91,9 @@ foreach ($sc in $wanted) {
   <audio><enabled>no</enabled></audio>
   <video>
     <game><width>$w</width><height>$h</height><border><red>0</red><green>0</green><blue>0</blue></border></game>
-    <scale>1</scale><vsync>0</vsync><hd_lighting>yes</hd_lighting><fullscreen>no</fullscreen>
+    <scale>$Scale</scale><vsync>0</vsync><hd_lighting>yes</hd_lighting><fullscreen>no</fullscreen>
     <display><width>$dw</width><height>$dh</height></display>
-    <scale_method>Point</scale_method><fill_mode>Fit</fill_mode><fill_scaler>Point</fill_scaler>
+    <scale_method>$ScaleMethod</scale_method><fill_mode>Fit</fill_mode><fill_scaler>$FillScaler</fill_scaler>
     <share_video_settings>yes</share_video_settings>$VideoXml
   </video>
 </config>
