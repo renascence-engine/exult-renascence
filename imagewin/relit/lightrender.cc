@@ -1596,7 +1596,7 @@ bool Light_renderer::upload(
 	if (heights) {
 		for (int i = 0; i < Light_frame::roof_map_w * Light_frame::roof_map_h; i++) {
 			hdst[ptrdiff_t(i) * Light_frame::roof_map_bytes] = heights[i];
-			hdst[i * Light_frame::roof_map_bytes + 1] = desert ? desert[i] : 0;
+			hdst[i * Light_frame::roof_map_bytes + 1]        = desert ? desert[i] : 0;
 		}
 		hdst[1] = raised ? 255 : 0;    // (Green, in the first: the land drawn raised.)
 	}

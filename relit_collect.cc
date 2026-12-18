@@ -1403,17 +1403,17 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
             if (i < 0 || j < 0 || i >= gw || j >= gh) {
                 return 0;
             }
-			signed char& v = grid[size_t(j) * gw + i];
-			if (v < 0) {
-				Map_chunk* c = gwin->get_map()->get_chunk(
-						((tx + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk,
-						((ty + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk);
-				const int ctx = (tx + c_num_tiles) % c_tiles_per_chunk;
-				const int cty = (ty + c_num_tiles) % c_tiles_per_chunk;
-				const int b   = c->get_lowest_blocked(lift, ctx, cty);
-				v = static_cast<signed char>(((b < 0 || b >= lift + 4) ? 1 : 0) | (c->is_roof(ctx, cty, lift) != 255 ? 2 : 0));
-			}
-			return v;
+            signed char& v = grid[size_t(j) * gw + i];
+            if (v < 0) {
+                Map_chunk* c = gwin->get_map()->get_chunk(
+                        ((tx + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk,
+                        ((ty + c_num_tiles) % c_num_tiles) / c_tiles_per_chunk);
+                const int ctx = (tx + c_num_tiles) % c_tiles_per_chunk;
+                const int cty = (ty + c_num_tiles) % c_tiles_per_chunk;
+                const int b   = c->get_lowest_blocked(lift, ctx, cty);
+                v = static_cast<signed char>(((b < 0 || b >= lift + 4) ? 1 : 0) | (c->is_roof(ctx, cty, lift) != 255 ? 2 : 0));
+            }
+            return v;
 		};
 		auto passable = [&](int tx, int ty) {
 			return (info(tx, ty) & 1) != 0;

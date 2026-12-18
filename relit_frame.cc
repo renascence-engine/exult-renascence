@@ -127,10 +127,10 @@ namespace {
 							cover *= std::clamp((1 - t) * std::sqrt(len2) / 8, 0.0f, 1.0f);
 						}
 						frame.river_map[ptrdiff_t(i) * 4] = uint8(std::clamp(128 + v.first * 127, 0.0f, 255.0f));
-						frame.river_map[i * 4 + 1] = uint8(std::clamp(128 + v.second * 127, 0.0f, 255.0f));
-						frame.river_map[i * 4 + 2] = uint8(cover * 255);
-						flowing                    = flowing || frame.river_map[i * 4 + 2] != 0;
-						frame.river_map[i * 4 + 3] = uint8(river.speed / 12 * 255);
+						frame.river_map[i * 4 + 1]        = uint8(std::clamp(128 + v.second * 127, 0.0f, 255.0f));
+						frame.river_map[i * 4 + 2]        = uint8(cover * 255);
+						flowing                           = flowing || frame.river_map[i * 4 + 2] != 0;
+						frame.river_map[i * 4 + 3]        = uint8(river.speed / 12 * 255);
 					}
 				}
 			}
@@ -271,19 +271,19 @@ void Game_window::update_lighting() {
                         sol_key = cy * c_num_chunks + cx;
                         sol     = &Solids_of(map, cx, cy, now, skip_lift);
                     }
-					const uint16 bits                 = frame.off_view_solids == 2 ? 0xffff
-														: frame.off_view_solids    ? sol->lifts[size_t(iy) * c_tiles_per_chunk + ix]
-																				   : 0;
-					uint8*       cell                 = &frame.roof_map[size_t(B) * (size_t(j) * W + i)];
-					cell[0]                           = uint8(r0);
-					cell[1]                           = uint8(r1);
-					cell[2]                           = uint8(bits & 0xff);
-					cell[3]                           = uint8(bits >> 8);
-					frame.woodland[size_t(j) * W + i] = sol->woodland[size_t(iy) * c_tiles_per_chunk + ix];
-					frame.leaf_map[size_t(j) * W + i]
-							= frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy) * c_tiles_per_chunk + ix]) : 0;
-				}
-			}
+                    const uint16 bits                 = frame.off_view_solids == 2 ? 0xffff
+															   : frame.off_view_solids ? sol->lifts[size_t(iy) * c_tiles_per_chunk + ix]
+																					   : 0;
+                    uint8*       cell                 = &frame.roof_map[size_t(B) * (size_t(j) * W + i)];
+                    cell[0]                           = uint8(r0);
+                    cell[1]                           = uint8(r1);
+                    cell[2]                           = uint8(bits & 0xff);
+                    cell[3]                           = uint8(bits >> 8);
+                    frame.woodland[size_t(j) * W + i] = sol->woodland[size_t(iy) * c_tiles_per_chunk + ix];
+                    frame.leaf_map[size_t(j) * W + i]
+                            = frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy) * c_tiles_per_chunk + ix]) : 0;
+                }
+            }
 		};
 		int dx = ox - frame.roof_tx;
 		int dy = oy - frame.roof_ty;
@@ -622,7 +622,7 @@ void Game_window::update_lighting() {
 		showers.peak = showers.spacing = 0;
 		// Scripted rain has no position. Start its leading edge upwind
 		// once, then let it pass the Avatar independently of the camera.
-		const Tile_coord at = main_actor->get_tile();
+		const Tile_coord at        = main_actor->get_tile();
 		constexpr int    half_tile = c_tilesize / 2;
 		const float      x         = float(at.tx * c_tilesize + half_tile);
 		const float      y         = float(at.ty * c_tilesize + half_tile);
