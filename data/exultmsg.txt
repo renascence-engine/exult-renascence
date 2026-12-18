@@ -2275,3 +2275,13 @@
 0x13B3:Landmark
 0x13C0:Relit light
 0x13C1:Lights the world on the graphics card, with shadows, glow, bloom and a lit night, ported from Britannia Relit. Black Gate and Serpent Isle, with no weather, water or sea yet. Needs a Windows PC with Vulkan; anywhere else it falls back to the shaded or original light. Takes effect after a restart. Off: the original game.
+# Ground now in the cheat window, block 0x13D0-0x13DF (relit-weather).
+0x13D0:Ground now
+0x13D1:Dry
+0x13D2:Wet
+0x13D3:Snow
+0x13D4:Ice
+0x13D5:Weather decides
+0x13D6:Sets the ground at once and holds it: wet, covered in snow, or puddles frozen over. Weather decides lets the weather and the season set it again. Needs Relit light.
+0x13D7:Ground set
+0x13D8:Ground not changed (needs Relit light)

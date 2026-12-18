@@ -747,6 +747,24 @@ void Mui_cheat_window::build_weather(Mui_box& body) {
 			b->help = Strings::Msg(0x1102);
 		}
 	}
+	// The ground now (Relit light only): held until released.
+	body.add<Mui_section_header>(Strings::Msg(0x13D0));
+	body.add<Help_text>(Strings::Msg(0x13D6));
+	auto* ground = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	for (int i = 0; i < Cheat_weather::ground_kind_count + 1; i++) {
+		const bool        release = i == Cheat_weather::ground_kind_count;
+		const auto        gk      = Cheat_weather::Ground_kind(release ? 0 : i);
+		const std::string id      = std::string("cheats.ground.") + (release ? "release" : Cheat_weather::key(gk));
+		auto*             b       = ground->add<Mui_button>(
+                id, Strings::Msg(0x13D1 + unsigned(i)), Mui_button::Style::secondary, [this, gk, release, id] {
+                    post([this, gk, release, id] {
+                        const bool ok = release ? Cheat_weather::release_ground() : Cheat_weather::set_ground(gk);
+                        message       = Strings::Msg(ok ? 0x13D7 : 0x13D8);
+                        rebuild(id);
+                    });
+                });
+		b->help = Strings::Msg(0x13D6);
+	}
 	// Time of day.
 	body.add<Mui_section_header>(Strings::Msg(0x1110));
 	body.add<Mui_label>(format_time(clk), Mui_font_role::heading)->id = "cheats.tod.now";
