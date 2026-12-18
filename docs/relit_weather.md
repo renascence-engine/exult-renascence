@@ -67,23 +67,27 @@ harness is `tools/sir/relit-scenes`.
     simulation off.
 - **Reference noise.** Of three reference captures, two are byte-identical in all 133 runs. The third differs in one
   run, by a breath puff (air only, so masked for phase 2).
-- **Black Gate.** 97 of 97 runs pass L1, L2 and L3.
+- **Black Gate.** 97 of 97 runs pass L1, L2 and L3 (at 82d862215, after the speed changes; the same as before them).
 - **Serpent Isle.** As shipped, 0 of 36 runs pass. Every difference is one the M3 report already accepted: the
   `@overlay` rows, our base's SI light fixes, and the bark text at Fawn. With their rows alone and their SI
   `shape_info.txt`, 31 of 36 pass, and the 5 Fawn runs differ only at L3, by the bark.
 - **Phase 1 regression.**
   - Skip mask 3 against `v021-noterrain`: 208 of 208 runs pass.
-  - The walking scene: 15 of 16 pass. The base build fails the same run the same way, from a walker's light.
+  - The walking scene (`hd_quality=custom`, wildlife off, as its golden): 15 of 16 pass. The base build fails the same
+    run the same way, from a walker's light.
   - Serpent Isle: 16 of 55 pass, as in M3.
-  - Skip mask 2, water on, against a reference capture of the same runs: 112 of 112 pass.
+  - Skip mask 2, water on, against a reference capture of the same runs: 104 of 104 pass, and 8 of 8 for the walking
+    scene.
   - Seasons on (`hd_terrain=0` only): 27 of 28 pass. The walking scene at 12:00 differs because the thunder in a storm
     draws on the game's `rand()`.
-- **Stock unchanged.** With Relit off, the base build (3e4dd004d) and this branch give byte-identical screenshots on
-  trinsic-day, trinsic-night-still and britain-bakery, 2 runs each. The four fallbacks each log `RELIT: fallback`.
+- **Stock unchanged.** With Relit off, the base build (3e4dd004d) and this branch (82d862215) give byte-identical
+  screenshots on trinsic-day, trinsic-night-still and britain-bakery, 2 runs each (`relit-port-scenarios.ps1
+  -Deterministic`, shim builds). The four fallbacks each log `RELIT: fallback`.
 
 ## Timings
 
-The timings were taken on the RTX 5080 on 17 Dec, with the same method as phase 1.
+The timings were taken on the RTX 5080 on 18 Dec (ours at 82d862215; the reference runs are from 17 Dec), with the
+same method as phase 1.
 - Tool: `bench-5080.sh`, mode `p2` (skip mask 2, sea off), `hd_terrain=0,hd_seasons=no`.
 - Frames: 120 warm-up and 600 measured, two repeats a build, both builds shim builds with the shim variables unset.
 - Timing: the corrected work time per frame (logic, paint, lights and present; a paint value held over from the frame
@@ -91,24 +95,32 @@ The timings were taken on the RTX 5080 on 17 Dec, with the same method as phase 
 
 | Scene | Res | p50 ref | p50 ours | p95 ref | p95 ours | mean ref | mean ours | p95 pair mean ref / ours | mean pair mean ref / ours | Rule |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Yew snow | 1080p | 29.52/29.55 | 10.57/10.58 | 30.52/30.63 | 30.05/30.09 | 29.71/29.78 | 19.45/19.53 | 30.57 / 30.07 | 29.75 / 19.49 | ok |
-| Yew snow | 1440p | 66.31/66.46 | 66.44/66.27 | 67.66/68.20 | 67.86/67.95 | 65.80/71.54 | 63.34/61.76 | 67.93 / 67.91 | 68.67 / 62.55 | ok |
-| Britain rain | 1080p | 8.60/8.43 | 7.62/7.47 | 11.96/11.15 | 11.06/10.70 | 9.55/9.00 | 8.78/8.27 | 11.55 / 10.88 | 9.28 / 8.52 | ok |
-| Britain rain | 1440p | 15.52/15.13 | 12.80/12.80 | 21.95/20.20 | 22.98/17.88 | 16.96/16.29 | 15.58/14.99 | 21.07 / 20.43 | 16.62 / 15.29 | ok |
-| River ford (wet) | 1080p | 25.55/25.44 | 7.88/7.88 | 26.79/26.66 | 9.30/9.30 | 25.63/25.49 | 8.22/8.22 | 26.73 / 9.30 | 25.56 / 8.22 | ok |
-| River ford (wet) | 1440p | 57.37/57.95 | 13.76/13.98 | 60.62/60.35 | 19.15/19.38 | 54.44/54.58 | 15.54/15.57 | 60.48 / 19.27 | 54.51 / 15.55 | ok |
-| Fens rain | 1080p | 8.38/8.88 | 7.68/7.53 | 21.78/21.89 | 22.43/22.26 | 11.32/11.95 | 9.90/9.68 | 21.84 / 22.34 | 11.63 / 9.79 | p95 +0.51 ms |
-| Fens rain | 1440p | 35.18/30.05 | 12.85/12.47 | 53.88/45.97 | 48.03/47.06 | 35.42/30.99 | 20.27/19.17 | 49.92 / 47.55 | 33.20 / 19.72 | ok |
-| Monitor snow (SI) | 1080p | 9.69/9.14 | 7.87/7.92 | 33.64/15.32 | 10.57/12.17 | 12.65/9.87 | 8.69/8.68 | 24.48 / 11.37 | 11.26 / 8.68 | ok |
-| Monitor snow (SI) | 1440p | 15.43/15.35 | 12.59/12.54 | 57.62/51.53 | 15.78/15.42 | 22.88/21.89 | 13.98/13.71 | 54.58 / 15.60 | 22.38 / 13.85 | ok |
+| Yew snow | 1080p | 29.52/29.55 | 9.96/9.85 | 30.52/30.63 | 16.25/16.25 | 29.71/29.78 | 11.09/10.90 | 30.58 / 16.25 | 29.75 / 10.99 | ok |
+| Yew snow | 1440p | 66.31/66.46 | 14.06/13.97 | 67.66/68.20 | 22.87/22.75 | 65.80/71.54 | 15.90/16.45 | 67.93 / 22.81 | 68.67 / 16.17 | ok |
+| Britain rain | 1080p | 8.60/8.43 | 7.75/7.83 | 11.96/11.15 | 11.01/11.40 | 9.55/9.00 | 8.50/8.73 | 11.55 / 11.20 | 9.28 / 8.61 | ok |
+| Britain rain | 1440p | 15.52/15.13 | 12.90/13.68 | 21.95/20.20 | 17.45/18.67 | 16.96/16.29 | 14.95/15.45 | 21.08 / 18.06 | 16.63 / 15.20 | ok |
+| River ford (wet) | 1080p | 25.55/25.44 | 7.91/7.83 | 26.79/26.66 | 9.32/9.16 | 25.63/25.49 | 8.26/8.14 | 26.72 / 9.24 | 25.56 / 8.20 | ok |
+| River ford (wet) | 1440p | 57.37/57.95 | 13.79/13.70 | 60.62/60.35 | 19.24/19.06 | 54.44/54.58 | 15.75/15.63 | 60.49 / 19.15 | 54.51 / 15.69 | ok |
+| Fens rain | 1080p | 8.38/8.88 | 7.20/7.18 | 21.78/21.89 | 13.77/13.75 | 11.32/11.95 | 8.48/8.40 | 21.84 / 13.76 | 11.63 / 8.44 | ok |
+| Fens rain | 1440p | 35.18/30.05 | 12.02/11.88 | 53.88/45.97 | 22.88/22.18 | 35.42/30.99 | 14.97/14.74 | 49.92 / 22.53 | 33.21 / 14.86 | ok |
+| Monitor snow (SI) | 1080p | 9.69/9.14 | 7.69/7.54 | 33.64/15.32 | 9.82/10.35 | 12.65/9.87 | 8.09/8.10 | 24.48 / 10.08 | 11.26 / 8.10 | ok |
+| Monitor snow (SI) | 1440p | 15.43/15.35 | 12.50/12.51 | 57.62/51.53 | 15.08/16.34 | 22.88/21.89 | 14.15/14.03 | 54.57 / 15.71 | 22.38 / 14.09 | ok |
 
-- **Rule.** Our p95 and mean are at or below the reference's in 9 of 10 pairs.
-- **Fens in rain at 1080p.** Our p95 is 0.5 ms over (mean 1.8 ms under). The base build without phase 2 is over by
-  more (22.2 and 23.6 ms), because the trees' dirty area there spans the whole view width.
-- **Our river ford 1080p r1.** That run was spoiled (95 frames), so its r2 is shown twice.
-- **Changes for speed in this phase** (Relit only):
-  - the unseen CPU rain and snow drops are neither painted nor marked dirty;
-  - a large dirty area is painted apart from the small ones far from it.
+- **Rule.** Our p95 and mean are at or below the reference's in all 10 pairs.
+- **Changes for speed in this phase** (Relit only; with Relit off nothing changes):
+  - The unseen CPU rain and snow drops are neither painted nor marked dirty.
+  - Dirty areas: up to 64 are kept (v0.2.1 joins them all into one past 24). Two are joined only when their union
+    paints less than 16384 pixels more than the pair, both when an area is added and when they are painted. At the
+    Fens, v0.2.1's rules made the swamp's animations and the drifting clouds into a 1637x773 area, or the whole
+    window, every 100 ms.
+  - The tree sheet: when the sheet is full, v0.2.1 paints the whole window again on every frame, to clear the sheet.
+    With the paint margin no pass ever counts as full, so that repaint never clears it. In a dense wood (Yew) the whole
+    window was painted every frame, 40 ms at 1440p. Once a whole-window pass has changed nothing on the sheet, ours
+    skips the next repaint while nothing changes and the view stays still. The sheet ends up exactly as in v0.2.1
+    (Yew passes L1).
+- **Finding the cause.** The shim build's `EXULT_TRACE_DIRTY` logs the painted areas (`[dirty]`), the large ones added
+  (`[dirtyadd]`, with the caller's address), who asks for the whole window (`[dirtyall]`, file and line) and the
+  tree sheet's drops and failures (`[treedrop]`, `[treefull]`).
 
 ## Limits
 
@@ -118,6 +130,10 @@ The timings were taken on the RTX 5080 on 17 Dec, with the same method as phase 
 - No terrain raise (`hd_terrain=0`).
 - Whether thunder strikes in a storm depends on the game's `rand()` order, which differs from the reference's when
   NPCs walk.
+- The tree sheet (1024x2048) is never cleared while Relit runs, as in v0.2.1: with the paint margin no pass counts as
+  full. After a long walk, or in a dense wood, it fills, and trees that don't fit stand still. Clearing it on a
+  whole-window pass would let them sway, but it changes which trees sway compared with v0.2.1 (L1 differs at Yew), so it
+  is left for James to decide.
 - Serpent Isle keeps our base's light fixes and the overlay rows, so its frames differ from the reference's where those
   rows apply.
 
