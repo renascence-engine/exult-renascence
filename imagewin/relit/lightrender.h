@@ -434,9 +434,8 @@ struct Light_frame {
 	// bold).
 	static float depth_relief_for(int level);
 	static float depth_haze_for(int level);
-	// (Dev: screen passes left out, for timing: 1 water, 2 air, 4 post.  Changed from v0.2.1: the air (rain and snow
-	// drops, breath, fireflies) is not ported until phase 4, so it starts out left off.)
-	int                      skip_passes = 2;
+	// (Dev: screen passes left out, for timing: 1 water, 2 air, 4 post.)
+	int                      skip_passes = 0;
 	int                      crt_kind    = 0;
 	Crt                      crt;
 	static const char* const crt_names[];    // "off", then the tubes.

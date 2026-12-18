@@ -1938,7 +1938,8 @@ public:
 			// Move drops.  (With the Relit lighting's weather, rain and snow aren't drawn here: paint() returns, so
 			// moving them dirties nothing.  They still move, so the game's rand() goes as before.)
 			float      amount;
-			const bool drawn = precipitation(amount) == 0 || !gwin->shows_hd_weather();
+			const bool drawn = !gwin->shows_hd_weather()
+							   || (precipitation(amount) == 0 && !(std::is_same_v<Functor, Sparkle> && weatherType != 3));
 			if (const Weather_drops::Settings* larger = larger_drops()) {
 				move_field(*larger, w, h, scrolltx, scrollty, drawn);
 			} else {
@@ -1962,9 +1963,9 @@ public:
 			return;    // Inside.
 		}
 		float amount;
-		if (precipitation(amount) != 0 && gwin->shows_hd_weather()) {
-			// The Relit lighting draws rain and snow itself.  (From v0.2.1 effects.cc; changed from v0.2.1: fog's
-			// sparkles still paint here until the air pass is on, phase 4.)
+		if ((precipitation(amount) != 0 || (std::is_same_v<Functor, Sparkle> && weatherType != 3)) && gwin->shows_hd_weather()) {
+			// The Relit lighting draws rain, snow and fog itself.  (The sparkles Exult adds to fog would look like stray snow;
+			// magic sparkles, type 3, stay.  From v0.2.1 effects.cc.)
 			return;
 		}
 		// Get transform table.
@@ -2387,6 +2388,9 @@ void Clouds_effect::handle_event(
  */
 
 void Clouds_effect::paint() {
+	if (gwin->shows_hd_weather()) {
+		return;    // The Relit lighting makes soft cloud shadows instead.  (From v0.2.1 effects.cc.)
+	}
 	// Shaded light shows the clouds as their shadows in the sky light.
 	if (Shaded_light::get().cloud_shadows_shown()) {
 		return;
