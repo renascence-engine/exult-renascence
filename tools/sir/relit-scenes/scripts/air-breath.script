@@ -1,0 +1,17 @@
+# air-breath: Yew in the cold, the Avatar walking
+# Phase 4 air scene script, dev-script text. The runner (run-scenes.ps1 -Phase air) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
+# and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1; the runner sets it. The air pass is on (skippass 0).
+tp 500 471 0
+god on
+time @HOUR@ @MIN@
+skippass @SKIP@
+weather snow 600
+snowcover 1
+gale 0
+still off
+walkto 506 471 0
+wait 3500
+still on
+dump @DUMP@
+quit
