@@ -84,7 +84,7 @@ static bool Is_floor_piece(const Shape_info& info) {
  */
 struct Chunk_floors {
 	std::array<uint16, size_t(c_tiles_per_chunk) * c_tiles_per_chunk> tops{};
-	Uint64                                                    made = 0;
+	Uint64                                                            made = 0;
 };
 
 static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
