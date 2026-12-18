@@ -2588,7 +2588,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		kind.g        = set && set->r >= 0 ? set->g : glow.g;
 		kind.b        = set && set->r >= 0 ? set->b : glow.b;
 		kind.flicker  = set && set->flicker >= 0 ? set->flicker : (kind.r > 1.3f * kind.b ? 0.5f : 0.0f);
-		Point_light l = Light_for(kind, int(brightness + 0.5f));
+		Point_light l = Light_for(kind, int(std::floor(brightness + 0.5f)));
 		// Effects are brief and fierce.
 		l.r *= 1.5f;
 		l.g *= 1.5f;
