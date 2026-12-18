@@ -623,8 +623,9 @@ void Game_window::update_lighting() {
 		// Scripted rain has no position. Start its leading edge upwind
 		// once, then let it pass the Avatar independently of the camera.
 		const Tile_coord at = main_actor->get_tile();
-		const float      x  = float(at.tx * c_tilesize + float(c_tilesize / 2));
-		const float      y  = float(at.ty * c_tilesize + float(c_tilesize / 2));
+		constexpr int    half_tile = c_tilesize / 2;
+		const float      x         = float(at.tx * c_tilesize + half_tile);
+		const float      y         = float(at.ty * c_tilesize + half_tile);
 		if (fall_rain > 0 && showers.amount == 0) {
 			showers.front_x         = x;
 			showers.front_y         = y;

@@ -134,7 +134,8 @@ void Image_window8::set_albedo_palette(const unsigned char* rgbs, int maxval, in
 	apply_gamma_palette(rgbs, maxval, brightness, out);
 	std::copy(out.begin(), out.end(), albedo);
 	// Index 255 is the border colour, which only the live palette has.
-	std::copy(colors + 255 * 3, colors + 256 * 3, albedo + ptrdiff_t(255) * 3);
+	constexpr int border = 255 * 3;    // (Index 255's three bytes.)
+	std::copy(colors + border, colors + border + 3, albedo + border);
 	have_albedo = true;
 }
 /*
