@@ -515,5 +515,5 @@ Branch `feature/relit-weather`, cut from `feature/relit-port-r2` (declared depen
 | exultmsg ids | 0x13D0-0x13DF | Reserved for the phase 3 preview's "Ground now" cheat row. None used in phase 2. |
 | Config keys | none | The weather reads the existing `video/hd_weather` and `video/hd_seasons`. |
 | Patch-folder data files | `hd_lights.txt` rows `weather_region` and `climate` | `weather_region x y r wet storm fog cold gloom dry mild` (one per region, `[bg]` and `[si]`), `climate history_hours=360`. Read only when Relit mode is on; with no rows the sky is the same everywhere. |
-| Environment | none | Dev script commands (`wetness`, `snowcover`, `ice`, `gale`, `overcast`, `sea`, `date`, `climate`, `fx`) are compiled only with `RELIT_CAPTURE_SHIM`. |
+| Environment | none | Dev script commands (`wetness`, `snowcover`, `ice`, `gale`, `overcast`, `sea`, `date`, `climate`, `fx`; phase 4: `effect`, `hit`, `scorch`) are compiled only with `RELIT_CAPTURE_SHIM`. |
 | Key actions, usecode intrinsics, save files, flx.in entries | none | |

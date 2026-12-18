@@ -31,7 +31,9 @@ Britannia Relit <britannia.relit@gmail.com>
   their Serpent Isle rows in data/hd_lights.txt [si]. See docs/relit_port.md.
   Their climate (v0.2.1 climate.cc: the weather, the ground it leaves and the
   weather regions, now weather_region rows in data/hd_lights.txt), the drips
-  and the water pass. See docs/relit_weather.md.
+  and the water pass, and (phase 4) the air pass's feeders: breath, blows and
+  scorches, the light of effects, and the weather effects' hand-over to the
+  lighting. See docs/relit_weather.md.
 Britannia Relit (https://github.com/britannia-relit/britannia-relit)
 --------------------------------------------------------------------
 The lighting shaders in imagewin/gpuworld/shaders (occlusion, blur, lighting,
