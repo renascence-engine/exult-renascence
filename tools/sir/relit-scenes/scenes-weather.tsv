@@ -1,0 +1,31 @@
+# Relit port phase 2: weather scenes. Coordinates from britannia-relit gumps/TestPlaces_gump.cc (places, places_si), see weather/plan.md item 3.
+# name	x	y	z	times (h:mm, comma list)	description	game	phase	set
+wx-yew-snow	500	471	0	12:00,18:30,23:00	Yew in snow	bg	2	fixed
+wx-yew-blizzard	500	471	0	12:00,18:30,23:00	Yew in a blizzard	bg	2	fixed
+wx-skarabrae-snow	171	1380	0	12:00,18:30,23:00	Skara Brae in snow	bg	2	fixed
+wx-skarabrae-blizzard	171	1380	0	12:00,18:30,23:00	Skara Brae in a blizzard	bg	2	fixed
+wx-britain-rain	871	1413	0	12:00,18:30,23:00	Britain in rain	bg	2	fixed
+wx-britain-storm	871	1413	0	12:00,18:30,23:00	Britain in a storm	bg	2	fixed
+wx-paws-rain	827	1736	0	12:00,18:30,23:00	Paws in rain	bg	2	fixed
+wx-paws-storm	827	1736	0	12:00,18:30,23:00	Paws in a storm	bg	2	fixed
+wx-fens-swamp	1320	1128	0	12:00,18:30,23:00	The Fens swamp in rain	bg	2	fixed
+wx-river-ford-clear	1096	1328	0	12:00,18:30,23:00	The river ford, clear and dry	bg	2	fixed
+wx-river-ford-wet	1096	1328	0	12:00,18:30,23:00	The river ford, clear and wet	bg	2	fixed
+wx-mill-stream	1688	480	4	12:00,18:30,23:00	The mill stream, clear	bg	2	fixed
+wx-frost-puddles	871	1413	0	12:00,18:30,23:00	Britain street, frost puddles	bg	2	fixed
+si-wx-monitor-snow	975	2551	0	12:00,18:30,23:00	Monitor in snow	si	2	fixed
+si-wx-ice-plains	1503	928	0	12:00,18:30,23:00	The Ice Plains snowfield	si	2	fixed
+si-wx-gorlab-rain	1560	1480	0	12:00,18:30,23:00	The Gorlab swamp in rain	si	2	fixed
+si-wx-fawn-rain	1061	1881	0	12:00,18:30,23:00	Fawn in rain	si	2	fixed
+wxc-yew-a	500	471	0	12:00,23:00	Yew by the calendar, autumn 3	bg	2	climate
+wxc-yew-w	500	471	0	12:00,23:00	Yew by the calendar, winter 5	bg	2	climate
+wxc-britain-a	871	1413	0	12:00,23:00	Britain by the calendar, autumn 3	bg	2	climate
+wxc-britain-w	871	1413	0	12:00,23:00	Britain by the calendar, winter 5	bg	2	climate
+wxc-fens-a	1320	1128	0	12:00,23:00	Fens by the calendar, autumn 3	bg	2	climate
+wxc-fens-w	1320	1128	0	12:00,23:00	Fens by the calendar, winter 5	bg	2	climate
+wxc-skarabrae-a	171	1380	0	12:00,23:00	Skarabrae by the calendar, autumn 3	bg	2	climate
+wxc-skarabrae-w	171	1380	0	12:00,23:00	Skarabrae by the calendar, winter 5	bg	2	climate
+wxc-monitor-a	975	2551	0	12:00,23:00	Monitor by the calendar, autumn 3	si	2	climate
+wxc-monitor-w	975	2551	0	12:00,23:00	Monitor by the calendar, winter 5	si	2	climate
+wxc-gorlab-a	1560	1480	0	12:00,23:00	Gorlab by the calendar, autumn 3	si	2	climate
+wxc-gorlab-w	1560	1480	0	12:00,23:00	Gorlab by the calendar, winter 5	si	2	climate

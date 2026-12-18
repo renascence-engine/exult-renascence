@@ -25,7 +25,8 @@
  *  The parts of Britannia Relit's climate (f2fdb21 climate.h) the phase 1 lighting reads: the sun's day length and
  *  noon height through the year, and the two moons' phases.  The numbers (a year of four ten-day seasons, the sun's
  *  swing, Trammel's and Felucca's months) are the game's, from hd_lights.txt (relit_data.h); the defaults are Black
- *  Gate's.  The weather (Climate::sample, the ground's snow and wet) is not in phase 1: the sky is clear, 10 degrees.
+ *  Gate's.  The weather (Climate::sample, the ground's snow and wet, phase 2) is worked out from the game's clock by
+ *  relit_climate_core.h, over the regions of hd_lights.txt; with no 'weather_region' rows the sky is the same everywhere.
  */
 class Climate {
 public:
@@ -59,12 +60,14 @@ public:
 	// Is it deciding the seasons?  (Black Gate, the Relit lighting's weather, and seasons on in its options.)
 	static bool active();
 
-	// Once a frame: the weather where the Avatar is (phase 1: none).
-	void update(int tx, int ty, double minutes) {
-		(void)tx;
-		(void)ty;
-		(void)minutes;
-	}
+	// The weather over a tile at a time (game minutes since day 0).  Always the same for the same place and time.
+	static Sky sample(double tx, double ty, double minutes);
+	// The ground there then, from the weather of the days before.
+	static Ground ground_at(double tx, double ty, double minutes);
+	// Once a frame: the weather where the Avatar is, and the ground (eased between the hour's start and end).
+	void update(int tx, int ty, double minutes);
+	// While the test window has weather set by hand, this keeps quiet (the temperature only is kept).
+	bool quiet = false;
 
 	const Sky& now() const {
 		return sky;
@@ -77,6 +80,13 @@ public:
 private:
 	Sky    sky;
 	Ground grd;
+	// The ground at the start and end of the current game hour, and where.
+	Ground        hour_from, hour_to;
+	long          ground_hour       = -1;
+	int           ground_tx         = -10000;
+	int           ground_ty         = -10000;
+	long          lightning_checked = -1;    // Game minute last checked.
+	unsigned long lightning_at      = 0;     // When that was (so a time-lapse night doesn't flicker with it).
 };
 
 #endif

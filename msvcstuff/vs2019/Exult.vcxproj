@@ -986,6 +986,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\imagewin\relit\shaders\wake.frag.spv.h" />
     <ClInclude Include="..\..\imagewin\relit\shaders\water.frag.spv.h" />
     <ClInclude Include="..\..\relit_climate.h" />
+    <ClInclude Include="..\..\relit_climate_core.h" />
     <ClInclude Include="..\..\relit_collect.h" />
     <ClInclude Include="..\..\relit_data.h" />
     <ClInclude Include="..\..\relit_shim.h" />

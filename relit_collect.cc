@@ -33,6 +33,7 @@
 #include "gamerend.h"
 #include "gamewin.h"
 #include "ibuf8.h"
+#include "monstinf.h"
 #include "objiter.h"
 #include "ready.h"
 #include "relit/hdlights.h"
@@ -45,6 +46,7 @@
 #include "relit_terrain.h"
 #include "shapeid.h"
 #include "vgafile.h"
+#include "weaponinf.h"
 
 #include <algorithm>
 #include <array>
@@ -767,13 +769,14 @@ static void Dragon_fire_of(
 }
 
 namespace {
-	// How each person near the view has been moving (changed from f2fdb21: no breath or footprint fields).
+	// How each person near the view has been moving.
 	struct Walk_track {
 		float  x = 0, y = 0;      // World pixels.
 		float  vx = 0, vy = 0;    // Smoothed, per second.
 		float  print_x = 0, print_y = 0;
 		float  side = 1;
-		Uint64 seen = 0;
+		Uint64 seen        = 0;
+		Uint64 next_breath = 0;    // When they next breathe out (in the cold).
 	};
 
 	std::map<const void*, Walk_track> walk_tracks;
@@ -786,6 +789,38 @@ namespace {
 	};
 
 	std::deque<Print_record> print_records;
+
+	// Breath in the cold: each puff is left in the air where it was breathed out (world pixels), and fades there while its
+	// breather walks on.
+	struct Breath_puff {
+		float  x, y, z;
+		float  dx, dy;    // Which way they faced.
+		float  amount, seed;
+		Uint64 born;
+	};
+
+	std::deque<Breath_puff> breath_puffs;
+	constexpr Uint64        breath_life_ms = 2000;
+
+	// Blows struck, in world pixels (not screen-relative), with when (a body's fall can be due a little later).
+	struct Impact_record {
+		float        x, y, z;
+		Uint64       when;
+		Impact::Kind kind;
+		bool         heavy;
+		int          dir;
+	};
+
+	std::vector<Impact_record> impact_records;
+
+	// Ground scorched by explosions: world pixels, height, radius, when.
+	struct Scorch_record {
+		float  x, y, z, radius;
+		Uint64 when;
+	};
+
+	std::vector<Scorch_record> scorch_records;
+	constexpr Uint64           scorch_life_ms = 180000;
 
 	struct Snow_prints {
 		int    ring_x = 0, ring_y = 0;
@@ -940,6 +975,114 @@ static void Sway_light(Point_light& l, const Game_object* obj, const Light_frame
 }
 
 /*
+ *  Blows struck and ground scorched (from v0.2.1 gamerend.cc note_impact, note_scorch; changed from v0.2.1: the game's own
+ *  damage code calls them, as this engine has no Tactical module, and they do nothing unless the Relit lighting is on, so the
+ *  stock game is unchanged).
+ */
+void Game_render::note_impact(const Game_object* actor, int kind, const Game_object* from, bool heavy, int delay_ms) {
+	Game_window* gwin = Game_window::get_instance();
+	if (!actor || !gwin->relit_animates()) {
+		return;
+	}
+	int x;
+	int y;
+	gwin->get_shape_location(actor, x, y);
+	const Gbuf_stamp box  = Object_stamp(actor, x, y);
+	const auto       what = Impact::Kind(std::clamp(kind, 0, int(Impact::thud)));
+	// (Where it's struck: a little over halfway up; a body lands on the ground.)
+	const float z   = what == Impact::thud ? box.za + 0.5f : box.za + 0.55f * (box.zb - box.za);
+	int         dir = -1;
+	if (from && from != actor) {
+		// (Away from the one who struck it, in the world's ground plane.)
+		const Tile_coord a  = from->get_tile();
+		const Tile_coord b  = actor->get_tile();
+		const int        dx = (b.tx - a.tx + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
+		const int        dy = (b.ty - a.ty + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
+		if (dx || dy) {
+			const float ang = std::atan2(float(dy), float(dx));
+			dir             = (int(std::lround(ang / (2.0f * 3.14159265f) * 16.0f)) + 16) % 16;
+		}
+	}
+	const float wx = float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+	const float wy = float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+	impact_records.push_back(
+			{(box.xa + box.xb) * 0.5f + wx, (box.ya + box.yb) * 0.5f + wy, z, SDL_GetTicks() + Uint64(std::max(delay_ms, 0)), what,
+			 heavy, dir});
+	if (impact_records.size() > 16) {
+		impact_records.erase(impact_records.begin());
+	}
+}
+
+void Game_render::note_scorch(const Tile_coord& t, float radius) {
+	Game_window* gwin = Game_window::get_instance();
+	if (!gwin->relit_animates()) {
+		return;
+	}
+	int x;
+	int y;
+	gwin->get_shape_location(t, x, y);
+	const Gbuf_stamp box = Gbuf_stamp::object_box(x, y, t.tz, 1, 1, 0, 0);
+	// (Not over one still fresh in the same place.)
+	const float wx = float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+	const float wy = float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+	const float cx = (box.xa + box.xb) * 0.5f + wx;
+	const float cy = (box.ya + box.yb) * 0.5f + wy;
+	const float r  = radius * c_tilesize;
+	for (Scorch_record& old : scorch_records) {
+		if (std::abs(old.x - cx) < r * 0.5f && std::abs(old.y - cy) < r * 0.5f) {
+			old.when   = SDL_GetTicks();
+			old.radius = std::max(old.radius, r);
+			return;
+		}
+	}
+	scorch_records.push_back({cx, cy, float(box.za), r, SDL_GetTicks()});
+	if (scorch_records.size() > 8) {
+		scorch_records.erase(scorch_records.begin());
+	}
+}
+
+// (From v0.2.1 tactical.cc struck, glanced and fallen, the part that makes the sparks and blood.)
+void Game_render::note_struck(Actor* target, Game_object* attacker, int damage, int type, int old_hp, int new_hp) {
+	if (!target || !attacker || damage <= 0 || !Game_window::get_instance()->relit_animates()) {
+		return;    // (Poison, hunger, a fire underfoot: no blow struck.)
+	}
+	const Monster_info* minf = target->get_info().get_monster_info_safe();
+	int                 kind;
+	switch (type) {
+	case Weapon_data::normal_damage:
+		kind = minf->cant_bleed() ? Impact::bone : Impact::blood;
+		break;
+	case Weapon_data::fire_damage:
+		kind = Impact::fire;
+		break;
+	case Weapon_data::lightning_damage:
+		kind = Impact::shock;
+		break;
+	default:
+		kind = Impact::magic;
+		break;
+	}
+	const int  maximum = std::max(1, target->get_property(Actor::strength));
+	const bool kill    = new_hp <= 0 && old_hp > 0;
+	const bool heavy   = kill || damage >= std::max(4, maximum / 4);
+	note_impact(target, kind, attacker, heavy);
+}
+
+void Game_render::note_glanced(Actor* target, Game_object* attacker) {
+	if (target) {
+		note_impact(target, Impact::glance, attacker, false);
+	}
+}
+
+void Game_render::note_fallen(Actor* actor) {
+	if (actor && Game_window::get_instance()->relit_animates()) {
+		// (As the body lands, once it has gone down; a big one lands harder.)
+		const Shape_info& info  = actor->get_info();
+		const int         frame = actor->get_framenum();
+		note_impact(actor, Impact::thud, nullptr, info.get_3d_xtiles(frame) * info.get_3d_ytiles(frame) > 1, 350);
+	}
+}
+/*
  *  How much of the ground in view is always snow and ice (Serpent Isle's
  *  north), 0-1: the flats' shapes with a 'snow' row in hd_lights.txt.  Kept
  *  till the view moves a few tiles.
@@ -1080,6 +1223,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	std::vector<const Game_object*>             magic_objs;
 	std::vector<Actor*>                         enchanted;    // Actors: magic weapons, enchantments.
 	std::vector<std::pair<float, Smoke_source>> smokes;       // Likewise.
+	std::vector<std::pair<float, Breath>>       breaths;      // Likewise.
+	std::vector<const Game_object*>             roofs;        // For drips after rain.
 	// The cold (Britannia's seasons; without them, only over snow): homes
 	// are heated (chimneys smoke more, windows glow), and breath shows.
 	const bool seasons = Climate::active();
@@ -1090,7 +1235,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 						  : frame_out.snow_cover > 0.3f ? -2.0f
 														: 15.0f - 21.0f * std::clamp((frozen - 0.1f) / 0.4f, 0.0f, 1.0f);
 	const float heating = seasons ? std::clamp((14.0f - temp) / 14.0f, 0.0f, 1.0f) : 0.0f;
-	// (Changed from f2fdb21: 'chill', for breath in the cold, is not in phase 1.)
+	const float chill   = std::clamp((6.0f - temp) / 8.0f, 0.0f, 1.0f);
 	const float mid_x = gwin->get_width() * 0.5f;
 	const float mid_y = gwin->get_height() * 0.5f;
 
@@ -1129,6 +1274,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				}
 				if (Actor* act = obj->as_actor()) {
 					enchanted.push_back(act);
+				}
+				// (Changed from v0.2.1: roofs only for drips; the birds that sit on them are phase 5.)
+				if (!dungeon && !has_dungeon && table.material(obj->get_shapenum()) == Gbuf::Roof
+					&& obj->get_lift() < gwin->get_render_skip_lift() && frame_out.wetness > 0.15f) {
+					roofs.push_back(obj);
 				}
 				// Smoke from chimneys and fires, and from roofs over hearths.
 				if (!dungeon && !has_dungeon
@@ -2024,6 +2174,48 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			w.vx    = steps ? tr.vx : 0;
 			w.vy    = steps ? tr.vy : 0;
 			frame_out.walkers.push_back(w);
+			// Their breath in the cold, outdoors (not the undead and such): a puff every few seconds, quicker running, not
+			// quite even.
+			const Monster_info* minf = act->get_info().get_monster_info();
+			if (steps && chill > 0 && !dungeon && !(minf && minf->cant_bleed())) {
+#ifdef RELIT_CAPTURE_SHIM
+				// (Test build: not by address, which changes from run to run; the reference's shim does the same.)
+				const uint32 who = uint32(act->get_npc_num() * 2654435761u + unsigned(act->get_shapenum()));
+#else
+				const uint32 who = uint32(reinterpret_cast<uintptr_t>(act) >> 4);
+#endif
+				const uint32 h = Hash32(uint32(now_ms) ^ who);
+				if (tr.next_breath == 0) {    // (Just come into view: not all at once.)
+					tr.next_breath = now_ms + h % 3000;
+				} else if (now_ms >= tr.next_breath) {
+					const float sp     = std::hypot(tr.vx, tr.vy);
+					const float period = sp < 5 ? 3.2f : std::max(1.3f, 2.6f - sp * 0.02f);
+					tr.next_breath     = now_ms + Uint64(1000 * period * (0.85f + 0.3f * float(h % 1000) / 1000.0f));
+					if (!Roofed(w.x, w.y, float(box.za))) {
+						static const float dirs[8][2] = {
+								{    0,    -1},
+                                { 0.7f, -0.7f},
+                                {    1,     0},
+                                { 0.7f,  0.7f},
+                                {    0,     1},
+                                {-0.7f,  0.7f},
+                                {   -1,     0},
+                                {-0.7f, -0.7f}
+                        };
+						const int   dir = act->get_dir_facing() & 7;
+						Breath_puff p;
+						p.dx     = dirs[dir][0];
+						p.dy     = dirs[dir][1];
+						p.x      = ax + p.dx * w.radius * 0.6f;
+						p.y      = ay + p.dy * w.radius * 0.6f;
+						p.z      = box.za + 0.82f * (box.zb - box.za);
+						p.amount = chill * (sp > 45 ? 1.15f : 1.0f);
+						p.seed   = float(h % 997);
+						p.born   = now_ms;
+						breath_puffs.push_back(p);
+					}
+				}
+			}
 			// Footsteps in sand and dirt, a stride apart (they kick up dust),
 			// and in snow, a pace apart (they leave prints).
 			const bool snowy = steps && (frame_out.snow_cover > 0.3f || snow_ground) && !dungeon && act->get_lift() == 0
@@ -2056,6 +2248,35 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			}
 		}
 	}
+	// Breath: the puffs still in the air, those nearest the middle.
+	{
+		const Uint64 now_ms = SDL_GetTicks();
+		const float  wx     = float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+		const float  wy     = float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+		while (!breath_puffs.empty() && now_ms - breath_puffs.front().born > breath_life_ms) {
+			breath_puffs.pop_front();
+		}
+		for (const Breath_puff& p : breath_puffs) {
+			Breath b;
+			b.x      = p.x - wx;
+			b.y      = p.y - wy;
+			b.z      = p.z;
+			b.seed   = p.seed;
+			b.dx     = p.dx;
+			b.dy     = p.dy;
+			b.age    = float(now_ms - p.born) / 1000.0f;
+			b.amount = p.amount;
+			breaths.push_back({(b.x - b.z - mid_x) * (b.x - b.z - mid_x) + (b.y - b.z - mid_y) * (b.y - b.z - mid_y), b});
+		}
+		std::sort(breaths.begin(), breaths.end(), [](const auto& a, const auto& b) {
+			return a.first < b.first;
+		});
+		for (const auto& [d, b] : breaths) {
+			if (frame_out.breaths.size() < 24) {
+				frame_out.breaths.push_back(b);
+			}
+		}
+	}
 	// The dust settles in a few seconds; the newest steps in view go to the shader.
 	{
 		const Uint64 now_ms = SDL_GetTicks();
@@ -2081,6 +2302,157 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				continue;
 			}
 			frame_out.footprints.push_back({sx, sy, it->angle, it->side, (now_ms - it->when) / 1000.0f});
+		}
+	}
+	// Blows struck in the last second: sparks, blood, and a flash of light.  (A body's fall may be due a moment later.)
+	{
+		const Uint64 now_ms = SDL_GetTicks();
+		const float  wx     = float(gwin->get_scrolltx() * c_tilesize + gwin->get_scrolltx_lo());
+		const float  wy     = float(gwin->get_scrollty() * c_tilesize + gwin->get_scrollty_lo());
+		auto         since  = [&](Uint64 when) {
+            return Sint64(now_ms) - Sint64(when);
+		};
+		impact_records.erase(
+				std::remove_if(
+						impact_records.begin(), impact_records.end(),
+						[&](const Impact_record& r) {
+							return since(r.when) > 1000;
+						}),
+				impact_records.end());
+		scorch_records.erase(
+				std::remove_if(
+						scorch_records.begin(), scorch_records.end(),
+						[&](const Scorch_record& r) {
+							return since(r.when) > Sint64(scorch_life_ms);
+						}),
+				scorch_records.end());
+		if (frame_out.on(Light_frame::Fx_smoke)) {    // (Sparks and flashes are with smoke and fire.)
+			// (The newest first, so a burst of blows keeps the latest.)
+			int shown = 0;
+			for (auto it = impact_records.rbegin(); it != impact_records.rend() && shown < 8; ++it) {
+				const Impact_record& r = *it;
+				if (since(r.when) < 0) {
+					continue;    // Not yet.
+				}
+				Impact m;
+				m.x     = r.x - wx;
+				m.y     = r.y - wy;
+				m.z     = r.z;
+				m.age   = since(r.when) / 1000.0f;
+				m.kind  = r.kind;
+				m.heavy = r.heavy;
+				m.dir   = r.dir;
+				frame_out.impacts.push_back(m);
+				shown++;
+
+				// The flash: bright off armour, from fire, lightning and magic; dull where it wounds.
+				struct Flash {
+					float r, g, b, strength, life;
+				};
+
+				static const Flash flashes[] = {
+						{ 1.0f, 0.85f, 0.55f,  1.2f, 0.25f}, // glance
+						{ 1.0f,  0.6f, 0.35f, 0.35f, 0.18f}, // blood
+						{ 1.0f,  0.9f,  0.7f,  0.5f,  0.2f}, // bone
+						{ 1.0f,  0.5f, 0.15f,  1.8f, 0.45f}, // fire
+						{0.55f, 0.75f,  1.0f,  2.2f, 0.22f}, // shock
+						{0.75f, 0.45f,  1.0f,  1.6f,  0.4f}, // magic
+						{    0,     0,     0,     0,     0}, // thud
+				};
+				const Flash& f = flashes[r.kind < Impact::scorch ? r.kind : 0];
+				if (f.strength <= 0 || m.age >= f.life) {
+					continue;
+				}
+				Hd_light kind;
+				kind.r          = f.r;
+				kind.g          = f.g;
+				kind.b          = f.b;
+				kind.flicker    = 0;
+				Point_light l   = Light_for(kind, r.heavy ? 4 : 3);
+				const float dim = (1.0f - m.age / f.life) * f.strength * (r.heavy ? 1.5f : 1.0f);
+				l.r *= dim;
+				l.g *= dim;
+				l.b *= dim;
+				l.x      = m.x + 3.0f;
+				l.y      = m.y + 3.0f;
+				l.z      = m.z;
+				l.half_x = 0;
+				l.half_y = 0;
+				l.z_min  = m.z;
+				l.z_max  = m.z;
+				lights.insert(lights.begin(), l);    // (Shadowed: it's close.)
+			}
+			// Scorched ground, the newest first; a glow in it while it's fresh.
+			for (auto it = scorch_records.rbegin(); it != scorch_records.rend(); ++it) {
+				const Scorch_record& r = *it;
+				Impact               m;
+				m.x      = r.x - wx;
+				m.y      = r.y - wy;
+				m.z      = r.z;
+				m.age    = since(r.when) / 1000.0f;
+				m.kind   = Impact::scorch;
+				m.radius = r.radius;
+				if (std::abs(m.x - gwin->get_width() * 0.5f) > gwin->get_width() + 2 * r.radius
+					|| std::abs(m.y - gwin->get_height() * 0.5f) > gwin->get_height() + 2 * r.radius) {
+					continue;    // (Far off the view.)
+				}
+				frame_out.impacts.push_back(m);
+				if (m.age < 6.0f) {
+					Hd_light kind;
+					kind.r          = 1.0f;
+					kind.g          = 0.42f;
+					kind.b          = 0.12f;
+					kind.flicker    = 0.5f;
+					Point_light l   = Light_for(kind, 2);
+					const float dim = 0.5f * (1.0f - m.age / 6.0f) * (1.0f - m.age / 6.0f);
+					l.r *= dim;
+					l.g *= dim;
+					l.b *= dim;
+					l.x      = m.x + 3.0f;
+					l.y      = m.y + 3.0f;
+					l.z      = m.z + 2.0f;
+					l.half_x = 0;
+					l.half_y = 0;
+					l.z_min  = m.z;
+					l.z_max  = m.z + 2.0f;
+					lights.push_back(l);
+				}
+			}
+		}
+	}
+	// Water dripping off the eaves after rain: from points along the
+	// lower edges (south and east) of roofs, nearest the middle first.
+	frame_out.drips.clear();
+	{
+		std::vector<std::pair<float, Drip>> drips;
+		for (const Game_object* roof : roofs) {
+			int x;
+			int y;
+			gwin->get_shape_location(roof, x, y);
+			const Gbuf_stamp box = Object_stamp(roof, x, y);
+			const Tile_coord t   = roof->get_tile();
+			for (int k = 0; k < 1; k++) {
+				const uint32 h  = uint32(t.tx * 73856093) ^ uint32(t.ty * 19349663) ^ uint32(k * 83492791);
+				const float  u  = (h % 1000) / 1000.0f;
+				const bool   se = (h >> 10) & 1;    // South edge or east edge.
+				Drip         d;
+				d.x     = se ? box.xa + u * (box.xb - box.xa) : float(box.xb) + 0.5f;
+				d.y     = se ? float(box.yb) + 0.5f : box.ya + u * (box.yb - box.ya);
+				d.z     = float(box.za);
+				d.phase = ((h >> 12) % 1000) / 1000.0f;
+				if (d.z < 6 || Roofed(d.x + 2, d.y + 2, 0)) {
+					continue;    // Too low, or it'd fall onto another roof.
+				}
+				const float sx = d.x - d.z - mid_x;
+				const float sy = d.y - d.z - mid_y;
+				drips.push_back({sx * sx + sy * sy, d});
+			}
+		}
+		std::sort(drips.begin(), drips.end(), [](const auto& a, const auto& b) {
+			return a.first < b.first;
+		});
+		for (size_t i = 0; i < drips.size() && i < 32 && frame_out.on(Light_frame::Fx_wet); i++) {
+			frame_out.drips.push_back(drips[i].second);
 		}
 	}
 	// In caves by day, daylight comes down through cracks in the rock here
@@ -2195,7 +2567,51 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 		}
 	}
 
-	// (Changed from f2fdb21: the light of effects (explosions, spells) is not in phase 1.)
+	// Effects: explosions, fireballs, spells.
+	gwin->get_effects()->for_each_effect([&](const Special_effect& effect) {
+		ShapeID sprite;
+		int     x;
+		int     y;
+		int     lift;
+		if (!effect.get_sprite_location(sprite, x, y, lift)) {
+			return;
+		}
+		const Hd_light*    set  = Hd_object_table::get().sprite_light(sprite.get_shapenum());
+		const Sprite_glow& glow = Glow_of(sprite);
+		const float brightness  = set && set->brightness >= 0 ? set->brightness : std::min(8.0f, std::sqrt(float(glow.pixels)) / 4);
+		if (brightness < 0.75f || (!set && glow.pixels == 0)) {
+			return;
+		}
+		Hd_light kind;
+		kind.r        = set && set->r >= 0 ? set->r : glow.r;
+		kind.g        = set && set->r >= 0 ? set->g : glow.g;
+		kind.b        = set && set->r >= 0 ? set->b : glow.b;
+		kind.flicker  = set && set->flicker >= 0 ? set->flicker : (kind.r > 1.3f * kind.b ? 0.5f : 0.0f);
+		Point_light l = Light_for(kind, int(brightness + 0.5f));
+		// Effects are brief and fierce.
+		l.r *= 1.5f;
+		l.g *= 1.5f;
+		l.b *= 1.5f;
+		// Effect sprites are drawn flat over their spot, not raised by their height, so put the light above the frame's
+		// middle as seen on screen, as high as the frame is half tall: its pool of light then centres under the fire, and
+		// it lights walls from up in the fire.
+		const Shape_frame* frame = sprite.get_shape();
+		const float        cx    = x + (frame ? (frame->get_xright() - frame->get_xleft()) * 0.5f : 0);
+		const float        cy    = y + (frame ? (frame->get_ybelow() - frame->get_yabove()) * 0.5f : 0);
+		// (On the land there: terrain.h.)
+		const float base = 4.0f * lift
+						   + Terrain::get().at_px(
+								   cx + 4.0f * lift + float(gwin->get_view_px()), cy + 4.0f * lift + float(gwin->get_view_py()));
+		l.z = base + std::max(8.0f, frame ? frame->get_height() * 0.5f : 0);
+		l.x = cx + base;
+		l.y = cy + base;
+		lights.push_back(l);
+		// Spells give off motes of their colour.
+		if (Hd_object_table::get().is_spell_sprite(sprite.get_shapenum())) {
+			const float spread = frame ? 0.3f * std::max(frame->get_width(), frame->get_height()) : 6.0f;
+			frame_out.motes.push_back({l.x, l.y, base, spread, kind.r, kind.g, kind.b, Magic_motes::Spell});
+		}
+	});
 	// Lights carried by the party shine from about hand height, and a
 	// little more strongly: a torch in hand lights the way.
 	Actor*    party[9];

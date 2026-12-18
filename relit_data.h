@@ -43,6 +43,9 @@
  *    star_flat  <shape> <frames>   (night sky: frames below <frames> show stars)
  *    ships      <shape> ...        (the shapes whose barges are ships, which float)
  *    street_lights <shape> ...     (lights that don't mean someone's home: their windows don't glow)
+ *    weather_region x y r wet storm fog cold gloom dry mild   (a region's weather: a middle and size in tiles, then the
+ *                                   Britannia Relit Region fields; rows add up, one per region)
+ *    climate    history_hours=360     (how many game hours of weather the ground remembers)
  *    unlit      <shape> ...        (shapes this engine's shape_info.txt makes lights that Relit treats as giving none,
  *                                   for its lighting and the palette, as Britannia Relit's data does)
  */
@@ -102,18 +105,36 @@ public:
 		int grassy[2] = {12, 12};
 	};
 
+	// One region of Climate::sample (Britannia Relit climate.cc Region): where the weather's more or less of something.
+	struct Weather_region {
+		float x = 0, y = 0, r = 1;    // Middle and size, tiles.
+		float wet   = 0;              // More cloud and rain.
+		float storm = 0;              // More thunder.
+		float fog   = 0;              // More fog.
+		float cold  = 0;              // Degrees colder (mountains).
+		float gloom = 0;              // Never less cloud than this.
+		float dry   = 0;              // 1: no rain or snow at all (desert), and warmer.
+		float mild  = 0;              // Degrees warmer in winter (islands, by the sea).
+	};
+
+	struct Climate_rules {
+		int history_hours = 15 * 24;    // Long enough for a winter's snow to have built up.
+	};
+
 	Calendar calendar;
 	Moons    moons;
 	Sky      sky;
 	Palettes palettes;
 	Shore    shore;
 	// (No game's shape numbers here: they come from a game's rows in hd_lights.txt.)
-	std::vector<int> rock_flats;
-	int              star_shape  = -1;
-	int              star_frames = 0;
-	std::vector<int> ship_shapes;
-	std::vector<int> street_lights;
-	std::vector<int> unlit;    // (None unless a row lists them.)
+	std::vector<int>            rock_flats;
+	int                         star_shape  = -1;
+	int                         star_frames = 0;
+	std::vector<int>            ship_shapes;
+	std::vector<int>            street_lights;
+	std::vector<int>            unlit;      // (None unless a row lists them.)
+	std::vector<Weather_region> regions;    // (None: no regional weather.)
+	Climate_rules               climate;
 
 	// The rows of 'section' ("[bg]" or "[si]") from the text of an hd_lights.txt. Problems go to 'log', one line each,
 	// named 'name'. Rows other than the ones above are not this file's business and are ignored without a message.

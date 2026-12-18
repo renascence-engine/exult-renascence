@@ -1,0 +1,23 @@
+# Relit port phase 4: air scenes. Places from britannia-relit gumps/TestPlaces_gump.cc, see weather/plan.md items 12 and 13.
+# name	x	y	z	times (h:mm, comma list)	description	game	phase	set
+air-fens-fog	1320	1128	0	12:00,18:30,23:00	The Fens in fog	bg	4	fixed
+air-jungle	2344	616	0	12:00,18:30,23:00	The jungle	bg	4	fixed
+air-poppy-meadow	1160	808	0	12:00,18:30,23:00	The poppy meadow	bg	4	fixed
+air-hoe-of-destruction	1190	1352	0	12:00,18:30,23:00	The Hoe of Destruction	bg	4	fixed
+air-britain-chimney	871	1413	0	12:00,18:30,23:00	Britain, chimney smoke	bg	4	fixed
+air-black-gate	2603	2600	0	12:00,18:30,23:00	The Black Gate	bg	4	fixed
+air-ether	2921	2414	0	12:00,18:30,23:00	The ether	bg	4	fixed
+air-dragon	871	1413	0	12:00,23:00	A dragon beside the Avatar	bg	4	fixed
+air-rain-drops	871	1413	0	12:00,18:30,23:00	Britain in a storm, the drops	bg	4	fixed
+air-snow-drops	500	471	0	12:00,18:30,23:00	Yew in a blizzard, the drops	bg	4	fixed
+air-breath	216	936	0	12:00,18:30,23:00	The deep forest in the cold, breath	bg	4	fixed
+air-impacts	871	1413	0	12:00,23:00	Blows landing in the rain	bg	4	fixed
+air-drips-cave	653	1871	0	12:00,23:00	Cave drips	bg	4	fixed
+air-fireflies	216	936	0	18:30,23:00	Fireflies in the deep forest	bg	4	fixed
+air-butterflies	1160	808	0	12:00	Butterflies in the poppy meadow	bg	4	fixed
+air-leaves	216	936	0	12:00,18:30	Falling leaves, autumn	bg	4	climate
+air-sun-motes	871	1413	0	12:00	Sun motes, Britain clear	bg	4	fixed
+si-air-monitor-snow	975	2551	0	12:00,18:30,23:00	Monitor in snow, the drops	si	4	fixed
+si-air-gorlab-fog	1560	1480	0	12:00,18:30,23:00	The Gorlab swamp in fog	si	4	fixed
+si-air-fawn-rain	1061	1881	0	12:00,18:30,23:00	Fawn in rain, the drops	si	4	fixed
+si-air-ice-plains-blizzard	1503	928	0	12:00,18:30,23:00	The Ice Plains in a blizzard	si	4	fixed

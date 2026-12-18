@@ -789,6 +789,11 @@ void Game_render::paint_object(Game_object* obj) {
  *  Paint 'dirty' rectangle.
  */
 
+// The pixels a rectangle paints (Relit mode's dirty areas).
+static long rect_area(const TileRect& r) {
+	return long(r.w) * r.h;
+}
+
 void Game_window::paint_dirty() {
 #ifdef RELIT_CAPTURE_SHIM
 	// (Test build: the reference's timers, for bench-5080.sh.)
@@ -864,12 +869,54 @@ void Game_window::paint_dirty() {
 			add_dirty(r);
 		}
 	} else {
-		TileRect grown = dirty;
-		if (win->get_tree_tracking()) {
-			grown.enlarge(Tree_layer::reach);
+		// Relit mode: the areas are joined two by two while that paints no more than a paint call's worth of
+		// pixels beyond the pair (the trees swaying are one large area, the animations round them many small ones,
+		// the clouds drift far off at the edges), the rest paint by themselves. (Not in the reference, which
+		// paints each.)
+		std::vector<TileRect> parts;
+		if (dirty_apart && dirty_rects.size() > 1) {
+			for (const TileRect& r : dirty_rects) {
+				TileRect grown = r;
+				if (win->get_tree_tracking()) {
+					grown.enlarge(Tree_layer::reach);
+				}
+				const TileRect box = clip_to_win(grown);
+				if (box.w > 0 && box.h > 0) {
+					parts.push_back(box);
+				}
+			}
+			constexpr long call_cost = 16384;    // (Pixels one more paint call costs: measured at the Fens.)
+			for (;;) {
+				size_t bi    = 0;
+				size_t bj    = 0;
+				long   waste = call_cost;
+				for (size_t i = 0; i < parts.size(); i++) {
+					for (size_t j = i + 1; j < parts.size(); j++) {
+						const long w = rect_area(parts[i].add(parts[j])) - rect_area(parts[i]) - rect_area(parts[j]);
+						if (w < waste) {
+							waste = w;
+							bi    = i;
+							bj    = j;
+						}
+					}
+				}
+				if (waste >= call_cost) {
+					break;
+				}
+				parts[bi] = parts[bi].add(parts[bj]);
+				parts.erase(parts.begin() + long(bj));
+			}
+		} else {
+			TileRect grown = dirty;
+			if (win->get_tree_tracking()) {
+				grown.enlarge(Tree_layer::reach);
+			}
+			const TileRect box = clip_to_win(grown);
+			if (box.w > 0 && box.h > 0) {
+				parts.push_back(box);
+			}
 		}
-		TileRect box = clip_to_win(grown);
-		if (box.w > 0 && box.h > 0) {
+		for (TileRect box : parts) {
 			paint(box);    // (Could create new dirty rects.)
 		}
 		clear_dirty();

@@ -27,6 +27,7 @@
 #include "egg.h"
 #include "gameclk.h"
 #include "gamewin.h"
+#include "relit/lightrender.h"
 #include "shadedweather.h"
 
 #include <algorithm>
@@ -34,10 +35,11 @@
 
 namespace Cheat_weather {
 	namespace {
-		constexpr const char* kind_keys[kind_count]        = {"clear", "cloudy", "overcast", "fog", "rain", "storm", "snow"};
-		constexpr const char* tod_keys[time_of_day_count]  = {"dawn", "noon", "dusk", "night"};
-		constexpr int         tod_hours[time_of_day_count] = {5, 12, 20, 23};
-		bool                  keep_weather                 = false;    // Session only.
+		constexpr const char* kind_keys[kind_count]          = {"clear", "cloudy", "overcast", "fog", "rain", "storm", "snow"};
+		constexpr const char* tod_keys[time_of_day_count]    = {"dawn", "noon", "dusk", "night"};
+		constexpr int         tod_hours[time_of_day_count]   = {5, 12, 20, 23};
+		constexpr const char* ground_keys[ground_kind_count] = {"dry", "wet", "snow", "ice"};
+		bool                  keep_weather                   = false;    // Session only.
 
 		// Add a kind to the weather already running (Keep current weather). Egg_object::set_weather
 		// clears the weather when a kind other than fog starts, so the effects are added directly;
@@ -189,6 +191,44 @@ namespace Cheat_weather {
 		clk->set_hour(hour);
 		clk->reset_palette();
 		gwin->schedule_npcs(hour);
+		return true;
+	}
+
+	const char* key(Ground_kind kind) {
+		return ground_keys[int(kind)];
+	}
+
+	bool from_key(const std::string& name, Ground_kind& kind) {
+		for (int i = 0; i < ground_kind_count; i++) {
+			if (name == ground_keys[i]) {
+				kind = Ground_kind(i);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool set_ground(Ground_kind kind) {
+		Game_window* gwin = Game_window::get_instance();
+		if (!cheat() || !gwin->is_hd_lighting_on()) {
+			return false;
+		}
+		Light_frame& frame = Light_frame::get();
+		frame.ground_held  = true;
+		frame.wetness      = kind == Ground_kind::wet || kind == Ground_kind::ice ? 1.0f : 0.0f;
+		frame.snow_cover   = kind == Ground_kind::snow ? 1.0f : 0.0f;
+		frame.ice          = kind == Ground_kind::ice ? 1.0f : 0.0f;
+		gwin->set_all_dirty();
+		return true;
+	}
+
+	bool release_ground() {
+		Game_window* gwin = Game_window::get_instance();
+		if (!cheat() || !gwin->is_hd_lighting_on()) {
+			return false;
+		}
+		Light_frame::get().ground_held = false;
+		gwin->set_all_dirty();
 		return true;
 	}
 }    // namespace Cheat_weather

@@ -1,0 +1,14 @@
+# air-butterflies: Butterflies in the poppy meadow
+# Phase 4 air scene script, dev-script text. The runner (run-scenes.ps1 -Phase air) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
+# and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1; the runner sets it. The air pass is on (skippass 0).
+tp 1160 808 0
+god on
+time @HOUR@ @MIN@
+skippass @SKIP@
+wait 6000
+still on
+fx wildlife on
+wait 500
+dump @DUMP@
+quit

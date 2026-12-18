@@ -130,6 +130,29 @@ int main() {
 		CHECK(!Relit_data::has_section(bad));
 		CHECK(!Relit_data::has_section(empty));
 	}
+	// Weather regions and the climate row: ten numbers a region; rows add up; a bad row is skipped whole.
+	{
+		const Relit_data d
+				= parse("[bg]\nclimate history_hours=100\nweather_region 540 335 200 0.05 0.25 0.06 0 0 0 0  # Yew\n"
+						"weather_region 1 2 3 0.1 0.2 0.3 4 5 6 7\n[si]\nweather_region 9 9 9 0 0 0 0 0 0 0\n",
+						"[bg]", log);
+		CHECK(log.empty());
+		CHECK(d.climate.history_hours == 100 && d.regions.size() == 2);
+		CHECK(d.regions[0].x == 540 && d.regions[0].r == 200 && d.regions[0].storm == 0.25f && d.regions[0].fog == 0.06f);
+		CHECK(d.regions[1].cold == 4 && d.regions[1].gloom == 5 && d.regions[1].dry == 6 && d.regions[1].mild == 7);
+		const Relit_data bad
+				= parse("[bg]\nweather_region 1 2 3\nweather_region 1 2 0 0 0 0 0 0 0 0\nweather_region 1 2 3 0 0 0 0 0 0 0 0\n"
+						"weather_region 1 2 3 0 0 x 0 0 0 0\nclimate history_hours=1.5\nclimate bogus=1\n",
+						"[bg]", log);
+		CHECK(bad.regions.empty() && bad.climate.history_hours == 360);
+		int lines = 0;
+		for (const char c : log) {
+			lines += c == '\n';
+		}
+		CHECK(lines == 6);
+		const Relit_data none = parse("[bg]\nsky sun_gain=2\n", "[bg]", log);
+		CHECK(none.regions.empty() && Relit_data::is_row("weather_region") && Relit_data::is_row("climate"));
+	}
 	// Row words that are the light loader's are not this class's.
 	CHECK(Relit_data::is_row("sky") && Relit_data::is_row("rock_flats") && !Relit_data::is_row("light"));
 	if (failures != 0) {

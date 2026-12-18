@@ -23,6 +23,11 @@ expect-has cheats.weather.storm
 expect-has cheats.weather.snow
 expect-has cheats.weather.stop
 expect-has cheats.weather.duration
+expect-has cheats.ground.dry
+expect-has cheats.ground.wet
+expect-has cheats.ground.snow
+expect-has cheats.ground.ice
+expect-has cheats.ground.release
 expect-has cheats.tod.dawn
 expect-has cheats.tod.noon
 expect-has cheats.tod.dusk
@@ -79,6 +84,10 @@ click cheats.weather.stop
 wait 800
 expect-weather clear
 shot ${SHOTS}/weather-modern.png
+# --- Ground now: without Relit light (this run) it says so and changes nothing
+click cheats.ground.snow
+wait 300
+expect-open Mui_cheat_window
 # --- a timed weather (5 minutes) also starts
 select cheats.weather.duration 0
 wait 200

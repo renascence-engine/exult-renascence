@@ -58,6 +58,9 @@ DEFAULT_CONFIG = {
     # at other times in a different game build; see the README). Empty: nothing masked.
     "actor_mask": {"runs": [], "margin": 8, "shadow_margin": 0},
     "noise": {},
+    # L2 targets not compared: the pass that writes them is left out of the frame (skippass), so they hold whatever
+    # was there before.  Empty: every target compared.
+    "skip_targets": [],
 }
 # Walkers (people, as capsules) in uniform block 2 (frame.glsl std140 layout, lightrender.cc Frame_uniforms):
 # after 24 x 2 vec4 of leaves, 24 x 2 vec4 per walker: x, y (render-target pixels), z, radius; vx, vy, ground, height.
@@ -609,6 +612,8 @@ def measure_run(ref: Path, test: Path, cfg: dict) -> dict:
                 mask.add(WALKER_COUNT_BLOCK0)
             out["L1"][name] = {"status": "ok", "metrics": metric_uniform(raw(dr, a), raw(dt, b), mask)}
     for name in L2_TARGETS:
+        if name in cfg.get("skip_targets", []):
+            continue
         a, b, st = pair(name)
         if st == "absent":
             continue

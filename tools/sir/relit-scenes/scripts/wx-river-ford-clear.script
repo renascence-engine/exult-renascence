@@ -1,0 +1,15 @@
+# wx-river-ford-clear: The river ford, clear and dry
+# Phase 2 weather scene script, dev-script text. The runner (run-scenes.ps1 -Phase weather) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
+# and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1; the runner sets it. Rain and snow are not drawn (air is left out), so the frame has the
+# ground state (wet, snow, ice, puddles), water and shore.
+tp 1096 1328 0
+god on
+time @HOUR@ @MIN@
+skippass @SKIP@
+weather clear
+wetness 0
+wait 6000
+still on
+dump @DUMP@
+quit

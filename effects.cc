@@ -40,6 +40,7 @@
 #include "game.h"
 #include "gameclk.h"
 #include "gamemap.h"
+#include "gamerend.h"
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
 #include "shadedweather.h"
@@ -714,6 +715,8 @@ void Explosion_effect::handle_event(
 		}
 		Shape_frame*       shape = sprite.get_shape();
 		const int          width = shape->get_width();    // Get the sprite's width
+		// (It scorches the ground: Relit lighting only.  From v0.2.1 effects.cc.)
+		Game_render::note_scorch(pos, std::max(1.0f, 0.55f * float(width) / float(2 * c_tilesize)));
 		Game_object_vector vec;                           // Find objects near explosion.
 		Game_object::find_nearby(vec, pos, c_any_shapenum, width / (2 * c_tilesize), 0);
 		// Objects could disappear due to Avatar being killed and teleported.
@@ -1525,7 +1528,9 @@ protected:
 public:
 	virtual ~Particledrop() = default;
 
-	void move(Particle& drop, int scrolltx, int scrollty, int w, int h) {
+	// 'dirty' false: the drop isn't drawn (the Relit lighting draws rain and snow), so its old place needn't be
+	// painted again.
+	void move(Particle& drop, int scrolltx, int scrollty, int w, int h, bool dirty = true) {
 		const int    frame    = drop.get_framenum();
 		const uint32 ascrollx = scrolltx * static_cast<uint32>(c_tilesize);
 		const uint32 ascrolly = scrollty * static_cast<uint32>(c_tilesize);
@@ -1534,7 +1539,7 @@ public:
 		const int    x        = ax - ascrollx;
 		const int    y        = ay - ascrolly;
 		// Still on screen?  Restore pix.
-		if (frame >= 0 && x >= 0 && y >= 0 && x < w && y < h) {
+		if (dirty && frame >= 0 && x >= 0 && y >= 0 && x < w && y < h) {
 			Game_window* gwin = Game_window::get_instance();
 			gwin->add_dirty(gwin->clip_to_win(gwin->get_shape_rect(drop.get_shape(), x, y).enlarge(c_tilesize / 2)));
 		}
@@ -1691,6 +1696,7 @@ class Rain_effect : public Weather_effect {
 protected:
 	Particle drops[MAXDROPS];    // Drops moving down the screen.
 	int      num_drops;          // # to actually use.
+	int      max_drops;          // The most it ramps up to (changed from stock: a gentle rain stops at half, as v0.2.1's).
 	bool     gradual;
 	Functor  do_drop;    // Controls how drops move.
 	// Larger rain and snow (weatherdrops.h), used only when its settings are not stock.
@@ -1721,18 +1727,18 @@ protected:
 			}
 		} else if (gradual && curtime < stop_time) {    // Keep going?
 			// Start gradually.
-			if (num_drops < MAXDROPS) {
+			if (num_drops < max_drops) {
 				num_drops += (rand() % 5);
 			}
-			if (num_drops > MAXDROPS) {
-				num_drops = MAXDROPS;
+			if (num_drops > max_drops) {
+				num_drops = max_drops;
 			}
 		}
 	}
 
 public:
-	Rain_effect(int duration, int delay = 0, int ndrops = MAXDROPS, int n = -1, Game_object* egg = nullptr)
-			: Weather_effect(duration, delay, n, egg), num_drops(ndrops), gradual(ndrops == 0) {
+	Rain_effect(int duration, int delay = 0, int ndrops = MAXDROPS, int n = -1, Game_object* egg = nullptr, int maxdrops = MAXDROPS)
+			: Weather_effect(duration, delay, n, egg), num_drops(ndrops), max_drops(maxdrops), gradual(ndrops == 0) {
 		weatherType = n;
 	}
 
@@ -1806,10 +1812,12 @@ public:
 
 	// Move the field one tick: the old and the new places are dirty. Painting adds nothing,
 	// so a frame between two ticks repaints only what else changed.
-	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty) {
+	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty, bool dirty = true) {
 		const int ax = scrolltx * c_tilesize;
 		const int ay = scrollty * c_tilesize;
-		dirty_field(set, ax, ay);
+		if (dirty) {
+			dirty_field(set, ax, ay);
+		}
 		field_count = std::min(Weather_drops::max_drops, num_drops * set.density / 100);
 		Weather_drops::View view;
 		view.w        = w;
@@ -1817,7 +1825,9 @@ public:
 		view.scroll_x = ax;
 		view.scroll_y = ay;
 		field.step(drop_kind, set, view, field_count);
-		dirty_field(set, ax, ay);
+		if (dirty) {
+			dirty_field(set, ax, ay);
+		}
 	}
 
 	// The roof map over the visible tiles, read once per paint, for config/video/roof_map/weather. Empty (and shown()
@@ -1925,12 +1935,16 @@ public:
 			// Get transform table.
 			const int scrolltx = gwin->get_scrolltx();
 			const int scrollty = gwin->get_scrollty();
-			// Move drops.
+			// Move drops.  (With the Relit lighting's weather, rain and snow aren't drawn here: paint() returns, so
+			// moving them dirties nothing.  They still move, so the game's rand() goes as before.)
+			float      amount;
+			const bool drawn = !gwin->shows_hd_weather()
+							   || (precipitation(amount) == 0 && !(std::is_same_v<Functor, Sparkle> && weatherType != 3));
 			if (const Weather_drops::Settings* larger = larger_drops()) {
-				move_field(*larger, w, h, scrolltx, scrollty);
+				move_field(*larger, w, h, scrolltx, scrollty, drawn);
 			} else {
 				for (int i = 0; i < num_drops; i++) {
-					do_drop.move(drops[i], scrolltx, scrollty, w, h);
+					do_drop.move(drops[i], scrolltx, scrollty, w, h, drawn);
 				}
 			}
 			gwin->set_painted();
@@ -1947,6 +1961,12 @@ public:
 	void paint() override {
 		if (gwin->is_main_actor_inside() && weatherType != 3) {
 			return;    // Inside.
+		}
+		float amount;
+		if ((precipitation(amount) != 0 || (std::is_same_v<Functor, Sparkle> && weatherType != 3)) && gwin->shows_hd_weather()) {
+			// The Relit lighting draws rain, snow and fog itself.  (The sparkles Exult adds to fog would look like stray snow;
+			// magic sparkles, type 3, stay.  From v0.2.1 effects.cc.)
+			return;
 		}
 		// Get transform table.
 		const int      scrolltx = gwin->get_scrolltx();
@@ -2035,15 +2055,19 @@ void Lightning_effect::handle_event(
 Storm_effect::Storm_effect(
 		int          duration,    // In game minutes.
 		int          delay,       // In msecs.
-		Game_object* egg          // Egg that caused it, or null.
+		Game_object* egg,         // Egg that caused it, or null.
+		bool         thunder      // False for a gentle rain: lighter, no lightning (changed from stock, as v0.2.1's).
 		)
 		: Weather_effect(duration, delay, 2, egg), start(true) {
 	// Start raining soon.
 	eman->add_effect(std::make_unique<Clouds_effect>(duration + 1, delay));
 	const int rain_delay = 20 + rand() % 1000;
-	eman->add_effect(std::make_unique<Rain_effect<Raindrop>>(duration + 2, rain_delay, 0));
-	const int lightning_delay = rain_delay + rand() % 500;
-	eman->add_effect(std::make_unique<Lightning_effect>(duration - 2, lightning_delay));
+	eman->add_effect(
+			std::make_unique<Rain_effect<Raindrop>>(duration + 2, rain_delay, 0, -1, nullptr, thunder ? MAXDROPS : MAXDROPS / 2));
+	if (thunder) {
+		const int lightning_delay = rain_delay + rand() % 500;
+		eman->add_effect(std::make_unique<Lightning_effect>(duration - 2, lightning_delay));
+	}
 }
 
 /**
@@ -2080,9 +2104,10 @@ void Effects_manager::start_rain(int duration) {
 Snowstorm_effect::Snowstorm_effect(
 		int          duration,    // In game minutes.
 		int          delay,       // In msecs.
-		Game_object* egg          // Egg that caused it, or null.
+		Game_object* egg,         // Egg that caused it, or null.
+		bool         blizzard     // Driven on a gale (changed from stock: only the Relit lighting shows it).
 		)
-		: Weather_effect(duration, delay, 1, egg), start(true) {
+		: Weather_effect(duration, delay, 1, egg), start(true), blizzard(blizzard) {
 	// Start snowing soon.
 	eman->add_effect(std::make_unique<Clouds_effect>(duration + 1, delay));
 	eman->add_effect(std::make_unique<Rain_effect<Snowflake>>(duration + 2, 20 + rand() % 1000, 0));
@@ -2363,6 +2388,9 @@ void Clouds_effect::handle_event(
  */
 
 void Clouds_effect::paint() {
+	if (gwin->shows_hd_weather()) {
+		return;    // The Relit lighting makes soft cloud shadows instead.  (From v0.2.1 effects.cc.)
+	}
 	// Shaded light shows the clouds as their shadows in the sky light.
 	if (Shaded_light::get().cloud_shadows_shown()) {
 		return;

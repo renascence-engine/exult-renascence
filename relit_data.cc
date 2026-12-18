@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <istream>
 #include <ostream>
@@ -74,7 +75,8 @@ namespace {
 
 bool Relit_data::is_row(const std::string& cmd) {
 	return cmd == "calendar" || cmd == "moons" || cmd == "sky" || cmd == "palettes" || cmd == "shore" || cmd == "rock_flats"
-		   || cmd == "star_flat" || cmd == "ships" || cmd == "street_lights" || cmd == "unlit";
+		   || cmd == "star_flat" || cmd == "ships" || cmd == "street_lights" || cmd == "unlit" || cmd == "weather_region"
+		   || cmd == "climate";
 }
 
 bool Relit_data::is_rock(int shape) const {
@@ -143,6 +145,23 @@ void Relit_data::load(std::istream& in, const std::string& section, std::ostream
 				list.push_back(int(n));
 			}
 			ok = ok && !list.empty();
+		} else if (cmd == "weather_region") {
+			// x y r wet storm fog cold gloom dry mild: ten numbers, the size above 0.
+			Weather_region w;
+			float*         field[10] = {&w.x, &w.y, &w.r, &w.wet, &w.storm, &w.fog, &w.cold, &w.gloom, &w.dry, &w.mild};
+			for (int i = 0; ok && i < 10; i++) {
+				char* end = nullptr;
+				ok        = bool(ls >> word);
+				if (ok) {
+					const double n = std::strtod(word.c_str(), &end);
+					ok             = *end == '\0' && std::isfinite(n);
+					*field[i]      = float(n);
+				}
+			}
+			ok = ok && !(ls >> word) && w.r > 0;
+			if (ok) {
+				next.regions.push_back(w);
+			}
 		} else if (cmd == "star_flat") {
 			long shape       = -1;
 			long count       = -1;
@@ -236,6 +255,15 @@ void Relit_data::load(std::istream& in, const std::string& section, std::ostream
 						ok = numbers(value, v, 2);
 						for (size_t i = 0; ok && i < 2; i++) {
 							(key == "moon_peak" ? s.moon_peak : s.moon_gain)[i] = float(v[i]);
+						}
+					} else {
+						ok = false;
+					}
+				} else if (cmd == "climate") {
+					if (key == "history_hours") {
+						ok = numbers(value, v, 1) && whole(v[0]) && v[0] >= 0;
+						if (ok) {
+							next.climate.history_hours = int(v[0]);
 						}
 					} else {
 						ok = false;

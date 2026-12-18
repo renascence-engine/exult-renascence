@@ -28,6 +28,7 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 class Game_object;
@@ -162,6 +163,19 @@ private:
 	bool             want_full = false;    // Paint it all again next time.
 	bool             dev_off   = false;
 	std::vector<int> visits;    // The trees met in this pass, in order.
+
+	// (Changed from 14347067c.)  When the sheet's full it asks for the whole window every frame, and with the margin no
+	// pass counts as full, so that never clears it.  Once a pass over the whole window has changed nothing on the sheet
+	// (no tree put on or taken off, no shelf begun) the next would do the same, so it isn't painted while nothing has
+	// changed since and the view hasn't moved; meanwhile no tree's put on the sheet in a smaller pass (in 14347067c
+	// there's none), and one not met in that pass asks for the whole window.
+	unsigned long                          changes      = 0;    // The sheet changed (counted).
+	unsigned long                          pass_changes = 0, settled_changes = 0;
+	bool                                   whole = false, hold = false, pass_failed = false, need_whole = false;
+	bool                                   settled    = false;
+	int                                    settled_vx = 0, settled_vy = 0;
+	std::unordered_set<const Game_object*> tried;    // Met in that pass and left in the picture.
+	bool                                   settled_now(Game_window* gwin) const;
 
 	bool       wanted(Game_window* gwin) const;
 	void       reset();

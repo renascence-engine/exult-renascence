@@ -1,0 +1,14 @@
+# Phase 4 addition to the v0.2.1 capture shim (applies on top of relit-capture-shim-v021.patch, in the patched tree):
+# a breath puff's timing hashed the actor's pointer (ASLR: different every run); it hashes the NPC number and shape instead.
+# Reference side only; our build has the same change under RELIT_CAPTURE_SHIM (relit_collect.cc). Derived from Britannia Relit v0.2.1 (GPL-2.0-or-later).
+--- a/gamerend.cc
++++ b/gamerend.cc
+@@ -5221,7 +5221,7 @@
+ 			// a puff every few seconds, quicker running, not quite even.
+ 			const Monster_info* minf = act->get_info().get_monster_info();
+ 			if (steps && chill > 0 && !dungeon && !(minf && minf->cant_bleed())) {
+-				const uint32 h = Hash32(uint32(now_ms) ^ uint32(reinterpret_cast<uintptr_t>(act) >> 4));
++				const uint32 h = Hash32(uint32(now_ms) ^ uint32(act->get_npc_num() * 2654435761u + unsigned(act->get_shapenum())));
+ 				if (tr.next_breath == 0) {    // (Just come into view: not all at once.)
+ 					tr.next_breath = now_ms + h % 3000;
+ 				} else if (now_ms >= tr.next_breath) {

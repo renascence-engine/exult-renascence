@@ -1,0 +1,19 @@
+# air-impacts: Blows landing in the rain
+# Phase 4 air scene script, dev-script text. The runner (run-scenes.ps1 -Phase air) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
+# and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1; the runner sets it. The air pass is on (skippass 0).
+tp 871 1413 0
+god on
+time @HOUR@ @MIN@
+skippass @SKIP@
+weather rain 600
+wetness 1
+hit 1 0
+wait 100
+hit 2 1
+wait 100
+scorch 1.5 2 0
+wait 300
+still on
+dump @DUMP@
+quit

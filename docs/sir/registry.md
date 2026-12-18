@@ -261,6 +261,7 @@ worldmap-hires | feature/worldmap-hires | 0x13B0-0x13BF | world-map,modern-ui
 relit-port | feature/relit-port | 0x13C0-0x13CF | gpu-scaler-device,relit-harness
 clip-pack | feature/clip-pack-r2 | 0x13D0-0x13DF | 
 journal-no-data | fix/journal-no-data | 0x13E0-0x13EF | quest-journal
+relit-weather | feature/relit-weather | 0x13F0-0x13FF | relit-port
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -518,3 +519,13 @@ Branch `fix/journal-no-data`, cut from `sir-integration` 55ba83710. Edition T. A
 |---|---|---|
 | exultmsg ids | 0x13E0-0x13EF | 0x13E0 "This game or mod has no quest data yet.", 0x13E1 "No Bestiary data for this game yet.", 0x13E2 "No Library data for this game yet.". 0x13E3-0x13EF free. |
 | Config keys, patch-folder data files, `flx.in` entries, usecode intrinsics, key actions, save files | none | |
+---
+## 36. relit-weather block (17 Dec 2026, Graphics stream, edition T)
+Branch `feature/relit-weather`, cut from `feature/relit-port-r2` (declared dependency: the Relit port). Card: `.agents/tasks/pm/cards/relit-weather.md`. Doc: `docs/relit_weather.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x13F0-0x13FF | 0x13F0-0x13F8 used by the "Ground now" cheat row (preview); 0x13F9-0x13FF free. |
+| Config keys | none | The weather reads the existing `video/hd_weather` and `video/hd_seasons`. |
+| Patch-folder data files | `hd_lights.txt` rows `weather_region` and `climate` | `weather_region x y r wet storm fog cold gloom dry mild` (one per region, `[bg]` and `[si]`), `climate history_hours=360`. Read only when Relit mode is on; with no rows the sky is the same everywhere. |
+| Environment | none | Dev script commands (`wetness`, `snowcover`, `ice`, `gale`, `overcast`, `sea`, `date`, `climate`, `fx`; phase 4: `effect`, `hit`, `scorch`) are compiled only with `RELIT_CAPTURE_SHIM`. |
+| Key actions, usecode intrinsics, save files, flx.in entries | none | |

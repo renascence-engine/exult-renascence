@@ -1360,6 +1360,9 @@
     <ClInclude Include="..\..\relit_climate.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\relit_climate_core.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\relit_collect.h">
       <Filter>Header Files</Filter>
     </ClInclude>

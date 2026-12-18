@@ -613,19 +613,39 @@ void Game_window::update_lighting() {
 	}
 	frame.rain = frame.hd_weather ? rain : 0;
 	frame.snow = frame.hd_weather ? snow : 0;
-	// Rain on a world-aligned grid.  (Changed from v0.2.1: no weather map here yet: the grid of Climate::sample is
-	// left empty, as when the seasons are off; scripted rain still has its leading edge.)
+	// Sample neighbouring weather even on a dry tile. Fix the sample grid to the world so the shower stays put as the
+	// party walks.  (From v0.2.1; the weather is Climate::sample, over the hd_lights.txt regions.)
 	auto& showers = frame.showers;
 	if (in_dungeon || !frame.hd_weather || !main_actor) {
 		showers = {};
 	} else {
-		showers.peak = showers.spacing = 0;
+		const Tile_coord at     = main_actor->get_tile();
+		constexpr int    stride = 32;
+		const int        ox     = (at.tx / stride - 1) * stride;
+		const int        oy     = (at.ty / stride - 1) * stride;
+		const int        minute = clock->get_total_minutes();
+		if (!seasons || climate.quiet) {
+			showers.peak = showers.spacing = 0;
+		} else if (!showers.spacing || showers.minute != minute || showers.x != ox * c_tilesize || showers.y != oy * c_tilesize) {
+			showers.minute  = minute;
+			showers.x       = float(ox * c_tilesize);
+			showers.y       = float(oy * c_tilesize);
+			showers.spacing = float(stride * c_tilesize);
+			showers.peak    = 0;
+			for (int y = 0; y < 4; ++y) {
+				for (int x = 0; x < 4; ++x) {
+					const int tx    = (ox + x * stride + c_num_tiles) % c_num_tiles;
+					const int ty    = (oy + y * stride + c_num_tiles) % c_num_tiles;
+					float&    value = showers.grid[y][x];
+					value           = Climate::sample(tx, ty, minute).rain;
+					showers.peak    = std::max(showers.peak, value);
+				}
+			}
+		}
 		// Scripted rain has no position. Start its leading edge upwind
 		// once, then let it pass the Avatar independently of the camera.
-		const Tile_coord at        = main_actor->get_tile();
-		constexpr int    half_tile = c_tilesize / 2;
-		const float      x         = float(at.tx * c_tilesize + half_tile);
-		const float      y         = float(at.ty * c_tilesize + half_tile);
+		const float x = float(at.tx * c_tilesize + c_tilesize / 2);
+		const float y = float(at.ty * c_tilesize + c_tilesize / 2);
 		if (fall_rain > 0 && showers.amount == 0) {
 			showers.front_x         = x;
 			showers.front_y         = y;

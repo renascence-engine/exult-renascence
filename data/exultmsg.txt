@@ -2288,3 +2288,13 @@
 0x13E0:This game or mod has no quest data yet.
 0x13E1:No Bestiary data for this game yet.
 0x13E2:No Library data for this game yet.
+# Ground now in the cheat window, block 0x13F0-0x13DF (relit-weather).
+0x13F0:Ground now
+0x13F1:Dry
+0x13F2:Wet
+0x13F3:Snow
+0x13F4:Ice
+0x13F5:Weather decides
+0x13F6:Sets the ground at once and holds it: wet, covered in snow, or puddles frozen over. Weather decides lets the weather and the season set it again. Needs Relit light.
+0x13F7:Ground set
+0x13F8:Ground not changed (needs Relit light)

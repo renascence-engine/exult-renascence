@@ -9,6 +9,10 @@
 #       -Out C:\sir\relit-ref\runs\ref1 -Scenes trinsic-night-still -Times 23:00 -Res 960x600
 #   -Scenes all | name,name ; -Times default (the scene's own list from scenes.tsv) | all | 06:00,12:00 ; -Res 960x600,1920x1080
 #   -Repeat 3 writes <run>-r1, -r2, -r3 (noise floor: compare r1 against r2, r1 against r3).
+#   -Phase air reads scenes-air.tsv (scripts air-*, si-air-*; the air pass on: -SkipPass defaults to 0). Same -SeaOff and -Game as weather.
+#   -Phase weather reads scenes-weather.tsv (the scenes of the game chosen by -Game; scripts wx-*, wxc-*, si-wx-*), and
+#   -SkipPass then defaults to 2 (air left out, water on).  -SeaOff puts 'sea off' first in every script, -SeaOn 'sea on' (the sea
+#   simulation is not ported; the reference's is on by default).  Climate scenes (wxc-*) run without 'hd_seasons=no'.
 # Needs a build with the capture shim (RELIT_CAPTURE_SHIM=1). Never run on a visible desktop window: the window is
 # created hidden (EXULT_HIDDEN_WINDOW=1). Removes nothing except, with -Force, the exact run folder it is about to refill.
 param(
@@ -17,7 +21,12 @@ param(
 	[string]$Scenes = 'all',
 	[string]$Times = 'default',
 	[string]$Res = '960x600',
-	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out
+	[string]$SkipPass = '3',                 # phase 1: leave water (1) and air (2) out; -Phase weather: 2
+	[string]$Phase = '',                     # '' (phase 1 and the SI set), 'weather' (scenes-weather.tsv) or 'air' (scenes-air.tsv)
+	[switch]$SeaOff,                         # 'sea off' first in every script
+	[switch]$SeaOffAtDump,                   # 'sea off' just before 'dump' (keeps a walking scene's timing as captured without it)
+	[switch]$NoSmoothWalk,                    # smooth_walk=no (walking scenes: the drawn stride then needs no smoothing the two builds do differently)
+	[switch]$SeaOn,                          # 'sea on' first: the phase 1 and SI goldens were captured with the reference's sea on, and this build's default is off
 	[int]$Repeat = 1,
 	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
 	[string]$GameDir = '',                   # default: the Steam folder of the chosen game
@@ -38,7 +47,9 @@ $VideoXml = ($Video.Split(',') | Where-Object { $_ } | ForEach-Object { $k, $v =
 	(($p | ForEach-Object { "<$_>" }) -join '') + $v + ((($p[($p.Count - 1)..0]) | ForEach-Object { "</$_>" }) -join '') }) -join ''
 $here = $PSScriptRoot
 $gkey = if ($Game -eq 'si') { 'silverseed' } else { 'blackgate' }
-$scenefile = if ($Game -eq 'si') { 'scenes-si.tsv' } else { 'scenes.tsv' }
+$scenefile = if ($Phase -eq 'weather') { 'scenes-weather.tsv' } elseif ($Phase -eq 'air') { 'scenes-air.tsv' } elseif ($Game -eq 'si') { 'scenes-si.tsv' } else { 'scenes.tsv' }
+if ($Phase -eq 'weather' -and -not $PSBoundParameters.ContainsKey('SkipPass')) { $SkipPass = '2' }
+if ($Phase -eq 'air' -and -not $PSBoundParameters.ContainsKey('SkipPass')) { $SkipPass = '0' }
 $waves = if ($Game -eq 'si') { 'sqsfxsi.flx' } else { 'relitsfx.flx' }
 if (-not $GameDir) { $GameDir = if ($Game -eq 'si') { 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - Serpent Isle' } else { 'D:\SteamLibrary\steamapps\common\Ultima VII\Ultima VII - The Black Gate' } }
 $runner = Join-Path $here 'run-hidden.ps1'
@@ -46,7 +57,8 @@ $runner = Join-Path $here 'run-hidden.ps1'
 if ($env:PATH -notlike '*C:\msys64\clang64\bin*') { $env:PATH = 'C:\msys64\clang64\bin;' + $env:PATH }
 if (-not $DataPath) { $DataPath = Join-Path (Split-Path $Exe -Parent) 'data' }
 $all = @(Get-Content (Join-Path $here $scenefile) | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object {
-	$f = $_.Split("`t"); [pscustomobject]@{ Name = $f[0]; Times = $f[4]; Desc = $f[5] } })
+	$f = $_.Split("`t"); [pscustomobject]@{ Name = $f[0]; Times = $f[4]; Desc = $f[5]; Game = $f[6] } } |
+	Where-Object { ($Phase -ne 'weather' -and $Phase -ne 'air') -or $_.Game -eq $Game })
 $wanted = if ($Scenes -eq 'all') { $all } else { $names = $Scenes.Split(','); $all | Where-Object { $names -contains $_.Name } }
 if (-not $wanted) { Write-Output "no scene matches '$Scenes'"; exit 2 }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -86,7 +98,7 @@ foreach ($sc in $wanted) {
     <save_compression_level>1</save_compression_level>
   </disk>
   <gameplay><skip_splash>yes</skip_splash><skip_intro>yes</skip_intro><cheat>yes</cheat>
-    <smooth_walk>yes</smooth_walk><smooth_walk_everyone>no</smooth_walk_everyone><show_clock>yes</show_clock>
+    <smooth_walk>$(if ($NoSmoothWalk) { 'no' } else { 'yes' })</smooth_walk><smooth_walk_everyone>no</smooth_walk_everyone><show_clock>yes</show_clock>
     <enhancements>yes</enhancements><bg_paperdolls>yes</bg_paperdolls><monster_respawn>7</monster_respawn></gameplay>
   <audio><enabled>no</enabled></audio>
   <video>
@@ -101,6 +113,11 @@ foreach ($sc in $wanted) {
 				Set-Content -LiteralPath "$dir\exult.cfg" -Value $cfg -Encoding ASCII
 				$dump = Fwd "$dir\dump"
 				$lines = Get-Content (Join-Path $here "scripts\$($sc.Name).script") | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') }
+				if ($SeaOff) { $lines = @('sea off') + $lines }
+				# (-SeaOn goes just before 'dump', after 'still on': at the start its 50 ms would move every later step of
+				# the script, and the trees' sway and the animations with it.)
+				if ($SeaOn) { $lines = @($lines | ForEach-Object { if ($_.Trim().StartsWith('dump ')) { 'sea on' }; $_ }) }
+				if ($SeaOffAtDump) { $lines = @($lines | ForEach-Object { if ($_.Trim().StartsWith('dump ')) { 'sea off' }; $_ }) }
 				$script = ($lines -join ';').Replace('@HOUR@', "$hh").Replace('@MIN@', "$mm").Replace('@DUMP@', $dump).Replace('@SKIP@', $SkipPass)
 				# Process-scope environment for the child only (run-hidden.ps1 -Env cannot carry ';').
 				$env:SDL_VIDEODRIVER = 'windows'; $env:SDL_GPU_DRIVER = 'vulkan'; $env:EXULT_HIDDEN_WINDOW = '1'

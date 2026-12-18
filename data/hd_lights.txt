@@ -180,6 +180,40 @@
 # street lights or palette ids).
 calendar  season_days=10 year_days=40 start_day=17 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375
 moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7
+
+# Weather by region (Britannia Relit climate.cc Region, v0.2.1): x y r wet storm fog cold gloom dry mild.
+climate   history_hours=360
+weather_region 540 335 200 0.05 0.25 0.0 0 0 0 0  # Yew's forest.
+weather_region 1300 1040 290 0.05 0.25 0.06 0 0 0 0  # The Fens.
+weather_region 930 1910 170 0.04 0.25 0.0 0 0 0 0  # Between Paws and Trinsic.
+weather_region 1630 1930 260 0.05 0.25 0.0 0 0 0 0  # Buccaneer's Den.
+weather_region 1920 860 170 0.04 0.20 0.0 0 0 0 0  # West of Vesper.
+weather_region 2550 2790 300 0.05 0.25 0.0 0 0 0 0  # The southern seas.
+weather_region 1790 2520 220 0.04 0.20 0.0 0 0 0 0
+weather_region 480 2690 200 0.04 0.20 0.0 0 0 0 0  # Off Jhelom.
+weather_region 1010 2640 140 0.03 0.15 0.0 0 0 0 0
+weather_region 750 850 320 0.02 0.0 0.0 6 0 0 0  # Mountains south of Yew,
+weather_region 520 1250 260 0.02 0.0 0.0 6 0 0 0  # down to west of Britain.
+weather_region 1390 610 210 0.02 0.0 0.0 6 0 0 0  # West of Minoc.
+weather_region 2040 500 210 0.02 0.0 0.0 6 0 0 0  # East of Minoc.
+weather_region 2820 860 230 0.02 0.0 0.0 6 0 0 0  # The far north-east.
+weather_region 1130 1760 230 0.0 0.0 0.14 0 0 0 0  # Lowlands east of Paws,
+weather_region 1220 2200 210 0.0 0.0 0.14 0 0 0 0  # down to Trinsic.
+weather_region 1576 1287 160 0.0 0.0 0.12 0 0 0 0  # Cove.
+weather_region 1655 2595 160 0.0 0.0 0.14 0 0 0 0  # The southern islands.
+weather_region 1764 2047 130 0.0 0.0 0.10 0 0 0 0
+weather_region 1979 2199 130 0.0 0.0 0.10 0 0 0 0
+weather_region 280 1500 300 0.03 0.0 0.08 0 0.85 0 0
+weather_region 2300 930 480 0.0 0.0 0.0 0 0 1 0
+weather_region 270 1500 320 0.0 0.0 0.0 0 0 0 7  # Skara Brae.
+weather_region 2790 1620 330 0.0 0.0 0.0 0 0 0 7  # Moonglow.
+weather_region 300 2600 400 0.0 0.0 0.0 0 0 0 7  # Jhelom.
+weather_region 1620 1900 290 0.0 0.0 0.0 0 0 0 7  # Buccaneer's Den.
+weather_region 1480 2750 230 0.0 0.0 0.0 0 0 0 7  # Serpent's Hold.
+weather_region 2200 2760 260 0.0 0.0 0.0 0 0 0 7  # Terfin.
+weather_region 2720 2600 340 0.0 0.0 0.0 0 0 0 7  # The Isle of the Avatar.
+weather_region 2140 2140 310 0.0 0.0 0.0 0 0 0 7  # South-east of Buccaneer's Den.
+weather_region 1800 2550 210 0.0 0.0 0.0 0 0 0 7  # The southern islands.
 sky       day=0.20,0.235,0.31 night=0.070,0.085,0.16 bounce_day=0.10,0.085,0.06 bounce_night=0.015,0.015,0.03
 sky       sun_noon=1.00,0.95,0.86 sun_sunset=1.00,0.48,0.20 sun_gain=2.6 moon_peak=60,46 moon_gain=0.24,0.12
 sky       moon_colour0=0.55,0.68,1.0 moon_colour1=1.0,0.82,0.60 still_moon=0.13,0.17,0.30
@@ -655,6 +689,21 @@ material 162 roof
 # (Climate::start_day_si = 2 * season_days + 2 = 22).
 calendar  season_days=10 year_days=40 start_day=22 day_length=13.5,4.25 sun_peak=47,17 summer_phase=0.375
 moons     lunar_days=28 lunar_start=4 trammel=9,8,1 felucca=0,1,1,2,2,3,3,4,5,5,6,6,7,7
+
+# Weather by region (Britannia Relit climate.cc Region, v0.2.1): x y r wet storm fog cold gloom dry mild.
+climate   history_hours=360
+weather_region 600 2450 420 0.04 0.22 0.0 0 0 0 0  # West of Monitor.
+weather_region 1300 2150 300 0.04 0.18 0.0 0 0 0 0  # The Sleeping Bull.
+weather_region 1900 1900 320 0.05 0.22 0.0 0 0 0 0  # The strait before Moonshade.
+weather_region 1700 2700 300 0.04 0.18 0.0 0 0 0 0  # The southern sea.
+weather_region 1560 1480 280 0.03 0.0 0.16 0 0 0 0  # Gorlab swamp.
+weather_region 1050 1800 240 0.0 0.0 0.10 0 0 0 0  # Fawn.
+weather_region 1450 1200 420 0.02 0.0 0.0 5 0 0 0  # The northern forest.
+weather_region 600 1350 330 0.02 0.0 0.0 5 0 0 0  # The western forest.
+weather_region 2330 1100 260 0.02 0.0 0.0 4 0 0 0  # The isles of the north-east.
+weather_region 2300 1900 460 0.0 0.0 0.0 0 0 0 6  # Moonshade.
+weather_region 1050 1800 260 0.0 0.0 0.0 0 0 0 5  # Fawn.
+weather_region 2070 1320 200 0.0 0.0 0.0 0 0 0 5  # The Mad Mage's isle.
 sky       day=0.20,0.235,0.31 night=0.070,0.085,0.16 bounce_day=0.10,0.085,0.06 bounce_night=0.015,0.015,0.03
 sky       sun_noon=1.00,0.95,0.86 sun_sunset=1.00,0.48,0.20 sun_gain=2.6 moon_peak=60,46 moon_gain=0.24,0.12
 sky       moon_colour0=0.55,0.68,1.0 moon_colour1=1.0,0.82,0.60 still_moon=0.13,0.17,0.30
