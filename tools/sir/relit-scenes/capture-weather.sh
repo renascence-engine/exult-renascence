@@ -3,11 +3,12 @@
 #   capture-weather.sh <exe> <out> [fixed|climate|all] [bg|si|both]
 # Fixed scenes (wx-*, si-wx-*): the scene's times at 960x600, 12:00 and 23:00 at 1920x1080, hd_terrain=0,hd_seasons=no.
 # Calendar scenes (wxc-*): 12:00 and 23:00 at 960x600 and 1920x1080, hd_terrain=0 (seasons on).
+# (SKIP=0 in the environment turns the air on: the phase 4 sweep.)
 # Every script gets 'sea off' first (-SeaOff), and the air is left out (-Phase weather: skippass 2).
 set -u
 cd "$(dirname "$0")"
 EXE=$1 OUT=$2 SET=${3:-all} GAMES=${4:-both}
-PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -File run-scenes.ps1 -Phase weather -SeaOff -Exe $EXE -Out $OUT"
+PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -File run-scenes.ps1 -Phase weather -SeaOff ${SKIP:+-SkipPass $SKIP} -Exe $EXE -Out $OUT"
 names() {    # names <game> <set>
 	awk -F'\t' -v g="$1" -v s="$2" '!/^#/ && NF > 8 && $7 == g && $9 == s { printf "%s%s", sep, $1; sep = "," }' scenes-weather.tsv
 }

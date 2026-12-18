@@ -22,13 +22,16 @@ SETUP=(night-still 'tp 1046 2218 0;time 23 0;' day-street 'tp 1040 2214 0;time 1
   si-ice-plains-day 'tp 1503 928 0;time 12 0;'
   wx-yew-snow 'tp 500 471 0;time 12 0;weather snow 600;snowcover 1;gale 0' wx-britain-rain 'tp 871 1413 0;time 12 0;weather rain 600;wetness 1'
   wx-river-ford 'tp 1096 1328 0;time 12 0;weather clear;wetness 1' wx-fens-swamp 'tp 1320 1128 0;time 12 0;weather rain 600;wetness 1'
-  si-wx-monitor-snow 'tp 975 2551 0;time 12 0;weather snow 600;snowcover 1;gale 0')
+  si-wx-monitor-snow 'tp 975 2551 0;time 12 0;weather snow 600;snowcover 1;gale 0'
+  wx-britain-storm 'tp 871 1413 0;time 12 0;weather storm 600;wetness 1' air-snow-drops 'tp 500 471 0;time 12 0;weather blizzard 600;snowcover 1;gale 0.9'
+  air-fens-fog 'tp 1320 1128 0;time 12 0;weather fog 600' si-air-monitor-snow 'tp 975 2551 0;time 12 0;weather snow 600;snowcover 1;gale 0')
+# (Mode p4: the phase 4 frame, the air on (skippass 0) and the sea simulation off in both builds.)
 # (Mode p2: the phase 2 weather frame, skippass 2 (air left out) and the sea simulation off in both builds.)
 # (Scenes named si-* run Serpent Isle: places_si coordinates, the SI game folder and --game silverseed.)
 walk=''; for i in $(seq ${WALKLOOPS:-3}); do walk+='walkto 1010 2218 0;wait 5000;walkto 1046 2218 0;wait 5000;'; done
 for sc in ${(s:,:)SCENES}; do for r in ${(s:,:)RES}; do for m in ${(s:,:)MODES}; do for rep in $(seq $REPEAT); do
   run="$sc-$r-$m-r$rep"; [[ -f $OUT/$run.track ]] && { echo "$run exists"; continue; }
-  skip=0; sea=''; [[ $m == p1 ]] && skip=3; [[ $m == p2 ]] && { skip=2; sea='sea off;'; }
+  skip=0; sea=''; [[ $m == p1 ]] && skip=3; [[ $m == p2 ]] && { skip=2; sea='sea off;'; }; [[ $m == p4 ]] && { skip=0; sea='sea off;'; }
   s=${SETUP[$sc]}; a=${s%%;*}; rest=${s#*;}; b=${rest%%;*}; x=${rest#*;}
   body="wait $WAITMS"; [[ $x == WALK ]] && { body=${walk%;}; x=''; }
   cmds="${sea}god on;$a;$b;${x:+$x;}skippass $skip;wait 6000;track $((WARM+FRAMES));$body;quit"
@@ -50,6 +53,6 @@ PS
 )
   enc=$(printf '%s' "$ps" | iconv -t UTF-16LE | base64 | tr -d '\n')
   echo "== $run ($(date +%T), ${#enc} enc chars)"
-  ~/Desktop/SerpentIsle-Restoration/tools/pc/sir-pc "powershell -NoProfile -NonInteractive -EncodedCommand $enc" 2>/dev/null > "$OUT/$run.track"
+  perl -e 'alarm 480; exec @ARGV' ~/Desktop/SerpentIsle-Restoration/tools/pc/sir-pc "powershell -NoProfile -NonInteractive -EncodedCommand $enc" 2>/dev/null > "$OUT/$run.track"
   echo "   $(grep -c '^\[track\]' $OUT/$run.track) track lines, $(grep -m1 '^EXIT' $OUT/$run.track), $(grep -c VISIBLE $OUT/$run.track) visible"
 done; done; done; done
