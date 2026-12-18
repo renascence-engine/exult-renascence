@@ -1,4 +1,4 @@
-# air-breath: The deep forest in the cold, the Avatar walking
+# air-breath: The deep forest in the cold, breath
 # Phase 4 air scene script, dev-script text. The runner (run-scenes.ps1 -Phase air) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
 # and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
 # Run with EXULT_SHIM_STILL=1; the runner sets it. The air pass is on (skippass 0).
@@ -9,10 +9,34 @@ skippass @SKIP@
 weather snow 600
 snowcover 1
 gale 0
-still off
-fx wildlife off
-walkto 221 936 0
-wait 6000
+wait 4000
 still on
+# the lighting's clock is held in the test builds, so a breath needs it moved on in steps under half a second (a larger jump counts as the breather arriving afresh)
+shimclock 10000
+wait 150
+shimclock 10400
+wait 150
+shimclock 10800
+wait 150
+shimclock 11200
+wait 150
+shimclock 11600
+wait 150
+shimclock 12000
+wait 150
+shimclock 12400
+wait 150
+shimclock 12800
+wait 150
+shimclock 13200
+wait 150
+shimclock 13600
+wait 150
+shimclock 14000
+wait 150
+shimclock 14400
+wait 150
+shimclock 14800
+wait 150
 dump @DUMP@
 quit
