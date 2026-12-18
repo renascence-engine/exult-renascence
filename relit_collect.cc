@@ -774,7 +774,7 @@ namespace {
 		float  x = 0, y = 0;      // World pixels.
 		float  vx = 0, vy = 0;    // Smoothed, per second.
 		float  print_x = 0, print_y = 0;
-		float  side = 1;
+		float  side        = 1;
 		Uint64 seen        = 0;
 		Uint64 next_breath = 0;    // When they next breathe out (in the cold).
 	};
@@ -1082,6 +1082,7 @@ void Game_render::note_fallen(Actor* actor) {
 		note_impact(actor, Impact::thud, nullptr, info.get_3d_xtiles(frame) * info.get_3d_ytiles(frame) > 1, 350);
 	}
 }
+
 /*
  *  How much of the ground in view is always snow and ice (Serpent Isle's
  *  north), 0-1: the flats' shapes with a 'snow' row in hd_lights.txt.  Kept
@@ -1236,8 +1237,8 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 														: 15.0f - 21.0f * std::clamp((frozen - 0.1f) / 0.4f, 0.0f, 1.0f);
 	const float heating = seasons ? std::clamp((14.0f - temp) / 14.0f, 0.0f, 1.0f) : 0.0f;
 	const float chill   = std::clamp((6.0f - temp) / 8.0f, 0.0f, 1.0f);
-	const float mid_x = gwin->get_width() * 0.5f;
-	const float mid_y = gwin->get_height() * 0.5f;
+	const float mid_x   = gwin->get_width() * 0.5f;
+	const float mid_y   = gwin->get_height() * 0.5f;
 
 	// One pool of spill light per eight tiles across. Anchor the groups
 	// to the world so scrolling never repositions them.
