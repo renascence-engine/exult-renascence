@@ -66,5 +66,20 @@ namespace Cheat_weather {
 	// the palette and the NPCs' schedules follow, the weather is left alone.
 	// False with cheats off or hour/minute out of range.
 	bool set_time(int hour, int minute);
+	// The state of the ground at once (Relit's weather on the ground; a no-op without Relit mode).
+	enum class Ground_kind {
+		dry,
+		wet,
+		snow,
+		ice
+	};
+	constexpr int ground_kind_count = 4;
+	const char*   key(Ground_kind kind);
+	bool          from_key(const std::string& name, Ground_kind& kind);
+	// Hold the ground wet, snow-covered, frozen over or dry, instead of waiting for the weather to
+	// settle it. False with cheats off or Relit light off.
+	bool set_ground(Ground_kind kind);
+	// Let the weather and the climate decide again. False with cheats off or Relit light off.
+	bool release_ground();
 }    // namespace Cheat_weather
 #endif
