@@ -2285,3 +2285,6 @@
 0x13D1:Play pre-made voice clips for the lines that have one in a voice pack (a folder made from your own game). Lines with no clip are read aloud if Read aloud is on. Off: nothing is read from the pack. Applies from the next conversation.
 0x13D2:Voice clips for barks
 0x13D3:Play clips for the short remarks over people's heads, fading with distance and panning left and right. Needs Voice clips.
+0x13E0:This game or mod has no quest data yet.
+0x13E1:No Bestiary data for this game yet.
+0x13E2:No Library data for this game yet.

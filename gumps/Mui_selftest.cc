@@ -989,7 +989,7 @@ namespace {
 		} else if (what == "quests") {
 			if (!Mui::open_quest_journal()) {
 				st.log_open = false;
-				expect(false, "open quests", "not available (classic style or no quests.txt)");
+				expect(false, "open quests", "not available (classic style)");
 			}
 		} else if (what == "options") {
 			if (!Mui::open_options(arg.empty() ? nullptr : arg.c_str())) {

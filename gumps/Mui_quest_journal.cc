@@ -767,7 +767,7 @@ namespace {
 Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title(), "journal") {
 	const Memory& m = memory();
 	selected        = m.selected;
-	if (Codex_log::active()) {
+	if (Codex_log::active() || Codex_log::no_data()) {
 		Mui_codex_section::Services svc;
 		svc.post = [this](std::function<void()> fn) {
 			post(std::move(fn));
@@ -780,7 +780,7 @@ Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title(), "journal") {
 		};
 		codex = std::make_unique<Mui_codex_section>(std::move(svc));
 		codex->load();
-		if (!Quest_log::get_instance().available() && memory().section == 0) {
+		if (!Quest_log::get_instance().available() && Codex_log::active() && memory().section == 0) {
 			memory().section = 1;    // No quests.txt: the codex is all there is to show.
 		}
 	}
@@ -1291,7 +1291,11 @@ void Mui_quest_window::build(Mui_box& body) {
 
 	// List, or a note when there is nothing to list.
 	if (shown.empty()) {
-		jb->add<Empty_note>(all.empty() ? Strings::Nothing() : Strings::NoMatch());
+		jb->add<Empty_note>(
+				all.empty()
+						? (Quest_log::get_instance().available() ? std::string(Strings::Nothing())
+																 : message_or(0x13E0, "This game or mod has no quest data yet."))
+						: std::string(Strings::NoMatch()));
 	} else {
 		// Main quest and Side quests on the shared +/- tree; the quests are its leaves.
 		std::vector<Mui_tree_node> groups(2);

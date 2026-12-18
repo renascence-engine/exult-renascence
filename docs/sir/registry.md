@@ -61,6 +61,7 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | ui-text-size | 0x13A0-0x13AF | 16 ids: 0x13A0 Options row "Text size", 0x13A1 its help (`feature/ui-font-size`). 0x13A2-0x13AF free. |
 | (in use, not registered) | 0x12C0-0x12E9 | Used by the codex (Bestiary, Library, item tooltips) in `data/exultmsg.txt`; its block still needs a row here. |
 | gpu-scaling | 0x1240-0x124F | 16 ids: 0x1240 Options row "GPU scaling", 0x1241 its help, 0x1242 "Automatic", 0x1243 "Off" (`feature/gpu-scaling`, section 28). |
+| journal-no-data | 0x13E0-0x13EF | 16 ids: 0x13E0 "This game or mod has no quest data yet.", 0x13E1 "No Bestiary data for this game yet.", 0x13E2 "No Library data for this game yet." (`fix/journal-no-data`, section 35). 0x13E3-0x13EF free. |
 | (unassigned) | 0x1220-0x123F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
@@ -259,6 +260,7 @@ cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
 worldmap-hires | feature/worldmap-hires | 0x13B0-0x13BF | world-map,modern-ui
 relit-port | feature/relit-port | 0x13C0-0x13CF | gpu-scaler-device,relit-harness
 clip-pack | feature/clip-pack-r2 | 0x13D0-0x13DF | 
+journal-no-data | fix/journal-no-data | 0x13E0-0x13EF | quest-journal
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -510,3 +512,9 @@ Branch `feature/relit-port`, cut from `fix/upstream-sync-2026-12-12` 56970e0ff (
 | Config keys (Relit reference, read as theirs, all default as in the reference) | `config/video/hd_lighting` (old name of `relit/mode`), `hd_bloom`, `hd_tilt_shift`, `hd_vignette`, `hd_stereo`, `hd_ambient_occlusion`, `hd_terrain`, `hd_crt`, `hd_water`, `hd_weather`, `hd_seasons`, `hd_clouds`, `hd_quality`, `hd_effects/*` | Added to the `config/video/hd_*` prefix of this block. Each has a row in `data/mui_config_keys.txt` (wiring commit). |
 | Environment | `EXULT_DEV_SCRIPT`, `EXULT_SHIM_STEP_MS` | Test hooks, compiled only with `RELIT_CAPTURE_SHIM`. `EXULT_HIDDEN_WINDOW` is gpu-scaling's hook, read in every build; the shim uses it too. |
 | Key actions, usecode intrinsics, save files | none | |
+## 35. journal-no-data block (Screens stream, fix for the public engine beta 3)
+Branch `fix/journal-no-data`, cut from `sir-integration` 55ba83710. Edition T. A bug fix: in Enhanced or Modern the journal and its Bestiary and Library sections open and say so when the game or mod has no `quests.txt` or `codex.txt`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x13E0-0x13EF | 0x13E0 "This game or mod has no quest data yet.", 0x13E1 "No Bestiary data for this game yet.", 0x13E2 "No Library data for this game yet.". 0x13E3-0x13EF free. |
+| Config keys, patch-folder data files, `flx.in` entries, usecode intrinsics, key actions, save files | none | |

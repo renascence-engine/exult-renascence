@@ -162,7 +162,8 @@ namespace Mui {
 	}
 
 	bool open_quest_journal() {
-		if (!themed("journal") || !(Quest_log::get_instance().available() || Codex_log::active())) {
+		// Without quests.txt or codex.txt the window still opens and says there is no data.
+		if (!themed("journal")) {
 			return false;
 		}
 		Game_window* gwin = Game_window::get_instance();
