@@ -1,9 +1,11 @@
-# Relit weather on the ground and the water pass (Britannia Relit port, phase 2)
+# Relit weather, the water pass and the air (Britannia Relit port, phases 2 and 4)
 
 Phase 2 of the Relit port brings Britannia Relit's weather into Relit mode: the seasons' weather (`Climate::sample`), the
 ground it leaves (wet, snow lying, frozen puddles), the rain grid, the snow, wet and ice surfaces of `lighting.frag`, the
 water pass (`mask.frag`, `shore.frag`, `water.frag`: puddles, rivers, fountains and ponds) and the eaves' drips after
-rain. It is the reference's code, Britannia Relit v0.2.1 (14347067c), with the regions moved to data. Relit mode stays
+rain. Phase 4 adds the air (`air.frag`: falling rain and snow, fog, mist, smoke, sparks, embers, motes, fireflies,
+butterflies, leaves, drips, breath, sun motes, dragon fire) and the feeders it reads. It is the reference's code,
+Britannia Relit v0.2.1 (14347067c), with the regions moved to data. Relit mode stays
 off by default; with it off, nothing here runs and the frame is the base build's (byte-identical, see Checks).
 
 ## How it works
@@ -24,7 +26,21 @@ off by default; with it off, nothing here runs and the frame is the base build's
   east edge, nearest the middle of the view first, up to 32.
 - **Shaders.** `lighting.frag` (snow by facing, banks, drifts, the `Dusted`, `Laden` and `Bare` bits, footprints from
   the print map), `mask.frag`, `shore.frag` and `water.frag` are the reference's, unchanged. The water pass runs
-  (skip mask 2); the air pass (rain and snow drops, breath, fireflies) is phase 4 and stays left out.
+  (skip mask 2 leaves it out: dev `skippass`); the air pass runs by default (`Light_frame::skip_passes` is 0).
+- **The air (phase 4).** `air.frag` is the reference's, unchanged, and its uniform packing is copied exactly (the array
+  sizes are at `lightrender.cc:95-110`). Our CPU weather is off while Relit draws the weather (`Game_window::shows_hd_weather()`):
+  `Rain_effect::paint` returns for rain, snow and fog's sparkles (magic sparkles, type 3, stay) and `Clouds_effect::paint`
+  returns, as in v0.2.1 `effects.cc`. The effects still move their drops, so the game's `rand()` goes as before.
+- **Air feeders** (`relit_collect.cc`), added in phase 4:
+  - *Breath.* In the cold (`chill`, from the temperature, or snow lying), each person outdoors breathes a puff every few
+    seconds, quicker when running; the 24 puffs nearest the middle go to the shader. Their timing hashes the actor's address
+    in a release build and the NPC number and shape in the test build, so the two builds agree.
+  - *Blows and scorches.* `Game_render::note_impact` and `note_scorch` keep the last blows (16) and scorches (8); the sparks,
+    blood and flash of light come from them. This engine has no Tactical module, so the game's own damage code calls the
+    hooks: `Actor::reduce_health` (a blow that does damage), the glance off armour in `figure_hit_points`, `Actor::die`
+    (the body falling) and `Explosion_effect::handle_event` (the scorch). Each returns at once unless Relit is on.
+  - *Effect lights.* Explosions, fireballs and spells light the ground from their sprite's bright pixels, and spells give motes.
+  - Smoke, sparks, embers, wisps, leaves, motes, drips and dragon fire were in phase 1 or 2; the scenes check them.
 - **Weather effects** (`effects.{h,cc}`). `Storm_effect` takes a `thunder` flag (false: a gentle rain at half the
   drops, no lightning) and `Snowstorm_effect` a `blizzard` flag (its `gale()` is 1). Both default to the stock
   behaviour, and only the test build's dev script uses them.
@@ -122,10 +138,57 @@ same method as phase 1.
   (`[dirtyadd]`, with the caller's address), who asks for the whole window (`[dirtyall]`, file and line) and the
   tree sheet's drops and failures (`[treedrop]`, `[treefull]`).
 
+## Phase 4 checks and timings
+Against Britannia Relit v0.2.1, on SINGULARITY (RTX 5080, Vulkan, hidden window), commit 7687134a0 (air on, `skippass 0`).
+- **Air golden** (`golden-v021-p4.tsv`, 95 runs: 21 scenes at 960x600 and 1920x1080, `capture-air.sh`). Reference against
+  itself (two more captures): every file of every run identical, except ship wake points in one run (masked, phase 3) and one
+  first capture of `air-hoe-of-destruction` 23:00 1080p (recaptured; five later runs agree).
+- **Black Gate air scenes: 75 of 75 runs pass L1, L2 and L3.** They cover rain and snow drops, fog, jungle, poppy meadow,
+  the Hoe of Destruction, chimney smoke, the Black Gate, the ether, a dragon, breath in the cold, blows and a scorch in rain,
+  cave drips, fireflies, butterflies, falling leaves and sun motes.
+- **Serpent Isle air scenes: 20 runs fail at L1**, with the same differences as phase 2 at the same places (identical byte
+  counts: the base's SI light fixes and the overlay rows), so these are not the air's.
+- **Sweep with the air on** (reference re-captured, `sweep-skip0.sh`): phase 2 weather scenes, Black Gate: all pass. Phase 1
+  scenes: 40 of 42 pass (`deep-forest` 12:00, an L2 `lit` difference that did not return in two reruns; `trinsic-night-walk`
+  23:00, 49 index bytes, the walking townsfolk as in phase 1). SI: the same failing families as phase 2.
+- **Stock unchanged.** Relit off, `relit-port-scenarios.ps1 -Deterministic`, shim builds of the base (3e4dd004d) and ours: on
+  trinsic-day, trinsic-night-still and britain-bakery, 3 runs each, all 18 screenshots are byte-identical (one md5 a scene).
+- **Fallbacks.** No GPU device, `scaler_gpu=no`, a forced pipeline failure and a corrupt `hd_lights.txt` all log
+  `RELIT: fallback` and draw.
+- **Speed** (`bench-5080.sh` mode `p4`, 120 warm-up and 600 measured frames, two repeats a build, corrected work time as in M3,
+  frames over 500 ms dropped, `hd_terrain=0,hd_seasons=no`, sea off). Pair means of the two repeats; ours is at or below the
+  reference in **16 of 16 pairs**, in both p95 and mean.
+| Scene | Res | p50 ref | p50 ours | p95 ref | p95 ours | mean ref | mean ours | p95 pair mean ref / ours | mean pair mean ref / ours | Rule |
+|---|---|---|---|---|---|---|---|---|---|---|
+| air-fens-fog | 1920x1080 | 11.73/11.99 | 7.07/7.06 | 19.39/20.60 | 13.51/13.50 | 13.69/14.02 | 8.25/8.23 | 20.00 / 13.50 | 13.86 / 8.24 | ok |
+| air-fens-fog | 2560x1440 | 30.36/29.98 | 11.39/11.74 | 45.52/44.23 | 21.30/23.27 | 30.24/29.70 | 14.11/14.96 | 44.88 / 22.29 | 29.97 / 14.54 | ok |
+| air-snow-drops | 1920x1080 | 29.91/29.66 | 9.68/9.75 | 31.14/30.95 | 16.32/16.25 | 29.95/30.48 | 10.89/10.91 | 31.05 / 16.29 | 30.21 / 10.90 | ok |
+| air-snow-drops | 2560x1440 | 66.63/66.79 | 13.83/13.79 | 68.66/68.99 | 22.74/22.49 | 67.46/66.07 | 15.81/15.77 | 68.83 / 22.62 | 66.76 / 15.79 | ok |
+| day-street | 1920x1080 | 26.59/26.71 | 8.05/7.96 | 35.82/35.70 | 11.19/10.99 | 25.00/25.10 | 8.92/8.87 | 35.76 / 11.09 | 25.05 / 8.89 | ok |
+| day-street | 2560x1440 | 63.70/63.56 | 14.42/14.50 | 66.21/65.98 | 19.58/19.77 | 62.89/62.57 | 16.09/16.08 | 66.10 / 19.68 | 62.73 / 16.08 | ok |
+| fight-night | 1920x1080 | 9.84/9.76 | 8.04/8.07 | 15.90/15.17 | 11.06/10.99 | 10.98/10.81 | 8.93/8.99 | 15.54 / 11.02 | 10.90 / 8.96 | ok |
+| fight-night | 2560x1440 | 19.04/18.72 | 14.47/14.53 | 30.65/30.33 | 20.00/19.73 | 22.82/22.33 | 16.39/16.37 | 30.49 / 19.87 | 22.58 / 16.38 | ok |
+| night-still | 1920x1080 | 9.60/9.51 | 7.96/8.04 | 15.32/15.46 | 11.04/11.04 | 10.65/10.60 | 8.89/8.96 | 15.39 / 11.04 | 10.63 / 8.93 | ok |
+| night-still | 2560x1440 | 18.17/18.84 | 14.55/14.64 | 30.39/31.34 | 19.87/19.85 | 22.06/23.14 | 16.31/16.52 | 30.87 / 19.86 | 22.60 / 16.42 | ok |
+| night-walk | 1920x1080 | 9.36/9.24 | 8.17/8.13 | 15.26/14.75 | 11.45/11.41 | 10.58/10.40 | 9.43/9.33 | 15.00 / 11.43 | 10.49 / 9.38 | ok |
+| night-walk | 2560x1440 | 19.86/19.13 | 14.89/15.28 | 31.84/30.97 | 24.62/24.44 | 23.80/23.39 | 17.35/17.63 | 31.40 / 24.53 | 23.59 / 17.49 | ok |
+| si-air-monitor-snow | 1920x1080 | 8.49/9.79 | 7.64/7.67 | 10.54/29.21 | 9.80/10.40 | 8.91/11.56 | 8.32/8.47 | 19.87 / 10.10 | 10.23 / 8.40 | ok |
+| si-air-monitor-snow | 2560x1440 | 15.76/15.76 | 12.47/12.57 | 52.28/55.31 | 16.58/15.91 | 25.68/24.40 | 14.99/14.30 | 53.79 / 16.25 | 25.04 / 14.65 | ok |
+| wx-britain-storm | 1920x1080 | 7.75/8.01 | 7.77/7.60 | 11.32/11.73 | 11.27/10.96 | 8.47/9.20 | 8.94/8.15 | 11.52 / 11.12 | 8.83 / 8.54 | ok |
+| wx-britain-storm | 2560x1440 | 14.70/14.59 | 12.96/13.04 | 25.69/21.88 | 17.68/18.31 | 17.50/16.41 | 14.35/14.42 | 23.79 / 17.99 | 16.96 / 14.39 | ok |
+
+16 of 16 pairs at or below the reference in p95 and mean.
+
+
+- Both builds show a 3 s stall in `present` now and then on this PC (about every 5 to 7 s at 1080p); ours also shows them about
+  every 5 s at 1440p, where the reference shows none. They were in the phase 2 runs too (3 to 4 per 1440p run). The table drops
+  frames over 500 ms as in M3, which removes them, so they are not in the numbers. They may be a hidden-window effect of the
+  harness; they have not been seen in a visible session, and none is allowed from here.
 ## Limits
 
-- The air pass (falling rain and snow, breath, fireflies) is not in phase 2, so the weather shows on the ground and
-  in the light but nothing falls. Breath is masked in the phase 2 comparisons.
+- Not in phase 4: the flying carpet's shadow and motes (this engine has no hover or flying-carpet API for the feeder to read),
+  splashes where fish break the water and the birds, bats and frogs (wildlife, phase 5), and ships' wakes (phase 3).
+- Dev commands and the capture shim are in the test build only (`RELIT_CAPTURE_SHIM`).
 - The sea simulation is off (the analytic surf shows); it is phase 3.
 - No terrain raise (`hd_terrain=0`).
 - Whether thunder strikes in a storm depends on the game's `rand()` order, which differs from the reference's when
@@ -139,8 +202,7 @@ same method as phase 1.
 
 ## What is next
 
-Phase 3 (the sea simulation, wakes, ships), phase 4 (the air, and our CPU rain and clouds off in Relit mode), then the
-Serpent Isle preview with forced weather.
+Phase 3 (the sea simulation, wakes, ships), phase 5 (wildlife and the rest), then the Serpent Isle preview with forced weather.
 
 ## Credit
 

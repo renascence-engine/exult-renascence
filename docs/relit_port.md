@@ -58,7 +58,7 @@ Against their v0.2.1 build (M2 and M4, 16 and 17 Dec), the work time is summed w
 
 - Serpent Isle runs on their rows. The overlay rows are drafts, not yet tuned by eye.
 - Phase 2 (`docs/relit_weather.md`) brought the Climate weather and seasons, the ground's wet, snow and ice, the water pass and the drips.
-- Not ported: terrain raise, the air and sea passes, leaves, smoke output, wisps, creatures, breath, carpets, wakes, impacts, dragon fire, effect lights, sleep lapse.
+- Phase 4 (`docs/relit_weather.md`) brought the air pass and its feeders (breath, impacts and scorches, effect lights, smoke, leaves, wisps, dragon fire). Not ported: terrain raise, the sea simulation and wakes, creatures and wildlife sprites, carpets, sleep lapse.
 - Windows with Vulkan only until the Metal headers exist.
 - Not copied from the reference, by decision: sounds, tactical combat, respawn, voices and the intro video.
 
