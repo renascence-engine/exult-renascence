@@ -8,7 +8,7 @@ time @HOUR@ @MIN@
 skippass @SKIP@
 still off
 walkto 2766 1420 0
-wait 2500
+wait 6000
 still on
 dump @DUMP@
 quit

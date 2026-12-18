@@ -1,0 +1,35 @@
+{
+ "noise_multiplier": 3.0,
+ "limits": {
+  "diff_bytes": 0,
+  "uniform_rel": 1e-06,
+  "outside2": 0.001,
+  "max_err": 8,
+  "float_rel": 0.001,
+  "mae": 0.5,
+  "outside4": 0.01,
+  "ssim_deficit": 0.01
+ },
+ "float_floor": 0.0001,
+ "uniform_mask": {
+  "0": [
+   2
+  ]
+ },
+ "actor_mask": {
+  "runs": [
+   "trinsic-night-walk__"
+  ],
+  "margin": 8,
+  "shadow_margin": 48,
+  "l3": true,
+  "reason": "Kiro 15 Dec: town NPCs step at other times in our base than in the reference fork (game logic and rand() order, not lighting). Walkers present in only one run are masked (a box from the foot point up and left by the sprite height, plus margin) in L1 images and L2 targets of the index size (L2 boxes 48 px wider for the NPCs' shadows), the roof and leaf maps (their tiles), the walker uniforms, and (Kiro 15 Dec, l3) final.png with the L2 boxes. Golden for this scene: golden\\phase1-walk-nowild (the reference with its wildlife off, which is phase 5). v0.2.1: golden\\v021-walk-nowild."
+ },
+ "noise": {},
+ "reference": "Britannia Relit v0.2.1 (14347067c) + relit-capture-shim-v021.patch + relit-capture-shim-v021-air.patch, C:\\sir\\relit-ref\\br021-shim; phase 4 golden golden\\v021-p4 (18 Dec), noise runs v021-p4-n2, v021-p4-n3",
+ "noise_note": "to be filled by relit_compare.py --write-noise",
+ "mask_reasons": {
+  "0:2": "tex_size[2], the clock (set by the shim)"
+ },
+ "skip_targets": []
+}

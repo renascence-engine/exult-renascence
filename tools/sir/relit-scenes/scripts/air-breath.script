@@ -11,7 +11,7 @@ snowcover 1
 gale 0
 still off
 walkto 506 471 0
-wait 3500
+wait 6000
 still on
 dump @DUMP@
 quit
