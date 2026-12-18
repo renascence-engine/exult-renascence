@@ -46,7 +46,7 @@ James decided on 17 Dec that adopted Britannia Relit code is held to the bug-fin
 - `imagewin/relit/.clang-tidy` keeps `bugprone-*` (with the repository's exclusions), `clang-analyzer-*`, `clang-diagnostic-*` and `performance-*`, and drops the style families (`misc-*`, `modernize-*`, `readability-*`, `objc-*`). The repository's `.clang-tidy` enables no `cert-*` checks, so none are lost.
 - `tools/sir/tidy-adopted-files.txt` lists the adopted files that sit outside that directory (`relit_*.cc`, `treelayer.cc`). Run them with `clang-tidy --config-file=imagewin/relit/.clang-tidy <file>`.
 - Our own code keeps the full `.clang-tidy`, and rule 11 applies to it unchanged. No `NOLINT` comments are used.
-- The 90 bug-class findings of batch 26 are fixed in the adopted files (an operand widened before the multiply, explicit conversions on three integer divisions, `floor(x + 0.5f)` for one rounding, one dead store removed). The values are unchanged. The same fixes, against Britannia Relit's own v0.2.1 sources, are in `.agents/tasks/relit/upstream-pr/` for Max.
+- The 90 bug-class findings of batch 26 are fixed in the adopted files (an operand widened before the multiply, named ints for the four integer divisions used as floats, `floor(x + 0.5f)` for one rounding, one dead store removed). The values are unchanged: the Relit parity runs before and after are byte-identical (2668 dump files, 18 Dec). The same fixes, against Britannia Relit's own v0.2.1 sources, are in `.agents/tasks/relit/upstream-pr/` for Max.
 ## Timings against the reference
 
 RTX 5080, same scenes, 600 frames after 120 warm-up, build b7926aa1e (details in the run notes, `speed.md`):
