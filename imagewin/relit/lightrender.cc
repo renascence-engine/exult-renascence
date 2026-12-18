@@ -1114,7 +1114,7 @@ bool Light_renderer::resize(int w, int h) {
 	SDL_GPUTransferBufferCreateInfo tinfo{};
 	tinfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
 	tinfo.size  = Uint32(
-            3 * align16(size_t(w) * h) + 3 * align16(size_t(w) * h * 4) + 256 * 2 * 4
+            3 * align16(size_t(w) * h) + 3 * align16(size_t(w) * h * 4) + size_t(256) * 2 * 4
             + 3 * size_t(Light_frame::roof_map_bytes) * Light_frame::roof_map_w * Light_frame::roof_map_h
             + size_t(Light_frame::print_map_size) * Light_frame::print_map_size
             + 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size);
@@ -2768,8 +2768,9 @@ bool Light_renderer::prepare(
 	// Glow, then its halo: blurred across and down at half size, then again
 	// at quarter size for a wider spread.
 	run_pass(glow);
-	const float half_w = 1.0f / float((width + 1) / 2), half_h = 1.0f / float((height + 1) / 2);
-	const float quarter_h   = 1.0f / float((height + 3) / 4);
+	const int   half_w_px = (width + 1) / 2, half_h_px = (height + 1) / 2, quarter_h_px = (height + 3) / 4;
+	const float half_w = 1.0f / float(half_w_px), half_h = 1.0f / float(half_h_px);
+	const float quarter_h   = 1.0f / float(quarter_h_px);
 	const float steps[4][2] = {
 			{    half_w,         0},
             {         0,    half_h},
