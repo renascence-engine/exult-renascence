@@ -25,6 +25,7 @@ param(
 	[string]$Phase = '',                     # '' (phase 1 and the SI set), 'weather' (scenes-weather.tsv) or 'air' (scenes-air.tsv)
 	[switch]$SeaOff,                         # 'sea off' first in every script
 	[switch]$SeaOffAtDump,                   # 'sea off' just before 'dump' (keeps a walking scene's timing as captured without it)
+	[switch]$NoSmoothWalk,                    # smooth_walk=no (walking scenes: the drawn stride then needs no smoothing the two builds do differently)
 	[switch]$SeaOn,                          # 'sea on' first: the phase 1 and SI goldens were captured with the reference's sea on, and this build's default is off
 	[int]$Repeat = 1,
 	[ValidateSet('bg','si')][string]$Game = 'bg',   # si: Serpent Isle scenes from scenes-si.tsv, scripts\si-*.script
@@ -93,7 +94,7 @@ foreach ($sc in $wanted) {
     <save_compression_level>1</save_compression_level>
   </disk>
   <gameplay><skip_splash>yes</skip_splash><skip_intro>yes</skip_intro><cheat>yes</cheat>
-    <smooth_walk>yes</smooth_walk><smooth_walk_everyone>no</smooth_walk_everyone><show_clock>yes</show_clock>
+    <smooth_walk>$(if ($NoSmoothWalk) { 'no' } else { 'yes' })</smooth_walk><smooth_walk_everyone>no</smooth_walk_everyone><show_clock>yes</show_clock>
     <enhancements>yes</enhancements><bg_paperdolls>yes</bg_paperdolls><monster_respawn>7</monster_respawn></gameplay>
   <audio><enabled>no</enabled></audio>
   <video>
