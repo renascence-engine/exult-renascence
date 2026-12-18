@@ -276,14 +276,14 @@ void Game_window::update_lighting() {
 																				   : 0;
 					uint8*       cell                 = &frame.roof_map[size_t(B) * (size_t(j) * W + i)];
 					cell[0]                           = uint8(r0);
-                    cell[1]                           = uint8(r1);
-                    cell[2]                           = uint8(bits & 0xff);
-                    cell[3]                           = uint8(bits >> 8);
+					cell[1]                           = uint8(r1);
+					cell[2]                           = uint8(bits & 0xff);
+					cell[3]                           = uint8(bits >> 8);
 					frame.woodland[size_t(j) * W + i] = sol->woodland[size_t(iy) * c_tiles_per_chunk + ix];
 					frame.leaf_map[size_t(j) * W + i]
 							= frame.off_view_solids == 1 ? uint16(bits & ~sol->hard[size_t(iy) * c_tiles_per_chunk + ix]) : 0;
 				}
-            }
+			}
 		};
 		int dx = ox - frame.roof_tx;
 		int dy = oy - frame.roof_ty;
