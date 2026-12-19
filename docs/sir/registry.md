@@ -482,3 +482,10 @@ Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21;
 | `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
 | Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | |
+---
+## 33. map-split-selftest block (17 Dec 2026, Mod stream)
+Branch `feature/map-split-selftest`, cut from `sir-integration` 63e360709. Card: `.agents/tasks/pm/cards/map-split-selftest.md`. Doc: `docs/sir/map-split-selftest.md`. Edition T.
+| Kind | Allocation | Notes |
+|---|---|---|
+| Config keys | `config/debug/warn_empty_move`, `config/debug/warn_empty_move_shapes` | `no` and blank by default. In `data/mui_config_keys.txt`. |
+| exultmsg ids, key actions, usecode intrinsics, flx.in entries, save files | none | |
