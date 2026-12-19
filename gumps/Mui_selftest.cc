@@ -1716,12 +1716,38 @@ namespace {
 				Hires_overlay::refresh_config();
 			}
 		} else if (cmd == "teleport") {
-			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
+			// teleport X Y [LIFT [MAP] [eggs]]: move the party at once and paint. Eggs are skipped unless
+			// "eggs" is given; MAP (a number) moves the party to that map, as a usecode move with a map does.
 			int tx = 0;
 			int ty = 0;
 			int tz = 0;
 			args >> tx >> ty >> tz;
-			gwin->teleport_party(Tile_coord(tx, ty, tz), true);
+			int         map = -1;
+			bool        eggs = false;
+			std::string word;
+			while (args >> word) {
+				if (word == "eggs") {
+					eggs = true;
+				} else {
+					map = std::atoi(word.c_str());
+				}
+			}
+			gwin->teleport_party(Tile_coord(tx, ty, tz), !eggs, map);
+		} else if (cmd == "expect-avatar-map") {
+			// expect-avatar-map N: the Avatar and the view are on map N.
+			int want = -1;
+			args >> want;
+			const int got = gwin->get_main_actor()->get_map_num();
+			expect(got == want && gwin->get_map()->get_num() == want, cmd + " " + rest, "map " + std::to_string(got));
+		} else if (cmd == "expect-pos") {
+			// expect-pos X Y Z: the Avatar stands on this tile.
+			int tx = 0;
+			int ty = 0;
+			int tz = 0;
+			args >> tx >> ty >> tz;
+			const Tile_coord at = gwin->get_main_actor()->get_tile();
+			expect(at.tx == tx && at.ty == ty && at.tz == tz, cmd + " " + rest,
+				   std::to_string(at.tx) + " " + std::to_string(at.ty) + " " + std::to_string(at.tz));
 		} else if (cmd == "expect-options-coverage") {
 			// expect-options-coverage [ROWS]: every row of the six Options tables is in the tree
 			// once, every config key under one group; ROWS (optional) is the row count of the tables.

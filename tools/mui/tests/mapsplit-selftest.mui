@@ -1,0 +1,23 @@
+# Map-aware selftest commands: teleport X Y [LIFT [MAP] [eggs]], expect-avatar-map N, expect-pos X Y Z.
+# Stock Serpent Isle has map 0 only, so this checks the commands on map 0; a mod with more maps adds its crossings.
+# mod: uicq
+# timeout: 120
+display 960 600
+pause-world on
+wait 1500
+inv-gump free-avatar
+# the old form still works: same map, no eggs
+teleport 1040 1790 0
+wait 300
+expect-avatar-map 0
+expect-pos 1040 1790 0
+# an explicit map number and the eggs flag
+teleport 930 2610 0 0 eggs
+wait 300
+expect-avatar-map 0
+expect-pos 930 2610 0
+# the flag alone, in either order
+teleport 1040 1790 0 eggs 0
+wait 300
+expect-avatar-map 0
+expect-pos 1040 1790 0
