@@ -27,7 +27,8 @@ Adopted code
 ------------
 Britannia Relit <britannia.relit@gmail.com>
   The Relit light renderer (imagewin/relit/, GPL-2.0-or-later), from
-  britannia-relit/britannia-relit f2fdb21, moved to v0.2.1 (14347067c), and
+  britannia-relit/britannia-relit f2fdb21, moved to v0.2.1 (14347067c) and synced to 0.2.2 (87d4525,
+  master c9e6bef), and
   their Serpent Isle rows in data/hd_lights.txt [si]. See docs/relit_port.md.
   Their climate (v0.2.1 climate.cc: the weather, the ground it leaves and the
   weather regions, now weather_region rows in data/hd_lights.txt), the drips
