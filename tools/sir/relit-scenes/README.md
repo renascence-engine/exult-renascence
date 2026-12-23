@@ -56,3 +56,6 @@ Notes:
 - One run (britain-bakery 12:00 2560x1440, before the fixes) hung once in the 1500 ms wait and was killed by the timeout; its re-run was fine.
 - `trinsic-house` relies on the engine hiding the roof when the Avatar stands inside; the log carries a `roofmap`.
 - Weather, water and ship scenes belong to later phases and have no scripts yet.
+## Serpent Isle scenes and the data-matched parity (relit-si-rows)
+- `scenes-si.tsv` holds all 24 of Britannia Relit's `places_si` (11 from M3 plus 13 added: fawn-north, seminarium, mad-mage-isle, shamino-castle, bull-tower, goblin-village, gwani-village, draygan-camp, start-ship z=1, icebergs, icy-sea, moonshade-meadow, dream-world), four interiors (`si-fawn-house`, `si-monitor-house`, `si-moonshade-house`, `si-sleeping-bull-inn`, Avatar inside, `house` variant) and `si-fawn-782` (stills only).
+- `capture-si-data.sh <exe> <outroot> <tag> <patchdir>` captures SI phase 1, 2 and 4 with a patch folder that holds our `hd_lights.txt` and `shape_info.txt`, for both the reference (br022-shim) and ours, so the comparison is renderer against renderer on identical data. `compare-si-rows.sh` compares them. The vanilla goldens stay as proof that the delta is the named data rows (782, 998, 926, 992 and the `@overlay` rows).
