@@ -2714,6 +2714,10 @@ void Image_window::composite_layers() {
 
 void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool for_screenshot, bool already_updated) {
 	auto perfcounter = PerformanceTimer::GetScopedPerfTimer(__func__);
+#ifdef RELIT_CAPTURE_SHIM
+	int    stall_prepare_us = 0;
+	Uint64 stall_t1         = SDL_GetPerformanceCounter();
+#endif
 
 	{
 		static SDL_FRect last_fullrect = {};
@@ -2735,7 +2739,14 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			fullRect = &last_fullrect;
 		}
 
+#ifdef RELIT_CAPTURE_SHIM
+		const Uint64 stall_t0 = SDL_GetPerformanceCounter();    // (Test build: where a long present sits.)
+#endif
 		const bool lit = prepare_lit();    // (Relit: the lighting passes, before the window is cleared.)
+#ifdef RELIT_CAPTURE_SHIM
+		stall_prepare_us = Relit_shim::micros_since(stall_t0);
+		stall_t1         = SDL_GetPerformanceCounter();
+#endif
 		if (!SDL_SetRenderTarget(screen_renderer, nullptr)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_SetRenderTarget(screen_renderer, screen_texture_a) failed: " << (err ? err : "") << std::endl;
@@ -2767,12 +2778,24 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 	// Draw overlay layers on top of the main image, before presenting.
 	composite_layers();
 	if (!for_screenshot) {
+#ifdef RELIT_CAPTURE_SHIM
+		const int    stall_draw_us = Relit_shim::micros_since(stall_t1);
+		const Uint64 stall_t2      = SDL_GetPerformanceCounter();
+#endif
 		auto perfcounter_srp = PerformanceTimer::GetScopedPerfTimer(__func__, " SDL_RenderPresent");
 		if (!SDL_RenderPresent(screen_renderer)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_RenderPresent failed: " << (err ? err : "") << std::endl;
 			SDL_ClearError();
 		}
+#ifdef RELIT_CAPTURE_SHIM
+		// (A frame over 200 ms: the lighting passes, the draw and composite, and SDL_RenderPresent, in microseconds.)
+		const int stall_present_us = Relit_shim::micros_since(stall_t2);
+		if (stall_prepare_us + stall_draw_us + stall_present_us > 200000) {
+			std::cout << "[stall] " << SDL_GetTicks() << " prepare " << stall_prepare_us << " draw " << stall_draw_us << " present "
+					  << stall_present_us << std::endl;
+		}
+#endif
 	}
 }
 
