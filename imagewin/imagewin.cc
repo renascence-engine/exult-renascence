@@ -793,6 +793,24 @@ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	config->value("config/video/scaler_gpu", gpu_mode, gpu_mode);
 	scaler_gpu_enabled      = gpu_mode != "no" && gpu_mode != "off" && gpu_mode != "0";
 	scaler_gpu_world_failed = false;
+#ifdef _WIN32
+	// (Britannia Relit 0.2.2, 87d4525; changed from 87d4525: placed before this tree's scaler renderer block, which
+	// then sees a renderer and skips.)
+	// SDL tries Direct3D 12 before Vulkan on Windows, and the lighting's
+	// shaders are SPIR-V only: ask for Vulkan, else the game came up without
+	// lighting and said nothing.  (SDL_GPU_DRIVER, if set, still wins.)
+	if (screen_renderer == nullptr && hd_lighting_wanted) {
+		SDL_PropertiesID props = SDL_CreateProperties();
+		SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, screen_window);
+		SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GPU_RENDERER);
+		SDL_SetStringProperty(props, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING, "vulkan");
+		screen_renderer = SDL_CreateRendererWithProperties(props);
+		SDL_DestroyProperties(props);
+		if (screen_renderer == nullptr) {
+			cout << "Couldn't create a Vulkan GPU renderer for lighting: " << SDL_GetError() << std::endl;
+		}
+	}
+#endif
 	if (screen_renderer == nullptr) {
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 		const char* requested_driver = SDL_GetHint(SDL_HINT_RENDER_DRIVER);
