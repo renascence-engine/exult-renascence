@@ -41,6 +41,30 @@ Eleven SI scenes from their `places_si` (Monitor, Fawn, Moonshade, the Sleeping 
 - Their rows alone, our build as shipped: 35 of 55 pass L1 to L3. The rest come from our base's SI `shape_info.txt` light fixes (782 is a wall and 998 a statue in SI, not lights; 926 gives no light; the burning urn 992 is bright). Their build still has the old rows, so walls 782 glow in Fawn and at the Furnace.
 - With their `shape_info.txt` put in a scratch patch folder (`run-scenes.ps1 -PatchDir`): 45 of 55 pass. Fawn (5 runs) passes L1 and L2 and differs at L3 only by an NPC's bark text over the picture. Monitor (5 runs) differs by two items on the ground beside a body that our base does not place. Both are game logic, not light.
 - The overlay rows change the final picture only at Monitor by day (MAE 0.19, 1.4 % of pixels: the shutters let in daylight) and the Sleeping Bull (MAE 0.002). In the swamp the `dusted` bit is set on reeds and brambles; it shows only with snow.
+### Serpent Isle rows (24 Dec)
+- **Scenes:** `scenes-si.tsv` holds all 24 of Britannia Relit's `places_si`, plus four interiors with the Avatar inside so the roof is hidden (a Fawn house beside the 782 walls, a Monitor house, a Moonshade building, the Sleeping Bull inn) and `si-fawn-782` for stills. That is 150 phase 1 runs.
+- **Their SI data:** upstream master c9e6bef has no SI rows after v0.2.1, so nothing new was ported verbatim.
+- **Gap rows:** `tools/sir/relit-si/check_si_rows.py` over the five towns found one lit shape with no row in their `[si]`: the artifact 649 (Moonshade 7, Ice Plains 1). It gets one `magic 649 own 1` row, marked `@overlay`. The other open shapes are water, ice, snow and terrain, which belong to later phases.
+- **Parity on identical data:** both builds read the same `hd_lights.txt` and `si/shape_info.txt`. For the reference, `hd_lights.txt` goes in its data folder and `shape_info.txt` in a rebuilt `exult_si.flx` (`run-scenes.ps1 -NoCrc`), because a patch file can't remove the stock 782 light row. Scripts: `capture-si-data.sh` and `compare-si-rows.sh`, with the sea off (phase 3).
+  - L1 and L2 pass in all 206 SI runs: phase 1 150, weather 36, air 20.
+  - L3 fails only where the reference draws an NPC's bark and the clock over Fawn: 18 runs. That is game text, not light.
+- **Vanilla delta:** against their build with stock data, every differing run is explained by the 782, 998, 926 and 992 light fixes or an `@overlay` row.
+- **The 782 wall lamps:** they stay off. In SI 782 is a wall, not flaming oil (8d5285433, a bug fix). To light them anyway, put this in a patch folder's `shape_info.txt`:
+  ```
+  %%section version
+  :7
+  %%endsection
+  %%section light_data
+  :782/-1/5
+  %%endsection
+  ```
+  It needs no code change.
+- **Black Gate:** byte-identical to the base build (noterrain 208 of 208, walk 16 of 16). Against the 0.2.2 goldens the counts equal the sync's.
+- **Speed (RTX 5080; six SI scenes at 1080p and 1440p, two repeats each, against `br022-hidden`):** on the presented-frame interval (`bench_present.py`), ours is at or below theirs in p50 and p95 in 12 of 12 pairs.
+  - At 1080p both builds run at 10 ms p50.
+  - At 1440p ours runs at 11-14 ms against their 12-87 ms.
+  - Both builds have single 3-5 s stalls (the base's memory-growth stall). At 1440p ours has more, 2-4 a run, so the "no frame over 500 ms" gate waits on that fix.
+
 ## clang-tidy on the adopted code
 James decided on 17 Dec that adopted Britannia Relit code is held to the bug-finding checks only, so it stays close to upstream and their later releases merge cleanly.
 - `imagewin/relit/.clang-tidy` keeps `bugprone-*` (with the repository's exclusions), `clang-analyzer-*`, `clang-diagnostic-*` and `performance-*`, and drops the style families (`misc-*`, `modernize-*`, `readability-*`, `objc-*`). The repository's `.clang-tidy` enables no `cert-*` checks, so none are lost.
