@@ -945,6 +945,13 @@ bool Light_renderer::init() {
 }
 
 Light_renderer::~Light_renderer() {
+	for (SDL_GPUFence*& fence : frame_fences) {
+		if (fence) {
+			SDL_WaitForGPUFences(device, true, &fence, 1);
+			SDL_ReleaseGPUFence(device, fence);
+			fence = nullptr;
+		}
+	}
 	free_textures();
 	if (lut_tex) {
 		SDL_ReleaseGPUTexture(device, lut_tex);
@@ -2220,6 +2227,19 @@ bool Light_renderer::prepare(
 		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 		const unsigned char* effects, const unsigned char* glass, const uint32* tree_front, const unsigned char* albedo,
 		const unsigned char* live, const Light_frame& frame, int origin_x, int origin_y, const SDL_FRect& view) {
+	// (changed from f2fdb21: wait for the frame before last.  With nothing to wait on, as with a hidden window, whose
+	// present doesn't wait, the CPU ran ahead without limit: every frame's cycled upload buffers and textures (about
+	// 55 MB at 1440p) stayed alive until the card caught up, so memory reached 20 GB and the driver stalled for seconds.
+	// An empty command buffer queued now is done when everything submitted before it is.)
+	if (frame_fences[0]) {
+		SDL_WaitForGPUFences(device, true, &frame_fences[0], 1);
+		SDL_ReleaseGPUFence(device, frame_fences[0]);
+	}
+	frame_fences[0] = frame_fences[1];
+	frame_fences[1] = nullptr;
+	if (SDL_GPUCommandBuffer* fence_cmd = SDL_AcquireGPUCommandBuffer(device)) {
+		frame_fences[1] = SDL_SubmitGPUCommandBufferAndAcquireFence(fence_cmd);
+	}
 	if (frame.lut != lut_loaded) {
 		load_lut(frame.lut);
 	}

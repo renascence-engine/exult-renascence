@@ -38,6 +38,7 @@ struct SDL_GPUTexture;
 struct SDL_GPUSampler;
 struct SDL_GPUShader;
 struct SDL_GPUTransferBuffer;
+struct SDL_GPUFence;
 struct SDL_Vertex;
 struct SDL_GPURenderState;
 
@@ -745,6 +746,8 @@ private:
 	SDL_GPUTransferBuffer* tree_transfer      = nullptr;
 	size_t                 tree_transfer_size = 0;
 	bool                   sheet_stale        = true;
+	// (changed from f2fdb21: fences of the last two frames, so the CPU never runs more than two frames ahead of the card.)
+	SDL_GPUFence* frame_fences[2] = {nullptr, nullptr};
 	bool                   trees_drawn        = false;    // (The sheet and the front plane are there for this frame.)
 	// The scene the shaders read: the picture's planes with the trees
 	// drawn in (tree.frag): pixels, surface, normals.
