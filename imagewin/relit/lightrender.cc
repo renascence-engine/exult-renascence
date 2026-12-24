@@ -2220,6 +2220,25 @@ bool Light_renderer::prepare(
 		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 		const unsigned char* effects, const unsigned char* glass, const uint32* tree_front, const unsigned char* albedo,
 		const unsigned char* live, const Light_frame& frame, int origin_x, int origin_y, const SDL_FRect& view) {
+	static const int diag = SDL_getenv("EXULT_DIAG_MS") ? std::atoi(SDL_getenv("EXULT_DIAG_MS")) : 0;
+	static int       diag_n = 0;
+	const Uint64     dt0    = SDL_GetPerformanceCounter();
+	if (diag & 1) {
+		SDL_WaitForGPUIdle(device);
+	}
+	const Uint64 dt1 = SDL_GetPerformanceCounter();
+	struct Diag_end {
+		Uint64 t0, t1;
+		int    n;
+		~Diag_end() {
+			const Uint64 t2 = SDL_GetPerformanceCounter();
+			const double f  = 1000.0 / double(SDL_GetPerformanceFrequency());
+			const double tot = double(t2 - t0) * f;
+			if (tot > 100.0 || n % 200 == 0) {
+				std::cout << "[diag] frame " << n << " idle_wait " << double(t1 - t0) * f << " body " << double(t2 - t1) * f << std::endl;
+			}
+		}
+	} diag_end{dt0, dt1, diag_n++};
 	if (frame.lut != lut_loaded) {
 		load_lut(frame.lut);
 	}
