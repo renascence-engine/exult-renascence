@@ -22,6 +22,7 @@
 
 #include "Audio.h"
 #include "Book_gump.h"
+#include "Configuration.h"
 #include "Dynamic_list_widget.h"
 #include "Dynamic_shape_widget.h"
 #include "Dynamic_slider.h"
@@ -50,7 +51,6 @@
 #include "game.h"
 #include "gameclk.h"
 #include "gamedoctor.h"
-#include "Configuration.h"
 #include "gamemap.h"
 #include "gamewin.h"
 #include "gump_utils.h"
@@ -91,8 +91,8 @@
 #include <memory>
 #include <sstream>
 #include <string>
-#include <vector>
 #include <string_view>
+#include <vector>
 
 using std::cerr;
 using std::cout;
@@ -1322,9 +1322,9 @@ namespace {
 		const ShapeID flat  = terrain->get_flat(tile.tx % c_tiles_per_chunk, tile.ty % c_tiles_per_chunk);
 		const int     shape = flat.get_shapenum();
 		if (flat.is_invalid() || std::find(cfg.void_shapes.begin(), cfg.void_shapes.end(), shape) != cfg.void_shapes.end()) {
-			cerr << "warn_empty_move: move_object put an object (shape " << obj->get_shapenum()
-				 << ") at (" << tile.tx << ", " << tile.ty << ", " << tile.tz << ") on map " << mapnum
-				 << " where the ground is empty (flat shape " << shape << "); the position has no map number." << endl;
+			cerr << "warn_empty_move: move_object put an object (shape " << obj->get_shapenum() << ") at (" << tile.tx << ", "
+				 << tile.ty << ", " << tile.tz << ") on map " << mapnum << " where the ground is empty (flat shape " << shape
+				 << "); the position has no map number." << endl;
 		}
 	}
 }    // namespace

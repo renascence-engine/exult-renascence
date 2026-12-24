@@ -1722,7 +1722,7 @@ namespace {
 			int ty = 0;
 			int tz = 0;
 			args >> tx >> ty >> tz;
-			int         map = -1;
+			int         map  = -1;
 			bool        eggs = false;
 			std::string word;
 			while (args >> word) {
