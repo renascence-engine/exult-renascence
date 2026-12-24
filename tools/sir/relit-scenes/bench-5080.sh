@@ -20,6 +20,7 @@ SETUP=(night-still 'tp 1046 2218 0;time 23 0;' day-street 'tp 1040 2214 0;time 1
   cave-fire 'tp 653 1871 0;time 23 0;' castle-british 'tp 926 1135 0;time 23 0;' night-walk 'tp 1046 2218 0;time 23 0;WALK'
   si-monitor-night 'tp 975 2551 0;time 23 0;' si-fawn-night 'tp 1061 1881 0;time 23 0;' si-moonshade-night 'tp 2245 1858 0;time 23 0;'
   si-ice-plains-day 'tp 1503 928 0;time 12 0;'
+  si-gwani-night 'tp 1160 838 0;time 23 0;' si-fawn-house-night 'tp 1019 1634 0;time 23 0;'
   wx-yew-snow 'tp 500 471 0;time 12 0;weather snow 600;snowcover 1;gale 0' wx-britain-rain 'tp 871 1413 0;time 12 0;weather rain 600;wetness 1'
   wx-river-ford 'tp 1096 1328 0;time 12 0;weather clear;wetness 1' wx-fens-swamp 'tp 1320 1128 0;time 12 0;weather rain 600;wetness 1'
   si-wx-monitor-snow 'tp 975 2551 0;time 12 0;weather snow 600;snowcover 1;gale 0'
