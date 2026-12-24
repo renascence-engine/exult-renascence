@@ -106,6 +106,9 @@
 #endif
 
 namespace {
+	struct Diag_counts {
+		int resize = 0, resize_out = 0, tree_make = 0, lut = 0, upload_us = 0, trees_us = 0, compose_us = 0;
+	} diag_counts;
 	constexpr int max_lights      = 64;    // These must match frame.glsl.
 	constexpr int max_fountains   = 8;
 	constexpr int max_motes       = 16;
@@ -1098,6 +1101,7 @@ bool Light_renderer::resize(int w, int h) {
 	if (w == width && h == height && lighting_state) {
 		return true;
 	}
+	diag_counts.resize++;
 	free_textures();
 	index_tex   = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8_UNORM, w, h);
 	surface_tex = make_texture(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h);
@@ -1365,6 +1369,7 @@ bool Light_renderer::resize_output(int w, int h) {
 	if (w == out_width && h == out_height && post_state) {
 		return true;
 	}
+	diag_counts.resize_out++;
 	for (SDL_GPURenderState** state : {&water_state, &air_state, &post_state, &crt_state}) {
 		if (*state) {
 			SDL_DestroyGPURenderState(*state);
@@ -1454,6 +1459,7 @@ SDL_GPURenderState* Light_renderer::make_post_state() {
  *  as it is.
  */
 bool Light_renderer::load_lut(const std::string& name) {
+	diag_counts.lut++;
 	Color_lut         lut;
 	const std::string path = Light_frame::lut_path(name);
 	lut_ok                 = false;
@@ -1835,6 +1841,7 @@ bool Light_renderer::upload_trees(const SDL_Surface* surface, const uint32* tree
 		need += align16(size_t(r[2]) * r[3]) + 2 * align16(size_t(r[2]) * r[3] * 4);
 	}
 	if (need > tree_transfer_size) {
+		diag_counts.tree_make++;
 		if (tree_transfer) {
 			SDL_ReleaseGPUTransferBuffer(device, tree_transfer);
 		}
@@ -2235,13 +2242,16 @@ bool Light_renderer::prepare(
 			const double f  = 1000.0 / double(SDL_GetPerformanceFrequency());
 			const double tot = double(t2 - t0) * f;
 			if (tot > 100.0 || n % 200 == 0) {
-				std::cout << "[diag] frame " << n << " idle_wait " << double(t1 - t0) * f << " body " << double(t2 - t1) * f << std::endl;
+				std::cout << "[diag] frame " << n << " idle_wait " << double(t1 - t0) * f << " body " << double(t2 - t1) * f << " upload_us " << diag_counts.upload_us << " trees_us " << diag_counts.trees_us << " compose_us " << diag_counts.compose_us << " resize " << diag_counts.resize << " resize_out " << diag_counts.resize_out << " tree_make " << diag_counts.tree_make << " lut " << diag_counts.lut << std::endl;
 			}
 		}
 	} diag_end{dt0, dt1, diag_n++};
 	if (frame.lut != lut_loaded) {
 		load_lut(frame.lut);
 	}
+	const auto dtick = [] { return SDL_GetPerformanceCounter(); };
+	const auto dus   = [](Uint64 a, Uint64 b) { return int(double(b - a) * 1e6 / double(SDL_GetPerformanceFrequency())); };
+	const Uint64 du0 = dtick();
 	if (!surface || !surface_plane || !normal_plane || !ceiling_plane || !effects || !glass || !resize(surface->w, surface->h)
 		|| !upload(
 				surface, surface_plane, normal_plane, ceiling_plane, effects, glass, albedo, live,
@@ -2262,9 +2272,10 @@ bool Light_renderer::prepare(
 				frame.river_map.size() == 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size
 						? frame.river_map.data()
 						: nullptr)
-		|| !upload_trees(surface, tree_front, frame)) {
+		|| ((diag_counts.upload_us = dus(du0, dtick())), false) || !upload_trees(surface, tree_front, frame)) {
 		return false;
 	}
+	diag_counts.trees_us = dus(du0, dtick()) - diag_counts.upload_us;
 #ifdef RELIT_CAPTURE_SHIM
 	if (Relit_shim::dumping()) {
 		Dump_inputs(surface, surface_plane, normal_plane, ceiling_plane, effects, glass, tree_front, albedo, live, frame);
@@ -2742,7 +2753,9 @@ bool Light_renderer::prepare(
 #endif
 	SDL_Texture* prev_target = SDL_GetRenderTarget(renderer);
 	// The scene every pass reads: the picture, with its trees swaying.
+	const Uint64 dc0 = dtick();
 	compose_scene(frame, origin_x, origin_y, u.tex_size[2], u.winter[0], u.winter[1]);
+	diag_counts.compose_us = dus(dc0, dtick());
 #ifdef RELIT_CAPTURE_SHIM
 	if (Relit_shim::dumping()) {    // (Test build: the scene the passes read, with the trees swaying.)
 		const char* const names[3] = {"scene0", "scene1", "scene2"};
