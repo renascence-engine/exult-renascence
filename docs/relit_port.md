@@ -75,3 +75,13 @@ Terrain raise, the air and sea passes, the creatures and effects above, then tun
 ## Credit
 
 The renderer, the shaders, `hdlights.*`, `colorlut.*`, the G-buffer design and the stamping rules are Britannia Relit's work (Britannia Relit <britannia.relit@gmail.com>), used under GPL-2.0-or-later. Every file keeps its original header; our changes carry a `changed from f2fdb21:` note. Commits that adopt their code carry a `Co-authored-by` trailer and name the source. Credit is also in `AUTHORS`. The `[si]` rows of `data/hd_lights.txt` above the `@overlay` block are theirs (v0.2.1, 14347067c), copied unchanged.
+
+## Sync to Britannia Relit 0.2.2 (master c9e6bef)
+Two upstream commits follow the v0.2.1 base (14347067c); the renderer, shaders, `hdlights`, `colorlut` and data are byte-identical between v0.2.1 and master.
+
+| commit | what | decision |
+|---|---|---|
+| 87d4525 (0.2.2, 16 Dec) | Windows: ask SDL's GPU renderer for the Vulkan driver (SDL tries Direct3D 12 first, the shaders are SPIR-V only); `SDL_GPU_DRIVER`, if set, still wins. Also branding (credits scroller, `--version` banner, "Relit Options", Info.plist and .rc strings) and a dev-script listing tweak. | The Windows hunk is ported, in `Image_window::create_scale_surfaces`, under `#ifdef _WIN32` and `hd_lighting_wanted`. It runs before our scaler renderer block, which then skips. Changed from 87d4525: placement only. The branding and dev-script changes are not applicable. |
+| c9e6bef (22 Dec) | Removes `docs/usecode.dis` (Exult's own file, not a Relit import) from their packages. | Not ported. We import no usecode from Relit and ship no `usecode.dis` in any installed build. |
+
+With Relit off, or on a non-Windows build, the new code does not run.
