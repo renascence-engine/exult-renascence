@@ -38,6 +38,7 @@ param(
 	[string]$ScaleMethod = 'Point',          # <video><scale_method>: Point, bilinear, 2xBR ...
 	[string]$FillScaler = 'Point',           # <video><fill_scaler>
 	[string]$Video = '',                     # extra <video> keys for both builds: 'hd_terrain=0,hd_seasons=no'
+	[switch]$NoCrc,                          # --nocrc: the reference reading an exult_si.flx rebuilt with our shape_info.txt
 	[switch]$Force,
 	[switch]$ListOnly
 )
@@ -125,7 +126,7 @@ foreach ($sc in $wanted) {
 				$env:EXULT_SHIM_STEP_MS = '16'    # the game clock moves 16 ms a main-loop pass (walking, waits), not with real time
 				Get-ChildItem Env: | Where-Object { $_.Name -like 'EXULT_SHADED_*' } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 				$sw = [Diagnostics.Stopwatch]::StartNew()
-				& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Direct -Tag run -OutDir $dir -Exe $Exe -ExeArgs "-c `"$dir\exult.cfg`" --game $gkey --nomenu" -WorkDir (Split-Path $Exe -Parent) -TimeoutSec $TimeoutSec | Out-Null
+				& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Direct -Tag run -OutDir $dir -Exe $Exe -ExeArgs "-c `"$dir\exult.cfg`" --game $gkey --nomenu$(if ($NoCrc) { ' --nocrc' })" -WorkDir (Split-Path $Exe -Parent) -TimeoutSec $TimeoutSec | Out-Null
 				$code = $LASTEXITCODE
 				$sw.Stop()
 				$n = if (Test-Path "$dir\dump") { @(Get-ChildItem "$dir\dump").Count } else { 0 }
