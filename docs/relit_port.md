@@ -85,3 +85,10 @@ Two upstream commits follow the v0.2.1 base (14347067c); the renderer, shaders, 
 | c9e6bef (22 Dec) | Removes `docs/usecode.dis` (Exult's own file, not a Relit import) from their packages. | Not ported. We import no usecode from Relit and ship no `usecode.dis` in any installed build. |
 
 With Relit off, or on a non-Windows build, the new code does not run.
+## Frames in flight (fix/relit-memory-stall, 24 Dec)
+`Light_renderer::prepare` now waits for the fence of the frame before last, so the CPU is never more than two frames ahead of the card. It does this by submitting an empty command buffer each frame and keeping its fence (changed from f2fdb21).
+- **The bug.** Nothing in the lighting path waited on the card. Every frame maps the cycled upload buffer (about 55 MB at 1440p) and cycles the input textures, so each queued frame kept its own copies alive. When the present doesn't throttle, the queue grew without limit, as on the hidden window the tests use. Memory reached 18-21 GB and `SDL_MapGPUTransferBuffer` stalled for 2-5 s, once 39 s, every few seconds.
+- **The reference has the same code path.** It hits the same growth in about half its hidden runs (14 of 32 in the 0.2.2 matrix), so the bug is upstream too.
+- **Measured on the PC, hidden, night-still p4** (`tools/sir/relit-scenes/memory-stall-test.sh`): the peak working set was 1.06 GB at 1440p (three runs) and 0.65 GB at 1080p (two runs). The longest frame was 52 ms and 28 ms. Before the fix: 18-29 GB, with frames of 2-39 s. The reference's run that didn't grow peaked at 2.1 GB.
+- **Output is unchanged:** all 510 parity runs are byte-identical to the build before the fix, and Relit off is untouched.
+- **Timings now include the GPU's own time.** The wait shows up in the `present` part of the frame, because the CPU can no longer run ahead. A frame that used to look like 8 ms of CPU work at 1080p now shows the card's real 14-20 ms. Throughput (frames per second over a run) went up in 15 of 16 scene pairs against the reference and is level in the 16th.
