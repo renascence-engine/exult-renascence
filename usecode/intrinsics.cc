@@ -50,6 +50,7 @@
 #include "game.h"
 #include "gameclk.h"
 #include "gamedoctor.h"
+#include "Configuration.h"
 #include "gamemap.h"
 #include "gamewin.h"
 #include "gump_utils.h"
@@ -88,6 +89,9 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
 #include <string_view>
 
 using std::cerr;
@@ -1272,6 +1276,59 @@ USECODE_INTRINSIC(set_alignment) {
 	return no_ret;
 }
 
+namespace {
+	// Opt-in debugging aid (config/debug/warn_empty_move): a move_object with a 3-element position leaves the
+	// object on its own map, so a retail-style move meant for another map can land in empty space. Log only.
+	struct Warn_empty_move_cfg {
+		bool             on = false;
+		std::vector<int> void_shapes;    // Flat shapes (config/debug/warn_empty_move_shapes) that count as empty.
+
+		Warn_empty_move_cfg() {
+			std::string flag;
+			config->value("config/debug/warn_empty_move", flag, "no");
+			on = flag == "yes";
+			std::string list;
+			config->value("config/debug/warn_empty_move_shapes", list, "");
+			std::istringstream in(list);
+			int                n;
+			while (in >> n) {
+				void_shapes.push_back(n);
+				if (in.peek() == ',') {
+					in.ignore();
+				}
+			}
+		}
+	};
+
+	void Warn_if_empty_move(Game_map* curmap, const Game_object* obj, const Tile_coord& tile) {
+		static const Warn_empty_move_cfg cfg;
+		if (!cfg.on || tile.tx < 0 || tile.ty < 0) {
+			return;
+		}
+		const int mapnum = obj->get_map_num();
+		if (mapnum != curmap->get_num()) {
+			return;
+		}
+		const int cx = tile.tx / c_tiles_per_chunk;
+		const int cy = tile.ty / c_tiles_per_chunk;
+		if (cx >= c_num_chunks || cy >= c_num_chunks) {
+			return;
+		}
+		// Read the terrain table, not the chunk, so a chunk that is not loaded yet is judged too.
+		const Chunk_terrain* terrain = Game_map::get_terrain(curmap->get_terrain_num(cx, cy));
+		if (!terrain) {
+			return;
+		}
+		const ShapeID flat  = terrain->get_flat(tile.tx % c_tiles_per_chunk, tile.ty % c_tiles_per_chunk);
+		const int     shape = flat.get_shapenum();
+		if (flat.is_invalid() || std::find(cfg.void_shapes.begin(), cfg.void_shapes.end(), shape) != cfg.void_shapes.end()) {
+			cerr << "warn_empty_move: move_object put an object (shape " << obj->get_shapenum()
+				 << ") at (" << tile.tx << ", " << tile.ty << ", " << tile.tz << ") on map " << mapnum
+				 << " where the ground is empty (flat shape " << shape << "); the position has no map number." << endl;
+		}
+	}
+}    // namespace
+
 USECODE_INTRINSIC(move_object) {
 	// move_object(obj(-357=party), (tx, ty, tz)).
 	Usecode_value&   p = parms[1];
@@ -1283,6 +1340,9 @@ USECODE_INTRINSIC(move_object) {
 	modified_map  = true;
 	if (parms[0].get_int_value() == -357) {
 		// Move whole party.
+		if (map == -1) {
+			Warn_if_empty_move(gwin->get_map(), ava, tile);
+		}
 		gwin->teleport_party(tile, false, map, parms.size() > 2 ? parms[2].get_int_value() : false);
 		return no_ret;
 	}
@@ -1291,6 +1351,9 @@ USECODE_INTRINSIC(move_object) {
 		return no_ret;
 	}
 	const Tile_coord oldpos = obj->get_tile();
+	if (map == -1) {
+		Warn_if_empty_move(gwin->get_map(), obj, tile);
+	}
 	obj->move(tile.tx, tile.ty, tile.tz, map);
 	Actor* act = as_actor(obj);
 	if (act) {

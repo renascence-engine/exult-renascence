@@ -280,6 +280,8 @@ config/input/controller/map|path|||restart|A gamepad map file to use instead of 
 config/debug/trace/intrinsics|bool|no||restart|Log every intrinsic call made by usecode (for debugging).
 config/debug/trace/usecode|enum|no|no,yes,verbose|restart|Log the usecode functions that run: no, yes, or verbose (every instruction).
 config/debug/trace/combat|bool|no||restart|Log combat decisions (for debugging).
+config/debug/warn_empty_move|bool|no||restart|Log a line when a usecode move_object with a 3-element position (no map number) lands on a tile with no ground on the map the object is on. For finding moves that need a map number.
+config/debug/warn_empty_move_shapes|string|||restart|Ground shape numbers, separated by commas, that count as empty for warn_empty_move (for example the void shape of the game). Empty: only tiles with no ground at all count.
 config/debug/debugger/enable|bool|no||restart|Turn on the usecode debugger (only in builds with the debugger).
 config/debugging/windows/minidumptype|enum|normal|normal,full|restart|Windows: size of the crash dump written when Exult crashes. full includes all memory (large).
 config/video/ttf/enabled|bool|no||now|Draw the themed menus with run-time TrueType fonts instead of the bundled bitmap fonts. Classic style is not affected.
