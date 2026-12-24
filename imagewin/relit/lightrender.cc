@@ -908,6 +908,16 @@ namespace {
 }    // namespace
 
 bool Light_renderer::init() {
+	{
+		int frames = 2;    // (config/video/relit/frames_in_flight, 1-4.)
+		config->value("config/video/relit/frames_in_flight", frames, 2);
+#ifdef RELIT_CAPTURE_SHIM
+		if (const char* env = SDL_getenv("EXULT_RELIT_FRAMES")) {
+			frames = std::atoi(env);
+		}
+#endif
+		frames_in_flight = std::clamp(frames, 1, max_frames_in_flight);
+	}
 	occlusion_shader = make_shader(device, SHADER(occlusion), 6);
 	ao_shader        = make_shader(device, SHADER(ao), 6);
 	blur_shader      = make_shader(device, SHADER(blur), 5);
@@ -2231,14 +2241,18 @@ bool Light_renderer::prepare(
 	// present doesn't wait, the CPU ran ahead without limit: every frame's cycled upload buffers and textures (about
 	// 55 MB at 1440p) stayed alive until the card caught up, so memory reached 20 GB and the driver stalled for seconds.
 	// An empty command buffer queued now is done when everything submitted before it is.)
-	if (frame_fences[0]) {
+	if (fences_held >= frames_in_flight) {
 		SDL_WaitForGPUFences(device, true, &frame_fences[0], 1);
 		SDL_ReleaseGPUFence(device, frame_fences[0]);
+		for (int i = 1; i < fences_held; ++i) {
+			frame_fences[i - 1] = frame_fences[i];
+		}
+		frame_fences[--fences_held] = nullptr;
 	}
-	frame_fences[0] = frame_fences[1];
-	frame_fences[1] = nullptr;
 	if (SDL_GPUCommandBuffer* fence_cmd = SDL_AcquireGPUCommandBuffer(device)) {
-		frame_fences[1] = SDL_SubmitGPUCommandBufferAndAcquireFence(fence_cmd);
+		if (SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(fence_cmd)) {
+			frame_fences[fences_held++] = fence;
+		}
 	}
 	if (frame.lut != lut_loaded) {
 		load_lut(frame.lut);

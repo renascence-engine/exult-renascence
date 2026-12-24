@@ -748,8 +748,12 @@ private:
 	bool                   sheet_stale        = true;
 	bool                   trees_drawn        = false;    // (The sheet and the front plane are there for this frame.)
 
-	// (changed from f2fdb21: fences of the last two frames, so the CPU never runs more than two frames ahead of the card.)
-	SDL_GPUFence* frame_fences[2] = {nullptr, nullptr};
+	// (changed from f2fdb21: fences of the last frames, oldest first, so the CPU never runs more than frames_in_flight
+	// frames ahead of the card.  1-4, config/video/relit/frames_in_flight.)
+	static constexpr int max_frames_in_flight = 4;
+	SDL_GPUFence*        frame_fences[max_frames_in_flight] = {};
+	int                  frames_in_flight                   = 2;
+	int                  fences_held                        = 0;
 	// The scene the shaders read: the picture's planes with the trees
 	// drawn in (tree.frag): pixels, surface, normals.
 	SDL_Texture*            scene[3]      = {};
