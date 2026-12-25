@@ -40,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamemap.h"
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
+#include "map_edit_undo.h"
 #include "miscinf.h"
 #include "objiter.h"
 #include "objs.h"
@@ -978,6 +979,57 @@ void Map_chunk::remove_egg(Egg_object* egg) {
 }
 
 /*
+ *  Map-editing undo: move an object of this chunk back to its old place in the list, so that
+ *  the map is written in the same order as before the edit.  Flat objects stay before the others.
+ */
+
+void Map_chunk::set_object_index(Game_object* obj, int index) {
+	if (index < 0 || obj->get_chunk() != this) {
+		return;
+	}
+	auto is_flat = [](const Game_object* o) {
+		return !o->get_lift() && !o->get_info().get_3d_height();
+	};
+	const Game_object_shared keep = obj->shared_from_this();
+	objects.remove(keep);
+	// Keep flats first: clamp to the flat or non-flat part of the list.
+	int          num_flats = 0;
+	Game_object* first     = objects.get_first();
+	if (Game_object* each = first) {
+		do {
+			num_flats += is_flat(each) ? 1 : 0;
+			each = each->get_next();
+		} while (each != first);
+	}
+	index           = is_flat(obj) ? std::min(index, num_flats) : std::max(index, num_flats);
+	Game_object* at = first;
+	for (int i = 0; at && i < index; i++) {
+		at = at->get_next();
+		if (at == first) {
+			at = nullptr;
+		}
+	}
+	if (at) {
+		objects.insert_before(keep, at);
+	} else if (first) {
+		objects.append(keep);
+	} else {
+		objects.insert(keep);
+	}
+	// The first non-flat may have changed.
+	first_nonflat     = nullptr;
+	first             = objects.get_first();
+	Game_object* each = first;
+	do {
+		if (!is_flat(each)) {
+			first_nonflat = each;
+			break;
+		}
+		each = each->get_next();
+	} while (each != first);
+}
+
+/*
  *  Remove a game object from this list.  The object's 'chunk' field
  *  is set to nullptr.
  */
@@ -1552,6 +1604,7 @@ void Map_chunk::gravity(
 		// Let drop as far as possible.
 		if (!is_blocked(1, t.tz - 1, foot.x, foot.y, foot.w, foot.h, new_lift, MOVE_ALL_TERRAIN, 100) && new_lift < t.tz) {
 			// Drop & recurse.
+			Map_edit_undo::note_object(obj);
 			obj->move(t.tx, t.ty, new_lift);
 			gravity(foot, obj->get_lift() + obj->get_info().get_3d_height());
 		}

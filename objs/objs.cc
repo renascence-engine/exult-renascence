@@ -44,6 +44,7 @@
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
 #include "items.h"
+#include "map_edit_undo.h"
 #include "objiter.h"
 #include "ordinfo.h"
 #include "ready.h"
@@ -1055,6 +1056,8 @@ void Game_object::update_from_studio(unsigned char* data, int datalen) {
 	// Keeps NPC alive until end of function
 	// Game_object_shared keep = std::move(editing); // He may have chosen
 	// 'Apply', so still editing.
+	const Map_edit_undo::Step undo_step("edit");
+	Map_edit_undo::note_object(obj);
 	gwin->add_dirty(obj);
 	obj->set_shape(shape, frame);
 	gwin->add_dirty(obj);
@@ -1640,6 +1643,7 @@ bool Game_object::set_usecode(int ui, const char* nm) {
  */
 static Chunk_terrain* Terrain_to_edit(Map_chunk* chunk) {
 	if (cheat.in_map_editor()) {
+		Map_edit_undo::note_chunk(chunk->get_map(), chunk->get_cx(), chunk->get_cy());
 		return chunk->get_map()->unshare_chunk_terrain(chunk);
 	}
 	return chunk->get_terrain();

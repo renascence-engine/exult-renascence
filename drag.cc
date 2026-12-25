@@ -39,6 +39,7 @@
 #include "gamewin.h"
 #include "gumpinf.h"
 #include "ignore_unused_variable_warning.h"
+#include "map_edit_undo.h"
 #include "mouse.h"
 #include "paths.h"
 #include "ucmachine.h"
@@ -155,6 +156,9 @@ Dragging_info::Dragging_info(
  */
 Dragging_info::~Dragging_info() {
 	free_item_layer();
+	if (undo_step) {
+		Map_edit_undo::end();
+	}
 }
 
 /*
@@ -197,6 +201,10 @@ bool Dragging_info::start(
 	gwin->get_effects()->remove_text_effects();
 	// Store original pos. on screen.
 	rect = gump ? (obj ? gump->get_shape_rect(obj.get()) : gump->get_dirty()) : gwin->get_shape_rect(obj.get());
+	if (obj) {    // Map-editing: the move is one undo step, ended when this is deleted.
+		undo_step = Map_edit_undo::begin("move");
+		Map_edit_undo::note_object(obj.get());
+	}
 	if (gump) {    // Remove from actual position.
 		if (obj) {
 			int gx = mousex;
@@ -741,6 +749,7 @@ bool Dragging_info::drop(
 		// Need to drop a copy.
 		to_drop_shared = gmap->create_ireg_object(obj->get_shapenum(), obj->get_framenum());
 		to_drop        = to_drop_shared.get();
+		Map_edit_undo::note_object(to_drop);
 		to_drop->modify_quantity(quantity - 1);
 		if (okay_to_move) {    // Make sure copy is okay to take.
 			to_drop->set_flag(Obj_flags::okay_to_take);

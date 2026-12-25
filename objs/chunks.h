@@ -186,6 +186,8 @@ public:
 	void add_egg(Egg_object* egg);    // Add/remove an egg.
 	void remove_egg(Egg_object* egg);
 	void remove(Game_object* remove);    // Remove an object.
+	// Map-editing undo: move an object of this chunk to its old place in the list.
+	void set_object_index(Game_object* obj, int index);
 	// Apply gravity over given area.
 	static void gravity(const TileRect& area, int lift);
 	// Is there a roof? Returns height

@@ -231,6 +231,7 @@ private:
 	// Server data.
 	int                        server_socket;
 	gint                       server_input_tag;
+	bool                       undo_history = false;    // Exult has steps to undo or redo.
 	Msg_callback               waiting_for_server;
 	void*                      waiting_client;
 	std::map<std::string, int> misc_name_map;
@@ -536,6 +537,15 @@ public:
 	// Message from Exult.
 	void info_received(unsigned char* data, int datalen);
 	void set_edit_menu(bool sel, bool clip);
+	// Undo and redo entries: greyed when there is nothing, labelled with the step.
+	void set_undo_menu(bool can_undo, bool can_redo, const char* undo_label, const char* redo_label);
+
+	bool has_undo_history() const {
+		return undo_history;
+	}
+
+	// Ask before an edit that can't be undone clears the undo history.
+	bool okay_to_clear_undo(const char* what);
 	// Preferences.
 	static gboolean on_prefs_background_expose_event(GtkWidget* widget, cairo_t* cairo, gpointer data);
 	void            open_preferences();

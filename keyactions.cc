@@ -48,6 +48,7 @@
 #include "ignore_unused_variable_warning.h"
 #include "items.h"
 #include "keys.h"
+#include "map_edit_undo.h"
 #include "mouse.h"
 #include "palette.h"
 #include "party.h"
@@ -693,6 +694,22 @@ void ActionDeleteObject(const int* params) {
 void ActionDeleteSelected(const int* params) {
 	ignore_unused_variable_warning(params);
 	cheat.delete_selected();
+}
+
+//  { ActionUndo, "Undo the last map edit", true, true, NONE, false },
+void ActionUndo(const int* params) {
+	ignore_unused_variable_warning(params);
+	if (cheat.in_map_editor()) {
+		Map_edit_undo::undo();
+	}
+}
+
+//  { ActionRedo, "Redo the map edit", true, true, NONE, false },
+void ActionRedo(const int* params) {
+	ignore_unused_variable_warning(params);
+	if (cheat.in_map_editor()) {
+		Map_edit_undo::redo();
+	}
 }
 
 //  { ActionMoveSelected, 3, "Move selected", cheat_keys, NONE },

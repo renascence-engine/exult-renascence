@@ -64,6 +64,7 @@
 #include "items.h"
 #include "keyactions.h"
 #include "keys.h"
+#include "map_edit_undo.h"
 #include "mouse.h"
 #include "palette.h"
 #include "party.h"
@@ -1199,8 +1200,11 @@ static void Paint_with_shape(
 			return;
 		}
 	}
-	lasttx                 = tx;
-	lastty                 = ty;
+	lasttx = tx;
+	lastty = ty;
+	if (!dragging) {    // Button down: the stroke is one undo step.
+		Map_edit_undo::begin_stroke(gwin->skip_lift == 0 ? "paint" : "create");
+	}
 	const int        shnum = cheat.get_edit_shape();
 	int              frnum;
 	const SDL_Keymod mod = SDL_GetModState();
@@ -1238,8 +1242,11 @@ static void Paint_with_chunk(
 			return;
 		}
 	}
-	lastcx          = cx;
-	lastcy          = cy;
+	lastcx = cx;
+	lastcy = cy;
+	if (!dragging) {    // Button down: the stroke is one undo step.
+		Map_edit_undo::begin_stroke("chunk");
+	}
 	const int chnum = cheat.get_edit_chunknum();
 	Drop_dragged_chunk(chnum, event.button.x, event.button.y);
 }
@@ -1970,6 +1977,7 @@ static void Handle_event(SDL_Event& event) {
 		} else if (event.button.button == 1) {
 			const uint32 curtime       = SDL_GetTicks();
 			bool         click_handled = false;
+			Map_edit_undo::end_stroke();    // End of a painting stroke.
 			if (dragging) {
 				click_handled = gwin->drop_dragged(x, y, dragged);
 				Mouse::mouse()->set_speed_cursor();
@@ -3457,7 +3465,8 @@ static void Drop_dragged_shape(
 	cheat.clear_selected();    // Remove old selected.
 	gwin->get_map()->set_map_modified();
 	gwin->get_win()->screen_to_game(x, y, false, x, y);
-	const ShapeID sid(shape, frame);
+	const ShapeID             sid(shape, frame);
+	const Map_edit_undo::Step undo_step(gwin->skip_lift == 0 ? "paint" : "create");
 	if (gwin->skip_lift == 0) {    // Editing terrain?
 		int            tx    = (gwin->get_scrolltx() + x / c_tilesize) % c_num_tiles;
 		int            ty    = (gwin->get_scrollty() + y / c_tilesize) % c_num_tiles;
@@ -3469,6 +3478,7 @@ static void Drop_dragged_shape(
 		ty %= c_tiles_per_chunk;
 		const ShapeID curid = ter->get_flat(tx, ty);
 		if (sid.get_shapenum() != curid.get_shapenum() || sid.get_framenum() != curid.get_framenum()) {
+			Map_edit_undo::note_chunk(gwin->get_map(), cx, cy);
 			ter->set_flat(tx, ty, sid);
 			Game_map::set_chunk_terrains_modified();
 			gwin->set_all_dirty();    // ++++++++For now.++++++++++
@@ -3483,7 +3493,8 @@ static void Drop_dragged_shape(
 	cout << "Create shape (" << shape << '/' << frame << ')' << endl;
 	bool                     ireg;    // Create object.
 	const Game_object_shared newobj = Create_object(shape, frame, ireg);
-	Dragging_info            drag(newobj);
+	Map_edit_undo::note_object(newobj.get());
+	Dragging_info drag(newobj);
 	drag.drop(x, y, true);    // (Dels if it fails.)
 }
 
@@ -3504,8 +3515,9 @@ static void Drop_dragged_chunk(
 	// Need chunk-coordinates.
 	const int tx = (gwin->get_scrolltx() + x / c_tilesize) % c_num_tiles;
 	const int ty = (gwin->get_scrollty() + y / c_tilesize) % c_num_tiles;
-	const int cx = tx / c_tiles_per_chunk;
-	const int cy = ty / c_tiles_per_chunk;
+	const int                 cx = tx / c_tiles_per_chunk;
+	const int                 cy = ty / c_tiles_per_chunk;
+	const Map_edit_undo::Step undo_step("chunk");
 	gwin->get_map()->set_chunk_terrain(cx, cy, chunknum);
 	gwin->paint();
 }
@@ -3527,8 +3539,10 @@ static void Drop_dragged_npc(
 	if (!npc) {
 		return;
 	}
-	const Game_object_shared safe_npc = npc->shared_from_this();
-	Game_object_shared       npckeep;
+	const Game_object_shared  safe_npc = npc->shared_from_this();
+	Game_object_shared        npckeep;
+	const Map_edit_undo::Step undo_step("move");
+	Map_edit_undo::note_object(npc);
 	if (npc->is_pos_invalid()) {    // Brand new?
 		npc->clear_flag(Obj_flags::dead);
 	} else {
@@ -3555,7 +3569,8 @@ void Drop_dragged_combo(
 	}
 	cheat.clear_selected();    // Remove old selected.
 	gwin->get_win()->screen_to_game(x, y, false, x, y);
-	const int at_lift = cheat.get_edit_lift();
+	const Map_edit_undo::Step undo_step("create");
+	const int                 at_lift = cheat.get_edit_lift();
 	x += at_lift * 4 - 1;    // Take lift into account, round.
 	y += at_lift * 4 - 1;
 	// Figure tile at mouse pos.
@@ -3579,12 +3594,14 @@ void Drop_dragged_combo(
 			Chunk_terrain* ter   = chunk->get_terrain();
 			ntx %= c_tiles_per_chunk;
 			nty %= c_tiles_per_chunk;
+			Map_edit_undo::note_chunk(gwin->get_map(), cx, cy);
 			ter->set_flat(ntx, nty, sid);
 			Game_map::set_chunk_terrains_modified();
 			continue;
 		}
 		bool                     ireg;    // Create object.
 		const Game_object_shared newobj = Create_object(elem.shape, elem.frame, ireg);
+		Map_edit_undo::note_object(newobj.get());
 		newobj->set_invalid();    // Not in world.
 		newobj->move(ntx, nty, ntz);
 		// Add to selection.

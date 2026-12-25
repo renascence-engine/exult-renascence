@@ -45,6 +45,7 @@
 #include "ios_state.hpp"
 #include "items.h"
 #include "jawbone.h"
+#include "map_edit_undo.h"
 #include "mappatch.h"
 #include "objiter.cc" /* Yes we #include the .cc here on purpose! Please don't "fix" this */
 #include "objiter.h"
@@ -430,9 +431,31 @@ void Game_map::set_chunk_terrain(
 		int cx, int cy,    // Coords. of chunk to change.
 		int chunknum       // New chunk #.
 ) {
+	Map_edit_undo::note_chunk(this, cx, cy);
 	terrain_map[cx][cy] = chunknum;    // Set map.
 	get_chunk_objects(cx, cy);         // Set chunk to it.
 	map_modified = true;
+}
+
+/*
+ *  Map-editing undo: add a template at the end of the list.
+ */
+
+void Game_map::append_terrain(Chunk_terrain* ter) {
+	chunk_terrains->push_back(ter);
+	chunk_terrains_modified = true;
+}
+
+/*
+ *  Map-editing undo: drop the templates from 'count' on.  No chunk may use them.
+ */
+
+void Game_map::truncate_terrains(int count) {
+	while (static_cast<int>(chunk_terrains->size()) > count) {
+		delete chunk_terrains->back();
+		chunk_terrains->pop_back();
+	}
+	chunk_terrains_modified = true;
 }
 
 /*

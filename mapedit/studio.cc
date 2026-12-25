@@ -55,6 +55,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <cstdarg>
 #include <cstdio> /* These are for sockets. */
 #include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <type_traits>
 
@@ -353,6 +354,25 @@ C_EXPORT void on_paste1_activate(GtkMenuItem* menuitem, gpointer user_data) {
 	ExultStudio::get_instance()->send_to_server(Exult_server::paste);
 }
 
+C_EXPORT void on_undo1_activate(GtkMenuItem* menuitem, gpointer user_data) {
+	ignore_unused_variable_warning(menuitem, user_data);
+	ExultStudio::get_instance()->send_to_server(Exult_server::undo);
+}
+
+C_EXPORT void on_redo1_activate(GtkMenuItem* menuitem, gpointer user_data) {
+	ignore_unused_variable_warning(menuitem, user_data);
+	ExultStudio::get_instance()->send_to_server(Exult_server::redo);
+}
+
+C_EXPORT void on_undo_button_clicked(GtkButton* button, gpointer user_data) {
+	ignore_unused_variable_warning(button, user_data);
+	ExultStudio::get_instance()->send_to_server(Exult_server::undo);
+}
+
+C_EXPORT void on_redo_button_clicked(GtkButton* button, gpointer user_data) {
+	ignore_unused_variable_warning(button, user_data);
+	ExultStudio::get_instance()->send_to_server(Exult_server::redo);
+}
 C_EXPORT void on_properties1_activate(GtkMenuItem* menuitem, gpointer user_data) {
 	ignore_unused_variable_warning(menuitem, user_data);
 	unsigned char o = 0;    // 0=npc/egg properties.
@@ -3448,6 +3468,19 @@ void ExultStudio::read_from_server() {
 	case Exult_server::select_status:
 		set_edit_menu(data[0] != 0, data[1] != 0);
 		break;
+	case Exult_server::undo_status: {
+		// can undo, can redo, undo label, redo label (each 0-terminated).
+		if (datalen < 4 || data[datalen - 1] != 0) {
+			break;
+		}
+		const char* undo_label = reinterpret_cast<const char*>(data + 2);
+		const char* redo_label = undo_label + std::strlen(undo_label) + 1;
+		if (redo_label >= reinterpret_cast<const char*>(data + datalen)) {
+			break;
+		}
+		set_undo_menu(data[0] != 0, data[1] != 0, undo_label, redo_label);
+		break;
+	}
 	case Exult_server::play_audio: {
 		// Response from Exult after play_audio request
 		if (datalen < 1) {
@@ -3557,6 +3590,7 @@ bool ExultStudio::connect_to_server() {
 	gamedat_socket_error_reported = false;
 	send_to_server(Exult_server::info);    // Request version, etc.
 	set_edit_menu(false, false);           // For now, init. edit menu.
+	set_undo_menu(false, false, "", "");
 	update_connect_button(true);
 	update_menu_items(true);
 	return true;
@@ -3761,6 +3795,45 @@ void ExultStudio::set_edit_menu(
 	set_sensitive("paste1", clip);
 	set_sensitive("properties1", sel);
 	set_sensitive("basic_properties1", sel);
+}
+
+/*
+ *  Set the undo and redo entries from Exult's undo status.
+ */
+void ExultStudio::set_undo_menu(bool can_undo, bool can_redo, const char* undo_label, const char* redo_label) {
+	undo_history                = can_undo || can_redo;
+	const std::string undo_text = can_undo && *undo_label ? std::string("_Undo ") + undo_label : std::string("_Undo");
+	const std::string redo_text = can_redo && *redo_label ? std::string("_Redo ") + redo_label : std::string("_Redo");
+	if (GtkWidget* item = get_widget("undo1")) {
+		gtk_menu_item_set_label(GTK_MENU_ITEM(item), undo_text.c_str());
+	}
+	if (GtkWidget* item = get_widget("redo1")) {
+		gtk_menu_item_set_label(GTK_MENU_ITEM(item), redo_text.c_str());
+	}
+	if (GtkWidget* button = get_widget("undo_button")) {
+		gtk_widget_set_tooltip_text(button, can_undo ? undo_text.c_str() + 1 : "Nothing to undo");
+	}
+	if (GtkWidget* button = get_widget("redo_button")) {
+		gtk_widget_set_tooltip_text(button, can_redo ? redo_text.c_str() + 1 : "Nothing to redo");
+	}
+	set_sensitive("undo1", can_undo);
+	set_sensitive("undo_button", can_undo);
+	set_sensitive("redo1", can_redo);
+	set_sensitive("redo_button", can_redo);
+}
+
+/*
+ *  Template swap, insert and delete can't be undone, and Exult clears the
+ *  undo history when they are done.  Ask first if there is history to lose.
+ *
+ *  Output: true to go ahead.
+ */
+bool ExultStudio::okay_to_clear_undo(const char* what) {
+	if (!undo_history) {
+		return true;
+	}
+	const std::string msg = std::string(what) + " can't be undone, and it clears the undo history of your map edits.\n\nContinue?";
+	return EStudio::Prompt(msg.c_str(), "Yes", "No") == 0;
 }
 
 /*

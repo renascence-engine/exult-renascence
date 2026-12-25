@@ -74,6 +74,8 @@ void ActionShapeBrowserHelp(const int* params);
 void ActionCreateShape(const int* params);
 void ActionDeleteObject(const int* params);
 void ActionDeleteSelected(const int* params);
+void ActionUndo(const int* params);
+void ActionRedo(const int* params);
 void ActionMoveSelected(const int* params);
 void ActionClearSelected(const int* params);
 void ActionCycleFrames(const int* params);
