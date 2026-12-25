@@ -1037,10 +1037,10 @@ void Cheat::cycle_selected_frame(int direction) {
 	const Map_edit_undo::Step undo_step("frame");
 	for (auto& it : selected) {
 		Game_object* obj          = it.get();
-		Map_edit_undo::note_object(obj);
 		int          maxFrames    = obj->get_num_frames();
 		int          currentFrame = obj->get_framenum();
 		int          newFrame     = currentFrame + direction;
+		Map_edit_undo::note_object(obj);
 
 		if (newFrame >= maxFrames) {
 			newFrame = 0;

@@ -373,6 +373,7 @@ C_EXPORT void on_redo_button_clicked(GtkButton* button, gpointer user_data) {
 	ignore_unused_variable_warning(button, user_data);
 	ExultStudio::get_instance()->send_to_server(Exult_server::redo);
 }
+
 C_EXPORT void on_properties1_activate(GtkMenuItem* menuitem, gpointer user_data) {
 	ignore_unused_variable_warning(menuitem, user_data);
 	unsigned char o = 0;    // 0=npc/egg properties.

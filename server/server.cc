@@ -328,8 +328,8 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	}
 	case Exult_server::swap_terrain: {
-		const int tnum = little_endian::Read2(ptr);
 		Map_edit_undo::clear(true);    // Template swap, insert and delete can't be undone.
+		const int      tnum = little_endian::Read2(ptr);
 		const bool     okay = Game_map::swap_terrains(tnum);
 		unsigned char* wptr = &data[2];
 		Write1(wptr, okay ? 1 : 0);
@@ -337,9 +337,9 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	}
 	case Exult_server::insert_terrain: {
+		Map_edit_undo::clear(true);
 		const int      tnum = little_endian::Read2s(ptr);
 		const bool     dup  = Read1(ptr) != 0;
-		Map_edit_undo::clear(true);
 		const bool     okay = Game_map::insert_terrain(tnum, dup);
 		unsigned char* wptr = &data[3];
 		Write1(wptr, okay ? 1 : 0);
@@ -347,8 +347,8 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	}
 	case Exult_server::delete_terrain: {
-		const int tnum = little_endian::Read2s(ptr);
 		Map_edit_undo::clear(true);
+		const int      tnum = little_endian::Read2s(ptr);
 		const bool     okay = Game_map::delete_terrain(tnum);
 		unsigned char* wptr = &data[2];
 		Write1(wptr, okay ? 1 : 0);

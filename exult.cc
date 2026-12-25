@@ -3512,12 +3512,12 @@ static void Drop_dragged_chunk(
 	gwin->get_win()->screen_to_game(x, y, false, x, y);
 	cout << "Last drag pos: (" << x << ", " << y << ')' << endl;
 	cout << "Set chunk (" << chunknum << ')' << endl;
+	const Map_edit_undo::Step undo_step("chunk");
 	// Need chunk-coordinates.
 	const int tx = (gwin->get_scrolltx() + x / c_tilesize) % c_num_tiles;
 	const int ty = (gwin->get_scrollty() + y / c_tilesize) % c_num_tiles;
-	const int                 cx = tx / c_tiles_per_chunk;
-	const int                 cy = ty / c_tiles_per_chunk;
-	const Map_edit_undo::Step undo_step("chunk");
+	const int cx = tx / c_tiles_per_chunk;
+	const int cy = ty / c_tiles_per_chunk;
 	gwin->get_map()->set_chunk_terrain(cx, cy, chunknum);
 	gwin->paint();
 }
