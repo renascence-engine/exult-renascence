@@ -1,0 +1,13 @@
+# Charset oracle scene: a sign (S7). Needs STYLE W H SHOTS TAG. The UTF-8 e-acute is converted to a frame byte, as display_runes does.
+# mod: uic
+# timeout: 90
+display ${W} ${H}
+pause-world on
+wait 1500
+style ${STYLE}
+wait 300
+sign-read 49 CAFé|THE SERPENT ISLE
+wait 600
+shot ${SHOTS}/${TAG}-sign.png
+game-click 160 100
+wait 500

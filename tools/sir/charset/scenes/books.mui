@@ -1,0 +1,20 @@
+# Charset oracle scene: classic and themed books and scrolls (S8, S9), including frame bytes above 127 ("markup").
+# Needs STYLE W H SHOTS TAG TURN.
+# mod: uic
+# timeout: 120
+display ${W} ${H}
+pause-world on
+wait 1500
+set-config config/gameplay/books/style themed
+style ${STYLE}
+wait 300
+book-read book markup
+wait 600
+shot ${SHOTS}/${TAG}-book-markup.png
+key escape
+wait 500
+book-read scroll short
+wait 600
+shot ${SHOTS}/${TAG}-scroll-short.png
+key escape
+wait 500

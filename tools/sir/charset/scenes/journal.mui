@@ -1,0 +1,14 @@
+# Charset oracle scene: the Quest Journal (S10). Needs STYLE W H SHOTS TAG.
+# styles: ultima modern
+# mod: uicq
+# timeout: 90
+display ${W} ${H}
+pause-world on
+wait 1500
+style ${STYLE}
+wait 300
+open quests
+wait 800
+shot ${SHOTS}/${TAG}-journal.png
+key escape
+wait 400

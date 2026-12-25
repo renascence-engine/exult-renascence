@@ -1,0 +1,16 @@
+# Charset oracle scene: the save window and its name entry (S13, S17). Needs STYLE W H SHOTS TAG.
+# styles: ultima modern
+# mod: uic
+# timeout: 90
+display ${W} ${H}
+pause-world on
+wait 1500
+style ${STYLE}
+wait 300
+open journey save
+wait 800
+type Caf
+wait 100
+shot ${SHOTS}/${TAG}-save-entry.png
+key escape
+wait 400

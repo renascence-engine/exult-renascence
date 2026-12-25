@@ -1,0 +1,21 @@
+# Seed rows for data/charset/legacy_overlay.txt (charset design D2 rule 6, revision 7).
+# Format: surface game language fonts_mode byte -> code point
+#   game          bg | si | any
+#   language      the game's own language (Game::get_game_language()): en | fr | de | es | any
+#   fonts_mode    disabled | not-disabled   (config/gameplay/fonts == "disabled" or not)
+#   byte          hex frame byte as it is stored after TextScroller::load_from_stream
+# Source of truth: translate_menu_font_chars in txtscroll.cc. With fonts != disabled it turns the
+# TM and copyright bytes into frames 0x8C and 0x8D; with fonts == disabled it returns early and the
+# raw bytes stay, and they differ by game and language.
+S16 any any not-disabled 8C -> U+2122
+S16 any any not-disabled 8D -> U+00A9
+S16 si  any disabled     01 -> U+2122
+S16 si  any disabled     02 -> U+00A9
+S16 bg  en  disabled     01 -> U+2122
+S16 bg  en  disabled     02 -> U+00A9
+S16 bg  es  disabled     01 -> U+2122
+S16 bg  es  disabled     02 -> U+00A9
+S16 bg  fr  disabled     0F -> U+2122
+S16 bg  fr  disabled     1F -> U+00A9
+S16 bg  de  disabled     03 -> U+2122
+S16 bg  de  disabled     04 -> U+00A9

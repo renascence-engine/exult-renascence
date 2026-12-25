@@ -1,0 +1,17 @@
+# Charset oracle scene: a conversation (S1 lines, S2 answers, S3 names). Needs STYLE W H SHOTS TAG.
+# mod: uic
+# timeout: 90
+display ${W} ${H}
+pause-world on
+wait 2500
+inv-gump free-avatar
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+talk Stefano
+wait 800
+shot ${SHOTS}/${TAG}-conversation-1.png
+key space
+wait 500
+shot ${SHOTS}/${TAG}-conversation-2.png
+conv-choose-key bye
+wait 800

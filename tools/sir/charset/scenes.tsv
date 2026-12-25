@@ -1,0 +1,15 @@
+# scene	surfaces	styles	harness	note
+options	S11,S12,S15	classic ultima modern	scenes/options.mui	Options window in each style (Mui TrueType path is the default face)
+conversation	S1,S2,S3	classic ultima modern	scenes/conversation.mui	talk Stefano, first two pages
+books	S8,S9	classic ultima modern	scenes/books.mui	book and scroll with frame bytes above 127 ("markup" sample)
+sign	S7	classic ultima modern	scenes/sign.mui	sign-read (new self-test command), e-acute converted as display_runes does
+world-text	S4,S21	classic ultima modern	scenes/world-text.mui	text-bark and text-center (new self-test commands); the bark may be off screen at some sizes, the centre message is the pinned part
+journal	S10	ultima modern	scenes/journal.mui	Quest Journal (mod uicq carries quests.txt)
+cheats	S11	ultima modern	scenes/cheats.mui	themed cheat window
+save-entry	S13,S17	ultima modern	scenes/save-entry.mui	save window and typed name
+start-menu	S12	none	none	needs a menu harness (--nomenu skips it); added in phase 3 (AC-5c)
+credits-intro	S16	none	none	TextScroller and playscene; needs a harness; added in phase 4 (AC-2c)
+classic-cheat-screen	S11	none	none	cheat_screen.cc blocks with no script hook; phase 6
+classic-save-gump	S13	none	none	Newfile_gump in Classic; phase 7
+tts	S18	none	none	audio only; covered by Speech_test and tts_barks_test
+tools	S19	none	none	command-line tools; phase 8

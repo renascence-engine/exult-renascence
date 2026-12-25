@@ -1,0 +1,14 @@
+# Captures that differ between two runs of the same binary, so oracle-compare.sh leaves them out. One file name per line.
+# Each has a reason; remove the line when the cause is gone. Everything else must be byte-identical.
+# the text caret of the themed name field blinks on wall-clock time
+modern-960x600-save-entry.png
+# the themed dialogue panel animates its portrait or continue marker on wall-clock time
+modern-960x600-conversation-1.png
+modern-960x600-conversation-2.png
+# a creature near the bottom right still moves while the world is paused (the differing box is 70 x 60 pixels at 699,465)
+classic-960x600-world-text.png
+ultima-960x600-world-text.png
+modern-960x600-world-text.png
+# the classic conversation face animates on wall-clock time
+classic-960x600-conversation-1.png
+classic-960x600-conversation-2.png

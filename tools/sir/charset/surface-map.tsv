@@ -1,0 +1,72 @@
+# path	surfaces	class	note
+# Every file that calls the Font family (the V9 grep), or Mui_text_font or Mui_painter, has a row. tools/sir/check-charset-phase0.sh fails on a file with no row.
+audio/soundtest.cc	S20	ui	developer tool, English only
+browser.cc	S20	ui	shape browser
+cheat_screen.cc	S11	ui	cheat screens are S11
+cheat_screen_actors.cc	S11	ui	cheat screens are S11
+effects.cc	S4,S21	world,ui	Text_effect (barks) and Effects_manager::center_text
+exultmenu.cc	S12	ui	Exult start menu
+game.cc	S16	story	end-game credits (exultendfont)
+gamemgr/bggame.cc	S13,S16	ui,story	avatar name entry and Black Gate intro text
+gamemgr/sigame.cc	S16	story	Serpent Isle intro and end text
+gamerend.cc	S5	world	item name labels
+gamewin.cc	S21	ui	"Saving game" painted directly, not through center_text
+gumps/Actor_gump.cc	S3	story	NPC name in the stats gump
+gumps/AdvancedOptions_gump.cc	S12	ui	
+gumps/AudioOptions_gump.cc	S12	ui	
+gumps/CombatStats_gump.cc	S12	ui	
+gumps/ConfigSetting_widget.cc	S12	ui	
+gumps/Container_list_gump.cc	S5,S12	ui	container titles and item names
+gumps/Custom_bar.cc	S14	ui	shortcut bar and overlay text
+gumps/DropDown_widget.cc	S12	ui	
+gumps/Dynamic_list_widget.cc	S12	ui	
+gumps/Dynamic_text_widget.cc	S12	ui	
+gumps/File_gump.cc	S13	ui	save list
+gumps/GameDisplayOptions_gump.cc	S12	ui	language and fonts rows live here today
+gumps/GameEngineOptions_gump.cc	S12	ui	
+gumps/Gump_manager.cc	S12	ui	right-aligned number
+gumps/Gump_skin.cc	S12	ui	
+gumps/InputOptions_gump.cc	S12	ui	
+gumps/Mixer_gump.cc	S12	ui	
+gumps/Modal_gump.cc	S12	ui	popup message
+gumps/Mui_font.cc	S11	ui	Mui_text_font adaptor
+gumps/Newfile_gump.cc	S13	ui	save name entry
+gumps/Notebook_gump.cc	S17	ui	player-typed notes
+gumps/Paperdoll_gump.cc	S3	story	NPC name under the paperdoll
+gumps/Sign_gump.cc	S7	story	decor fonts
+gumps/Spellbook_gump.cc	S6	ui	spell names
+gumps/Stats_gump.cc	S3,S12	story,ui	NPC name nested in a UI gump
+gumps/StringList_widget.cc	S12	ui	
+gumps/Text_button.cc	S12	ui	
+gumps/Text_gump.cc	S8	story	books and scrolls
+gumps/UIOptions_gump.cc	S12	ui	
+gumps/VideoOptions_gump.cc	S12	ui	
+gumps/Yesno_gump.cc	S12	ui	
+menulist.cc	S12	ui	Exult start menu widgets
+party.cc	S21	ui	party messages through add_text
+perf.cc	S20	ui	performance overlay
+playscene.cc	S16	story	intro and subtitle text
+shapeid.cc	S12	ui	Shape_manager::paint_text forwarders
+shapes/font.cc	S12	ui	the Font class itself
+txtscroll.cc	S16	story	credits and quotes scroller
+usecode/conversation.cc	S1,S2	story	classic conversation text box and answers
+gumps/Hires_overlay.cc	S14	ui	Mui_text_font user
+gumps/Inventory_gump.cc	S11	ui	Mui_painter user
+gumps/Mui_book.cc	S9	story	readable books
+gumps/Mui_cheats.cc	S11	ui	
+gumps/Mui_codex_section.cc	S10	story,ui	
+gumps/Mui_config_editor.cc	S11	ui	
+gumps/Mui_dialogue.cc	S1,S2,S3	story	themed conversation
+gumps/Mui_item_tip.cc	S5	ui	
+gumps/Mui_journey_log.cc	S13,S17	ui	
+gumps/Mui_keys_editor.cc	S11	ui	
+gumps/Mui_options.cc	S11	ui	
+gumps/Mui_painter.cc	S11	ui	
+gumps/Mui_paperdoll.cc	S3,S11	ui	
+gumps/Mui_quest_journal.cc	S10	story,ui	
+gumps/Mui_selftest.cc	S20	ui	test driver
+gumps/Mui_ttf_test.cc	S20	ui	unit test
+gumps/Mui_widgets.cc	S11,S13	ui	text widget and list
+gumps/Mui_window.cc	S11	ui	
+gumps/Mui_world_icons.cc	S11	ui	
+gumps/Mui_world_map.cc	S11	ui	

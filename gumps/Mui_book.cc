@@ -24,7 +24,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_selftest.h"
 #include "Pad_logic.h"
 #include "Scroll_gump.h"
+#include "Sign_gump.h"
 #include "Text_gump.h"
+#include "exult.h"
+#include "font_map.h"
 #include "gamewin.h"
 #include "mouse.h"
 #include "ucinternal.h"
@@ -446,6 +449,7 @@ void Mui_book_window::read(Text_gump* source) {
 /*
  *  Self-test commands (tools/mui/tests/book.mui).
  *    book-read book|scroll TEXT [FONT]   run the usecode path (set_book, show_pending_text) on a sample text
+ *    sign-read SHAPE LINE|LINE...        show a Sign_gump the way display_runes does (waits for a click)
  *    book-callbacks                      log the page-shown callback of the next window
  *    expect-book WHAT VALUE              see the code below
  */
@@ -480,7 +484,7 @@ namespace {
 }    // namespace
 
 bool Mui_book_window::run_command(const std::string& cmd, const std::string& rest, Mui_window* win) {
-	if (cmd != "book-read" && cmd != "book-callbacks" && cmd != "book-settings" && cmd != "expect-book") {
+	if (cmd != "book-read" && cmd != "sign-read" && cmd != "book-callbacks" && cmd != "book-settings" && cmd != "expect-book") {
 		return false;
 	}
 	auto&              st = tstate();
@@ -513,6 +517,35 @@ bool Mui_book_window::run_command(const std::string& cmd, const std::string& res
 		st.last_themed = uc->selftest_read_book(g);
 		st.sessions++;
 		std::cout << "MUI-TEST info book session " << st.sessions << " ended" << std::endl;
+	} else if (cmd == "sign-read") {
+		// The usecode path of display_runes (intrinsics.cc): a Sign_gump with the lines, then a wait for a click.
+		int shape = 0;
+		args >> shape;
+		std::string lines;
+		std::getline(args, lines);
+		const auto b = lines.find_first_not_of(' ');
+		lines        = b == std::string::npos ? std::string() : lines.substr(b);
+		std::vector<std::string> parts;
+		std::string              cur;
+		for (char c : lines) {
+			if (c == '|') {
+				parts.push_back(cur);
+				cur.clear();
+			} else {
+				cur += c;
+			}
+		}
+		parts.push_back(cur);
+		Sign_gump sign(shape, int(parts.size()));
+		for (size_t i = 0; i < parts.size(); i++) {
+			translate_usecode_text(parts[i]);    // as display_runes does
+			sign.add_text(int(i), parts[i]);
+		}
+		int x = 0;
+		int y = 0;
+		Get_click(x, y, Mouse::hand, nullptr, false, &sign);
+		Game_window::get_instance()->paint();
+		std::cout << "MUI-TEST info sign session ended" << std::endl;
 	} else if (cmd == "expect-book") {
 		std::string what;
 		args >> what;

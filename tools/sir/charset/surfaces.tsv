@@ -1,0 +1,37 @@
+# id	name	origin	class	file	anchor (fixed string that must occur in the file)	note
+S1	Conversation lines	story	story	usecode/conversation.cc	void Conversation::show_npc_message(const char* msg)	classic text box via Font; themed via Mui_dialogue
+S1	Conversation lines	story	story	gumps/Mui_dialogue.cc	Mui_dialogue::Mui_dialogue(	themed panel
+S2	Conversation answers	story	story	usecode/conversation.cc	void Conversation::add_answer(const char* str)	answers stored converted
+S3	Speaker and NPC names	story	story	gumps/Stats_gump.cc	act->get_name()	nested story scope in a UI gump
+S3	Speaker and NPC names	story	story	gumps/Actor_gump.cc	sman->paint_text(2, text,	
+S4	Barks	story	world	effects.cc	Text_effect::Text_effect(	layer at text_effect_layer_z
+S5	Item and object names	story	world or UI	gamerend.cc	paint_text(2, text, xoff + 2, yoff + 2)	world label
+S5	Item and object names	story	world or UI	objs/objnames.cc	string Game_object::get_name() const	composed string (M6)
+S6	Spell names	story	UI	gumps/Spellbook_gump.cc	sman->paint_text(5, text,	
+S7	Signs and plaques	story	story + decor	gumps/Sign_gump.cc	void Sign_gump::paint()	font choice by runtime predicate
+S8	Classic books and scrolls	story	story	gumps/Text_gump.cc	int Text_gump::paint_page(const TileRect& box, int start)	
+S9	Readable books	story	story	gumps/Mui_book.cc	Font_map::to_unicode	themed book window
+S10	Journal, Codex, Library	story (mod data)	story body, UI headings	gumps/Mui_quest_journal.cc	int paint_state(Mui_painter& p	
+S10	Journal, Codex, Library	story (mod data)	story body, UI headings	gumps/Mui_codex_section.cc	Mui_codex_section::Mui_codex_section(	
+S11	Mui themed windows	UI	UI	gumps/Mui_window.cc	void Mui_window::paint_gump_box(	dispatch point for the Text_scope
+S11	Mui themed windows	UI	UI	gumps/Mui_font.cc	Mui_text_font::Mui_text_font(std::shared_ptr<Mui_ttf_face> face	adaptor
+S12	Classic gumps and menus	UI	UI	shapes/font.cc	int Font::paint_text(	adaptor
+S12	Classic gumps and menus	UI	UI	gumps/Gump_manager.cc	void Gump_manager::paint(bool modal)	dispatch point for the Text_scope
+S12	Classic gumps and menus	UI	UI	exultmenu.cc	BaseGameInfo* ExultMenu::run()	start menu
+S13	Save names, name entry	user text	UI	gumps/Newfile_gump.cc	void Newfile_gump::paint()	
+S13	Save names, name entry	user text	UI	gamemgr/bggame.cc	max_name_len	avatar name entry
+S14	Shortcut bar, overlays	UI	UI	gumps/Custom_bar.cc	sink->text(t.c_str(), tx, ty,	
+S15	exultmsg messages	UI	UI	files/msgfile.cc	Text_msg_file_reader::Text_msg_file_reader(IDataSource& in	load-time translator
+S15	exultmsg messages	UI	UI	shapes/items.cc	void Setup_text(bool si, bool expansion, bool sibeta, Game_Language language, bool use_special_chars)	vectors
+S16	Credits, intro, end text	story	story	txtscroll.cc	static void translate_menu_font_chars(std::string& line)	load-time remap
+S16	Credits, intro, end text	story	story	playscene.cc	font->draw_text(win->get_ib8(), x, y, parsed.text.c_str())	subtitles
+S17	Notebook, journey log	user text	UI	gumps/Notebook_gump.cc	void Notebook_gump::paint()	
+S18	Read Aloud (TTS)	story and UI	none	audio/Tts.cc	void Tts::say(const std::string& game_text, Speech_kind kind, const std::string& speaker_label)	
+S18	Read Aloud (TTS)	story and UI	none	audio/Voice_player.cc	translate_font_hex_to_utf8	per-byte loop
+S19	Studio and tools	tool	none	shapes/fontgen.cc	HAVE_FREETYPE2	Studio font baking
+S19	Studio and tools	tool	none	tools/textpack.cc	main(	textpack
+S20	Developer text	UI	UI	perf.cc	paint_text_fixedwidth	performance overlay
+S20	Developer text	UI	UI	browser.cc	paint_text	shape browser
+S20	Developer text	UI	UI	audio/soundtest.cc	paint_text	sound test
+S21	Centre-screen status messages	UI	UI	effects.cc	void Effects_manager::center_text(const char* msg)	text effect with surface S21
+S21	Centre-screen status messages	UI	UI	gamewin.cc	Strings::SavingGame()	painted directly, not through center_text

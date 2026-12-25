@@ -63,6 +63,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "environment.h"
 #include "exult.h"
 #include "fnames.h"
+#include "font_map.h"
 #include "game.h"
 #include "gameclk.h"
 #include "gamedoctor.h"
@@ -3171,6 +3172,21 @@ namespace {
 			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
 			const std::string got = qw ? qw->codex_dump() : "no Quest Journal";
 			expect(got.find(rest) == std::string::npos, "codex detail lacks " + rest, got);
+		} else if (cmd == "text-bark" || cmd == "text-center") {
+			// text-bark TEXT: a bark over the avatar, as item_say makes (Text_effect on the world layer).
+			// text-center TEXT: a centre-screen status message (Effects_manager::center_text, surface S21).
+			// Both are non-blocking; the text-surface captures of tools/sir/charset use them.
+			std::string t = rest;
+			translate_usecode_text(t);    // as item_say and the status messages do
+			if (cmd == "text-bark") {
+				Actor* av = gwin->get_main_actor();
+				expect(av != nullptr, "text-bark needs an avatar", "no avatar");
+				if (av) {
+					gwin->get_effects()->add_text(t.c_str(), av);
+				}
+			} else {
+				gwin->get_effects()->center_text(t.c_str());
+			}
 		} else if (cmd == "text-effect-unplaced") {
 			// text-effect-unplaced SHAPE: a text effect for an item that is not on the map (no chunk). Its position must
 			// start at zero; it used to read its own uninitialised position (a garbage rectangle).

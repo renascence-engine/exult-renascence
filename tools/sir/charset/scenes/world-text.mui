@@ -1,0 +1,12 @@
+# Charset oracle scene: a bark (S4) and a centre-screen status message (S21). Needs STYLE W H SHOTS TAG.
+# mod: uic
+# timeout: 90
+display ${W} ${H}
+wait 1500
+style ${STYLE}
+wait 300
+pause-world on
+text-bark Hello, traveller. Café?
+text-center Game saved
+shot ${SHOTS}/${TAG}-world-text.png
+wait 200

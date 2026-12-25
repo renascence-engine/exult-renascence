@@ -1,0 +1,14 @@
+# Charset oracle scene: the cheat window (S11) and the classic cheat screen. Needs STYLE W H SHOTS TAG.
+# styles: ultima modern
+# mod: uic
+# timeout: 90
+display ${W} ${H}
+pause-world on
+wait 1500
+style ${STYLE}
+wait 300
+open cheats
+wait 800
+shot ${SHOTS}/${TAG}-cheats.png
+key escape
+wait 400

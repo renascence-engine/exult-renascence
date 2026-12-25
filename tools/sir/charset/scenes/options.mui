@@ -1,0 +1,13 @@
+# Charset oracle scene: Options window (surfaces S11, S12, S15). Needs STYLE W H SHOTS TAG in the environment.
+# mod: uic
+# timeout: 90
+display ${W} ${H}
+pause-world on
+wait 1500
+style ${STYLE}
+wait 300
+open options
+wait 800
+shot ${SHOTS}/${TAG}-options.png
+key escape
+wait 400
