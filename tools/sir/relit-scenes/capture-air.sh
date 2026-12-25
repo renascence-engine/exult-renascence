@@ -8,7 +8,7 @@
 set -u
 cd "$(dirname "$0")"
 EXE=$1 OUT=$2 SET=${3:-all} GAMES=${4:-both}
-PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -File run-scenes.ps1 -Phase air -SeaOff -Exe $EXE -Out $OUT"
+PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -File run-scenes.ps1 -Phase air -SeaOff -Exe $EXE -Out $OUT ${PATCH:+-PatchDir $PATCH} ${DATA:+-DataPath $DATA -NoCrc}"
 names() {    # names <game> <set>
 	awk -F'\t' -v g="$1" -v s="$2" '!/^#/ && NF > 8 && $7 == g && $9 == s { printf "%s%s", sep, $1; sep = "," }' scenes-air.tsv
 }

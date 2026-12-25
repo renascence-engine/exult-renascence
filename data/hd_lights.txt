@@ -1214,3 +1214,4 @@ magic    639 own 3                       # @overlay: death vortex
 hearth   442 831 664 712 872             # @overlay: fireplaces, baking hearth, stoves. Smoke rises through the roof a
 fire     289 825                         # @overlay: open fires and fire pits (smoke when out of doors)
 dusted   309 315                         # @overlay: dead trees and fallen trunks. seen: Moonshade 26+5+10+4
+magic    649 own 1                       # @overlay: artifact (game light flag, no row in theirs). seen: Moonshade 7, Ice Plains 1

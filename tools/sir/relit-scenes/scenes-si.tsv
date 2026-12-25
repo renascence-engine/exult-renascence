@@ -11,4 +11,22 @@ si-ice-cave	1432	735	0	12:00,18:30,23:00	Ice cave		3
 si-lava	1500	2580	0	12:00,18:30,23:00	Furnace lava		3
 si-deep-forest	600	1900	0	12:00,18:30,23:00	Deep forest		3
 si-beach	478	2483	0	12:00,18:30,23:00	Start beach		3
+si-fawn-north	950	1720	0	12:00,18:30,23:00	Fawn north		3
+si-seminarium	2386	2085	0	12:00,18:30,23:00	Seminarium		3
+si-mad-mage-isle	2068	1323	0	12:00,18:30,23:00	Mad Mage Isle		3
+si-shamino-castle	1826	627	0	12:00,18:30,23:00	Shamino's castle		3
+si-bull-tower	1020	2090	0	12:00,18:30,23:00	Bull Tower		3
+si-goblin-village	715	1340	0	12:00,18:30,23:00	Goblin village		3
+si-gwani-village	1160	838	0	12:00,18:30,23:00	Gwani village		3
+si-draygan-camp	1585	1100	0	12:00,18:30,23:00	Draygan's camp		3
+si-start-ship	398	2483	1	12:00,18:30,23:00	Start ship (z=1)		3
+si-icebergs	672	546	0	12:00,18:30,23:00	Icebergs		3
+si-icy-sea	607	287	0	12:00,18:30,23:00	Icy sea		3
+si-moonshade-meadow	2208	1763	0	12:00,18:30,23:00	Moonshade meadow		3
+si-dream-world	2918	1079	0	12:00,18:30,23:00	Dream world		3
+si-fawn-house	1019	1634	0	06:00,12:00,18:30,23:00	Fawn house beside the wall-782 lamps, Avatar inside so the roof is hidden	house	3
+si-monitor-house	883	2579	0	06:00,12:00,18:30,23:00	Monitor house, Avatar inside so the roof is hidden	house	3
+si-moonshade-house	2247	1807	0	06:00,12:00,18:30,23:00	Moonshade building, Avatar inside so the roof is hidden	house	3
+si-sleeping-bull-inn	1274	2251	0	06:00,12:00,18:30,23:00	Sleeping Bull interior, Avatar inside so the roof is hidden	house	3
+si-fawn-782	1017	1647	0	23:00	Fawn wall-782 lamps, night (stills only)		3
 si-party-unplaced	975	2551	0	23:00	Party member off the map carrying a light (crash regression, no reference dump)		x
