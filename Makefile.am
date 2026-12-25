@@ -506,6 +506,14 @@ TESTS += sleep_time_test
 sleep_time_test_SOURCES = sleep_time_core.cc sleep_time_core.h sleep_time_test.cc
 sleep_time_test_CPPFLAGS = $(AM_CPPFLAGS)
 
+# Charset and font system, phase 0: pins on the base source facts the design depends on, and the reference
+# models (route table, credits overlay, layer z order). No game state, no SDL.
+check_PROGRAMS += charset_phase0_test
+TESTS += charset_phase0_test
+charset_phase0_test_SOURCES = charset_phase0_test.cc
+charset_phase0_test_CPPFLAGS = $(AM_CPPFLAGS) -DCHARSET_SRCDIR=\"$(abs_srcdir)\"
+EXTRA_DIST += tests/sir/charset/legacy_overlay_seed.txt tools/sir/charset/surface-map.tsv tools/sir/charset/surfaces.tsv \
+	tools/sir/charset/scenes.tsv tools/sir/charset/oracle-run.sh tools/sir/charset/oracle-compare.sh
 if MACOSX
 include $(srcdir)/macosx/macosx.am
 else
