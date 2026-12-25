@@ -104,7 +104,7 @@ Rule 10 and 11 checks run once for the batch, on merge 63e360709:
 - The HUD's size follows the UI layer settings (`config/video/ui`). With the default fixed UI frame (420x263, "Full") the HUD on a 4K screen is about 10.8 display pixels per game pixel, so the 4x art is resampled up by 2.7 (still far finer than the 10.8x blow-up before). On Auto (James's settings) the ratio is the game area's, 4 at 960x540 on 4K, and the 4x art draws 1:1.
 - The party display repaints when the gumps repaint, as the stock one does; each native pass refills the layer (cached sprites, so a pass is cheap; see Timings).
 - Run-time scaling uses Scale2x/Scale3x, not hand-cleaned art. Hand-cleaning faces needs a full set in a patch folder.
-- `feature/health-bars` (foe bars) is not on `sir-integration` yet, so the two were not run together. They share no code: foe bars are drawn on the world in `Game_window::paint_health_bars`, outside any HUD pass, where `Hires_sink::current()` is null. A merge-tree test against `feature/health-bars` gives the same conflicts as the base (all from the different base of that branch), none from this feature.
+- `feature/health-bars` (foe bars) was merged in batch 22, before this feature (batch 24), but the two were not run together in one scenario. They share no code: foe bars are drawn on the world in `Game_window::paint_health_bars`, outside any HUD pass, where `Hires_sink::current()` is null. A merge-tree test against `feature/health-bars` gives the same conflicts as the base (all from the different base of that branch), none from this feature.
 - The classic stock Options gumps have no row (themed Options only, as the other Edition rows).
 
 ## What's next
