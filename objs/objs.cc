@@ -1671,9 +1671,11 @@ void Terrain_game_object::enter_template(Map_chunk* to) {
  */
 void Terrain_game_object::move(int newtx, int newty, int newlift, int newmap) {
 	const bool caching_out = chunk ? chunk->get_map()->is_caching_out() : false;
-	if (!caching_out && chunk) {
-		chunk->get_map()->set_map_modified();
-		leave_template(chunk);
+	if (!caching_out) {
+		gwin->get_map()->set_map_modified();
+		if (chunk) {
+			leave_template(chunk);
+		}
 	}
 	Game_object::move(newtx, newty, newlift, newmap);
 	if (chunk && !caching_out) {
