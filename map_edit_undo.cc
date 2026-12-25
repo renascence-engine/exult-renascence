@@ -185,6 +185,10 @@ namespace {
 		return p;
 	}
 
+	class Object_action;
+	// Objects redone by the current redo, to be put in their list places afterwards.
+	std::vector<Object_action*> redone;
+
 	/*
 	 *  One object's change.
 	 */
@@ -245,11 +249,40 @@ namespace {
 			apply(before, true);
 		}
 
-		// Redo repeats the edit, so objects go where the edit put them.
+		// Each object's place in its list is set once all of them are back (see settle()).
 		void redo() override {
 			apply(after, false);
+			redone.push_back(this);
+		}
+
+		int after_index() const {
+			return after.index;
+		}
+
+		// Put the object in its list place after the edit.
+		void settle() {
+			Game_object* o = obj.get();
+			if (after.where == Obj_place::world && o->get_chunk()) {
+				o->get_chunk()->set_object_index(o, after.index);
+			} else if (after.where == Obj_place::inside && o->get_owner()) {
+				Move_in_list(o->get_owner()->get_objects(), o, after.index);
+			}
 		}
 	};
+
+	/*
+	 *  After a redo: the list places were recorded with every change done, so
+	 *  set them lowest first.
+	 */
+	void Settle_redone() {
+		std::stable_sort(redone.begin(), redone.end(), [](const Object_action* a, const Object_action* b) {
+			return a->after_index() < b->after_index();
+		});
+		for (auto* act : redone) {
+			act->settle();
+		}
+		redone.clear();
+	}
 
 	/*
 	 *  The template changes of one step: template numbers of chunks, the
@@ -542,10 +575,12 @@ bool Map_edit_undo::undo() {
 bool Map_edit_undo::redo() {
 	Map_undo_stack&   stack = get_stack();
 	const std::string label = stack.redo_label();
+	redone.clear();
 	if (!stack.redo()) {
 		Show(Strings::NothingToRedo());
 		return false;
 	}
+	Settle_redone();
 	After_apply();
 	Show(Strings::Redone(), label);
 	send_status();
