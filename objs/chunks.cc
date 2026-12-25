@@ -695,6 +695,14 @@ Map_chunk::Map_chunk(
 		  ice_dungeon(0x00), dungeon_levels(nullptr), cache(nullptr), roof(0), cx(chunkx), cy(chunky), selected(false) {}
 
 /*
+ *  Point at a copy of the terrain without touching the terrain objects.
+ */
+void Map_chunk::swap_terrain(Chunk_terrain* ter) {
+	terrain->remove_client();
+	terrain = ter;
+	terrain->add_client();
+}
+/*
  *  Set terrain.  Even if the terrain is the same, it still reloads the
  *  'flat' objects.
  */

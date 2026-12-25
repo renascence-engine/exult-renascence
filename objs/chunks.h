@@ -180,6 +180,8 @@ public:
 	}
 
 	void set_terrain(Chunk_terrain* ter);
+	// Switch to another template with the same tiles; the terrain objects stay.
+	void swap_terrain(Chunk_terrain* ter);
 	void add(Game_object* obj);       // Add an object.
 	void add_egg(Egg_object* egg);    // Add/remove an egg.
 	void remove_egg(Egg_object* egg);

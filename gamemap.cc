@@ -33,6 +33,7 @@
 #include "animate.h"
 #include "barge.h"
 #include "cheat.h"
+#include "chunkter.h"
 #include "chunks.h"
 #include "databuf.h"
 #include "effects.h"
@@ -54,12 +55,14 @@
 #include "virstone.h"
 #include "weaponinf.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
+#include <iterator>
 #include <memory>
 #include <sstream>
 
@@ -385,6 +388,40 @@ void Game_map::get_all_terrain() {
 	read_all_terrain = true;
 }
 
+/*
+ *  A chunk is about to change one of its terrain tiles (map-editing).  If other chunks (in any map)
+ *  use the same template, the change would show up in all of them, and be saved into u7chunks for
+ *  all of them.  So give this chunk its own copy of the template, like "duplicate terrain" does.
+ *
+ *  Output: The template to edit.
+ */
+Chunk_terrain* Game_map::unshare_chunk_terrain(Map_chunk* chunk) {
+	const int cx   = chunk->get_cx();
+	const int cy   = chunk->get_cy();
+	const int tnum = terrain_map[cx][cy];
+	// Count the chunks using this template.  (Not num_clients: chunks that aren't loaded don't count.)
+	int users = 0;
+	for (const auto* map : Game_window::get_instance()->get_maps()) {
+		if (!map) {
+			continue;
+		}
+		for (const auto& row : map->terrain_map) {
+			users += std::count(std::begin(row), std::end(row), tnum);
+		}
+	}
+	Chunk_terrain* ter = chunk->get_terrain();
+	if (users <= 1) {
+		return ter;    // Only ours.
+	}
+	get_all_terrain();    // Need all of 'u7chunks' read in before it is written.
+	const int newnum    = Template_to_edit(*chunk_terrains, tnum, users);
+	Chunk_terrain* copy = (*chunk_terrains)[newnum];
+	terrain_map[cx][cy] = static_cast<short>(newnum);
+	chunk->swap_terrain(copy);
+	chunk_terrains_modified = true;
+	map_modified            = true;
+	return copy;
+}
 /*
  *  Set a chunk to a new terrain (during map-editing).
  */

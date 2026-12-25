@@ -30,6 +30,7 @@
 #include "actors.h"
 #include "ammoinf.h"
 #include "animate.h"
+#include "chunkter.h"
 #include "chunks.h"
 #include "databuf.h"
 #include "dir.h"
@@ -50,8 +51,8 @@
 #include "usefuns.h"
 #include "weaponinf.h"
 
+#include "cheat.h"
 #ifdef USE_EXULTSTUDIO
-#	include "cheat.h"
 #	include "objserial.h"
 #	include "servemsg.h"
 #	include "server.h"
@@ -1633,55 +1634,68 @@ bool Game_object::set_usecode(int ui, const char* nm) {
 }
 
 /*
+ *  The template (Chunk_terrain) to edit for a terrain object's chunk.  When map-editing, a
+ *  template shared with other chunks is first copied for this chunk, so that moving or
+ *  removing the object cannot change the other chunks (and the saved u7chunks).
+ */
+static Chunk_terrain* Terrain_to_edit(Map_chunk* chunk) {
+	if (cheat.in_map_editor()) {
+		return chunk->get_map()->unshare_chunk_terrain(chunk);
+	}
+	return chunk->get_terrain();
+}
+/*
+ *  Take this object's tile out of the template of the chunk it is leaving.
+ */
+void Terrain_game_object::leave_template(Map_chunk* from) {
+	Chunk_terrain* ter = Terrain_to_edit(from);
+	if (!prev_flat.is_invalid()) {
+		ter->set_flat(get_tx(), get_ty(), prev_flat);
+	} else {
+		ter->set_flat(get_tx(), get_ty(), ShapeID(12, 0));
+	}
+	Game_map::set_chunk_terrains_modified();
+}
+/*
+ *  Put this object's tile in the template of the chunk it has entered.
+ */
+void Terrain_game_object::enter_template(Map_chunk* to) {
+	Chunk_terrain* ter = Terrain_to_edit(to);
+	prev_flat          = ter->get_flat(get_tx(), get_ty());
+	ter->set_flat(get_tx(), get_ty(), *this);
+	Game_map::set_chunk_terrains_modified();
+}
+/*
  *  Move to a new absolute location.  This should work even if the old
  *  location is invalid (chunk = nullptr).
  */
-
 void Terrain_game_object::move(int newtx, int newty, int newlift, int newmap) {
 	const bool caching_out = chunk ? chunk->get_map()->is_caching_out() : false;
-	if (!caching_out) {
-		gwin->get_map()->set_map_modified();
-		if (chunk) {
-			Chunk_terrain* ter = chunk->get_terrain();
-			if (!prev_flat.is_invalid()) {
-				ter->set_flat(get_tx(), get_ty(), prev_flat);
-			} else {
-				ter->set_flat(get_tx(), get_ty(), ShapeID(12, 0));
-			}
-			Game_map::set_chunk_terrains_modified();
-		}
+	if (!caching_out && chunk) {
+		chunk->get_map()->set_map_modified();
+		leave_template(chunk);
 	}
 	Game_object::move(newtx, newty, newlift, newmap);
 	if (chunk && !caching_out) {
-		Chunk_terrain* ter = chunk->get_terrain();
-		prev_flat          = ter->get_flat(get_tx(), get_ty());
-		ter->set_flat(get_tx(), get_ty(), *this);
-		Game_map::set_chunk_terrains_modified();
+		enter_template(chunk);
 	}
 }
-
 /*
  *  Remove an object from the world.
  *  The object is deleted.
  */
-
 void Terrain_game_object::remove_this(Game_object_shared* keep    // Non-null to not delete.
 ) {
-	if (chunk && !keep && !chunk->get_map()->is_caching_out()) {
+	// When map-editing, an object that is only taken out (the start of a drag) also leaves its tile,
+	// because move() has no old chunk to clean up then.
+	if (chunk && Terrain_tile_leaves_template(keep != nullptr, cheat.in_map_editor()) && !chunk->get_map()->is_caching_out()) {
 		// This code removes the terrain object if the object was deleted.
 		// This should NOT be run if the map is being cached out!
 		chunk->get_map()->set_map_modified();
-		Chunk_terrain* ter = chunk->get_terrain();
-		if (!prev_flat.is_invalid()) {
-			ter->set_flat(get_tx(), get_ty(), prev_flat);
-		} else {
-			ter->set_flat(get_tx(), get_ty(), ShapeID(12, 0));
-		}
-		Game_map::set_chunk_terrains_modified();
+		leave_template(chunk);
 	}
 	Game_object::remove_this(keep);
 }
-
 /*
  *  Paint terrain objects only.
  */

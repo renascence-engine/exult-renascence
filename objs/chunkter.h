@@ -27,6 +27,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "shapeid.h"
 
+#include <vector>
+
 class Image_buffer8;
 
 /*
@@ -106,4 +108,27 @@ public:
 	bool need_extended_shapes() const;
 };
 
+/*
+ *  Map-editing: a chunk is about to change a tile of its template, number 'tnum'.  'users' is the
+ *  number of chunks (in all maps) that use that template.  A shared template is copied first, so
+ *  the change reaches this chunk only, and so is saved for this chunk only.
+ *
+ *  Output: The number of the template to edit.  A copy is appended to 'templates'.
+ */
+template <class Terrain>
+int Template_to_edit(std::vector<Terrain*>& templates, int tnum, int users) {
+	if (users <= 1) {
+		return tnum;
+	}
+	templates.push_back(new Terrain(*templates[tnum]));
+	return static_cast<int>(templates.size()) - 1;
+}
+/*
+ *  Does a terrain object's tile leave the chunk's template when it is removed from the chunk?
+ *  Deleting it always does.  Taking it out to drag it (kept) does only when map-editing, since the
+ *  drop (move) has no old chunk to clean up.  Elsewhere the tile stays, as in stock Exult.
+ */
+inline bool Terrain_tile_leaves_template(bool kept, bool map_editor) {
+	return !kept || map_editor;
+}
 #endif

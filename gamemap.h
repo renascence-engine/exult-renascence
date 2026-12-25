@@ -187,6 +187,8 @@ public:
 		return chunk_terrains->size();
 	}
 
+	// Map-editing: give a chunk its own copy of a template that other chunks share.
+	Chunk_terrain* unshare_chunk_terrain(Map_chunk* chunk);
 	// Set new terrain chunk.
 	void  set_chunk_terrain(int cx, int cy, int chunknum);
 	char* get_mapped_name(const char* from, char* to);

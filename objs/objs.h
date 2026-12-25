@@ -586,6 +586,9 @@ public:
 	// Remove/delete this object.
 	void remove_this(Game_object_shared* keep = nullptr) override;
 	void paint_terrain() override;
+	// The tile in a chunk's template, when leaving/entering the chunk.
+	void leave_template(Map_chunk* from);
+	void enter_template(Map_chunk* to);
 };
 
 /*
