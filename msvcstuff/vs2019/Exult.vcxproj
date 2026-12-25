@@ -502,6 +502,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\istring.cc" />
     <ClCompile Include="..\..\keyactions.cc" />
     <ClCompile Include="..\..\keys.cc" />
+    <ClCompile Include="..\..\map_edit_undo.cc" />
+    <ClCompile Include="..\..\map_undo.cc" />
     <ClCompile Include="..\..\menulist.cc" />
     <ClCompile Include="..\..\monsters.cc" />
     <ClCompile Include="..\..\mouse.cc" />
@@ -745,6 +747,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\istring.h" />
     <ClInclude Include="..\..\keyactions.h" />
     <ClInclude Include="..\..\keys.h" />
+    <ClInclude Include="..\..\map_edit_undo.h" />
+    <ClInclude Include="..\..\map_undo.h" />
     <ClInclude Include="..\..\menulist.h" />
     <ClInclude Include="..\..\monsters.h" />
     <ClInclude Include="..\..\mouse.h" />

@@ -236,6 +236,12 @@
     <ClCompile Include="..\..\keys.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\map_edit_undo.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\map_undo.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\menulist.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -857,6 +863,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\keys.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\map_edit_undo.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\map_undo.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\menulist.h">

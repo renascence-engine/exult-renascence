@@ -120,6 +120,8 @@
 		E700DCA11A6E30A7006C8BE4 /* istring.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC621A6E30A7006C8BE4 /* istring.cc */; };
 		E700DCA21A6E30A7006C8BE4 /* keyactions.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC641A6E30A7006C8BE4 /* keyactions.cc */; };
 		E700DCA31A6E30A7006C8BE4 /* keys.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC661A6E30A7006C8BE4 /* keys.cc */; };
+		5D1A00000000000000000001 /* map_edit_undo.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5D1A00000000000000000003 /* map_edit_undo.cc */; };
+		5D1A00000000000000000002 /* map_undo.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5D1A00000000000000000005 /* map_undo.cc */; };
 		E700DCA41A6E30A7006C8BE4 /* menulist.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC681A6E30A7006C8BE4 /* menulist.cc */; };
 		E700DCA51A6E30A7006C8BE4 /* monsters.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC6A1A6E30A7006C8BE4 /* monsters.cc */; };
 		E700DCA61A6E30A7006C8BE4 /* mouse.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC6C1A6E30A7006C8BE4 /* mouse.cc */; };
@@ -540,6 +542,10 @@
 		E700DC651A6E30A7006C8BE4 /* keyactions.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = keyactions.h; path = ../keyactions.h; sourceTree = "<group>"; };
 		E700DC661A6E30A7006C8BE4 /* keys.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = keys.cc; path = ../keys.cc; sourceTree = "<group>"; };
 		E700DC671A6E30A7006C8BE4 /* keys.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = keys.h; path = ../keys.h; sourceTree = "<group>"; };
+		5D1A00000000000000000003 /* map_edit_undo.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = map_edit_undo.cc; path = ../map_edit_undo.cc; sourceTree = "<group>"; };
+		5D1A00000000000000000004 /* map_edit_undo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = map_edit_undo.h; path = ../map_edit_undo.h; sourceTree = "<group>"; };
+		5D1A00000000000000000005 /* map_undo.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = map_undo.cc; path = ../map_undo.cc; sourceTree = "<group>"; };
+		5D1A00000000000000000006 /* map_undo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = map_undo.h; path = ../map_undo.h; sourceTree = "<group>"; };
 		E700DC681A6E30A7006C8BE4 /* menulist.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = menulist.cc; path = ../menulist.cc; sourceTree = "<group>"; };
 		E700DC691A6E30A7006C8BE4 /* menulist.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = menulist.h; path = ../menulist.h; sourceTree = "<group>"; };
 		E700DC6A1A6E30A7006C8BE4 /* monsters.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = monsters.cc; path = ../monsters.cc; sourceTree = "<group>"; };
@@ -1172,6 +1178,10 @@
 				E700DC651A6E30A7006C8BE4 /* keyactions.h */,
 				E700DC661A6E30A7006C8BE4 /* keys.cc */,
 				E700DC671A6E30A7006C8BE4 /* keys.h */,
+				5D1A00000000000000000003 /* map_edit_undo.cc */,
+				5D1A00000000000000000004 /* map_edit_undo.h */,
+				5D1A00000000000000000005 /* map_undo.cc */,
+				5D1A00000000000000000006 /* map_undo.h */,
 				E700DC681A6E30A7006C8BE4 /* menulist.cc */,
 				E700DC691A6E30A7006C8BE4 /* menulist.h */,
 				E700DC6A1A6E30A7006C8BE4 /* monsters.cc */,
@@ -2031,6 +2041,8 @@
 				E700DF4B1A6E34C6006C8BE4 /* ucdebugging.cc in Sources */,
 				E700DD901A6E3161006C8BE4 /* msgfile.cc in Sources */,
 				E700DCA31A6E30A7006C8BE4 /* keys.cc in Sources */,
+				5D1A00000000000000000001 /* map_edit_undo.cc in Sources */,
+				5D1A00000000000000000002 /* map_undo.cc in Sources */,
 				E700DE8E1A6E3497006C8BE4 /* ItemMenu_gump.cc in Sources */,
 				E700DFD71A6E3943006C8BE4 /* sigame.cc in Sources */,
 				E700DD551A6E3121006C8BE4 /* frflags.cc in Sources */,

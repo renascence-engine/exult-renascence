@@ -23,6 +23,8 @@ MAIN_OBJS:=actions.o \
 	istring.o \
 	keys.o \
 	keyactions.o \
+	map_edit_undo.o \
+	map_undo.o \
 	menulist.o \
 	monsters.o \
 	mouse.o \
