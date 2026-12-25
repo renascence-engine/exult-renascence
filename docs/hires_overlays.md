@@ -18,11 +18,12 @@ No upstream PR or issue covers hi-res HUD overlays (searched 12 Dec). Nothing in
 - True: the gump's game-resolution layer is still made, placed and cleared (it keeps hit testing and input as they are), but the gump's `paint()` runs inside a `Hires_overlay::Pass`. The pass makes (or reuses) a `UiLayerMenus` layer the size of the part's display rectangle and sets `Hires_sink::current()`.
 - `Hires_sink` (`shapes/Hires_sink.h`) is the one hook in shared drawing code: `ShapeID::paint_shape` and the HUD paint code test `Hires_sink::current()` (a static pointer, null outside a pass) and hand the drawing to the sink. Geometry stays in game pixels; the sink multiplies by the layer's ratio (display pixels per game pixel).
 - Shapes: the sink looks up (file, shape, frame) in the art set at the scale nearest the ratio and draws it 1:1, or resampled when the ratio is between sets. A shape with no entry (a face, an item icon, a mod's art) is taken from the game's own files and scaled with Scale2x, Scale3x or Scale2x twice (whichever is nearest), then resampled to the ratio. So a missing entry still looks smoothed, never blank. Sprites are cached per (file, shape, frame, ratio); the cache is cleared at 512 entries or when the set changes.
-- Stat bars (`Stat_bar::paint`): drawn in code by `Hires::layout_bar` (pure): a 1 native-pixel dark edge round the fill and a six-step gradient from the stock bar colour (lighter on top, darker below). The colour comes from the stock palette index (red, green, blue), not from art.
+- Stat bars (`Stat_bar::paint`): drawn in code by `Hires::layout_bar` (pure): a 1 native-pixel dark edge round the fill and a gradient of up to six steps (`Hires::bar_steps(fill.h, 6)`, `Hires_overlay.cc`) from the stock bar colour (lighter on top, darker below). The colour comes from the stock palette index (red, green, blue), not from art.
 - The bar frame art (`hp_bar.shp`), the status badges (`fs_badges.shp`) and the stock bar's icons (`shortcutbar.vga`) are in the bundled set.
 - `Custom_bar` backing, lines, plates and focus ring: the same rectangles as at game resolution, filled at native resolution in the style's own colours (`set_index_colour`). Text (slot keys, counts, "C", the character button) is drawn with the runtime fonts (`Mui_fonts`, sans bold) into a second native layer, made only when there is text.
 - Status outlines round a portrait (hit, charmed, paralysed, protected, cursed, poisoned) are drawn round the scaled sprite, one game pixel thick.
 - The shortcut bar keeps its opacity (`config/gameplay/menu_opacity`) and its z order; the live-windows layer order is unchanged.
+- A HUD part that goes empty (mode 3 with the party shrinking, or fewer than two parts) calls `Hires_overlay::hide(g, part)` (`Gump_manager.cc`, in `render_gump_part_to_layer`) so the native layer never keeps showing departed members. Review found this as a blocker; the scenario that covers it failed 12/1 with the fix reverted and passed with it (`.agents/tasks/hires-overlays/review.md`).
 - Turning the option off hides the native layers at the next HUD paint; `Gump::free_render_layer` destroys them with the gump's own layers.
 
 ## Data: `hires_overlays.flx`
@@ -90,6 +91,14 @@ Run: `tools/mui/tests/frame/hires-overlays.mui` through `run.sh` with `EXULT_UI_
 - Hold repaints: the default start scene animates (water), so the stock HUD repaints in hold too (31-34 times in 244 frames). The option adds no repaint of its own (the same counts within one or two); the native pass runs only when the stock path would have painted.
 - Option off or Classic: one cached bool test per HUD paint; the stock-unchanged proof shows identical pixels.
 
+## Integration results (batch 24, recorded in `.agents/tasks/batch24/batch-results.md`; batch 25 repeats the leak counts)
+Rule 10 and 11 checks run once for the batch, on merge 63e360709:
+- ASan + UBSan: zero reports on `hires-overlays.mui` and `hires-overlays-off.mui` (14 MUI scripts, 296 pass, 0 fail) and on `run-headless.sh 0x1E01` (PASS, 0 FAIL). No threads are added, so no TSan.
+- `leaks --atExit` (Mac, release): `hires-overlays` 3 leaks (672 B, the same 3 as the options scripts); `hires-overlays-off` 285, the usual world-teardown class. No new leaks; batch 25 reports the same numbers.
+- clang-tidy: 35 new warnings, all in `gumps/Hires_overlay_test.cc` (style classes: simplify-boolean-expr 19, use-anonymous-namespace 10, include-cleaner 4, const-correctness 1, implicit-bool-conversion 1). Bug-class warnings: 0. Compiler warnings at -Wall -Wextra: 13 in the whole build, the same as batch 22, none in new code.
+- UI budget (frame script, head only): UI paint with the option on p50 0.16 to 0.54 ms, p95 0.17 to 0.89 ms against limits of 1 and 2 ms; off 0.02 to 0.12 ms. Hold repaints 26 to 39 off, 28 to 37 on.
+- Render budget: the matrix (4 scenes, 2 sizes, default and 1 thread, option off) showed no consistent regression, but the machine was not quiet (load 2 to 6), so it is not a signed-off pass; the batch report recommends a rerun on a quiet Mac or the PC.
+- Stock unchanged: `hires-overlays-off.sh` against the batch 22 build, three runs each, every screenshot 0 px different. CI (Format check, ci-linux, ci-macos, ci-windows, ci-msvc) green on `fix/batch-24-ci`.
 ## Known limits
 - One overlay layer is 8-bit indexed: 192 colours for the art set, 63 made per pass. The bundled sets use 69 and 76. A full set with every face (172 colours for Serpent Isle) still fits; past 192 the tool merges the nearest colours. If hand-cleaned art ever bands, the fallback is a 32-bit layer variant, a shared `imagewin` change that goes back to Kiro first.
 - The HUD's size follows the UI layer settings (`config/video/ui`). With the default fixed UI frame (420x263, "Full") the HUD on a 4K screen is about 10.8 display pixels per game pixel, so the 4x art is resampled up by 2.7 (still far finer than the 10.8x blow-up before). On Auto (James's settings) the ratio is the game area's, 4 at 960x540 on 4K, and the 4x art draws 1:1.
@@ -99,6 +108,7 @@ Run: `tools/mui/tests/frame/hires-overlays.mui` through `run.sh` with `EXULT_UI_
 - The classic stock Options gumps have no row (themed Options only, as the other Edition rows).
 
 ## What's next
+- A clean-machine render budget run and the bench-lock UI run (the timings above are smoke runs).
 - Hand-cleaned 4x frames for the bar frame, the badges and the stock bar icons (a stills page for James).
 - A full per-game set for the faces, in the mod's patch folder, once the art is cleaned.
 - Re-check with `feature/gpu-scaling` when it lands (the overlay layers are display-resolution already).
