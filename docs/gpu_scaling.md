@@ -1,6 +1,6 @@
 # GPU scalers and ScaleFX
 
-Branch `feature/gpu-scaling`, edition T (shared technology). Card: `.agents/tasks/pm/cards/gpu-scaling.md`. Registry: `docs/sir/registry.md` section 28.
+Branch `feature/gpu-scaling` (merged in batch 22, `a978b8951`), edition T (shared technology). Card: `.agents/tasks/pm/cards/gpu-scaling.md`. Registry: `docs/sir/registry.md` section 28.
 
 The Edition adopts upstream's GPU scaler path, exult/exult#1066 by drcarademono (merged; it reached our tree through the 12 Dec upstream sync, base 56970e0ff). We wrote none of the scaler or shader code. The branch adds a screenshot fix, two test hooks, the themed Options row and this doc.
 
@@ -39,7 +39,7 @@ exultmsg ids: 0x1240 "GPU scaling", 0x1241 its help, 0x1242 "Automatic", 0x1243 
 
 ## Tests and proofs
 
-Retest report: `.agents/tasks/gpu-scaling/retest-report.md` (M3 Pro, macOS 15, SDL 3.4.20, Metal).
+Source: the retest report written for the 12 Dec run (M3 Pro, macOS 15, SDL 3.4.20, Metal). That report's folder, `.agents/tasks/gpu-scaling/`, is no longer in the project tree, so the results below are the ones recorded in the card's 12 Dec status update (`.agents/tasks/pm/cards/gpu-scaling.md`) and in the first version of this doc (commit d4da3975e).
 
 - **Themed windows, every GPU scaler** (Hq2x, Hq3x, 2xBR, ScaleFX x Classic, Enhanced, Modern x scale 1, 2, 3 x Fit, Fill): no see-through layers, no black UI, no blurred UI in any of the 98 combinations.
 - **Shaded light's colour overlay**: in clear weather, 0 pixels differ between the GPU renderer and Metal for every scaler compared. In weather, only animated pixels differ (sparkles, rain streaks, cloud-shadow edges), and two GPU runs that differ only in vsync differ in the same pixels.
@@ -48,7 +48,7 @@ Retest report: `.agents/tasks/gpu-scaling/retest-report.md` (M3 Pro, macOS 15, S
 
 ## Timings
 
-Bench report: `.agents/tasks/gpu-scaling/bench-report.md`. Rule 9 render kit, shaded light on at James's values, animation fps 20, headless with a hidden window (GPU on, Metal) or the dummy driver with `scaler_gpu=no` (GPU off). The machine was loaded (load 3-16), so p95 tails are noisy. p50/p95 ms, default threads:
+Source: the 12 Dec bench report (folder gone, see above; table copied from d4da3975e). Rule 9 render kit, shaded light on at James's values, animation fps 20, headless with a hidden window (GPU on, Metal) or the dummy driver with `scaler_gpu=no` (GPU off). The machine was loaded (load 3-16), so p95 tails are noisy. p50/p95 ms, default threads:
 
 | Size | Scene | GPU off | GPU on |
 |---|---|---|---|
@@ -67,14 +67,18 @@ Bench report: `.agents/tasks/gpu-scaling/bench-report.md`. Rule 9 render kit, sh
 
 The GPU path costs no frame time: every cell is equal to or faster than GPU off. The cells over budget (1720x720 day-street and fight, some p95 tails) fail the same way with the GPU off; they are the CPU shaded-light cost. Idle CPU was not measured properly (no quiet machine); the whole-run figures suggest the GPU path adds about 5 points of one core when lit.
 
+### PC figures (SINGULARITY, RTX 5080): owed
+Not measured. On 25 Dec 2026 the branch tip `9f3419fe9` was built on the PC with `build-branch.ps1 -Branch feature/gpu-scaling` (exit 0, `C:\sir\build-feature_gpu-scaling.log`). The bench then failed before running any scene: `run-bench.ps1 -Windowed -Size <size> -Secs 20 -EnvVars EXULT_HIDDEN_WINDOW=1 -Tag gpuscale-on|gpuscale-off -VideoXml "<scaler_gpu>auto|no</scaler_gpu>"` stops at its `ucc.exe` step. The mod snapshot on the PC emits a compiler warning (`restored/moonshade/s4_ghosts.uc:227`, `'if' condition is always true`), and the script's `$ErrorActionPreference = 'Stop'` under Windows PowerShell 5.1 turns that stderr line into a fatal error. No frame figures exist, so none are quoted. To get them: either fix that warning in the mod, or allow `run-bench.ps1` to treat ucc warnings as non-fatal. The planned run is 1080p, 1440p and 1720x720, GPU on (`auto`) against GPU off (`no`), both on the hidden-window GPU path, one size per call (`-Size` takes one value through `-File`).
+
 ## Known limits
 
 - **Hq3x and ScaleFX at a window size that is not a multiple of 3** (for example 1280x800): the scaled picture is stretched a few pixels to fit. The GPU path stretches it point-sampled, the CPU path filtered, so the world looks slightly sharper on the GPU. At a whole multiple (1200x720) the two are identical. This is upstream's behaviour; we left it alone.
 - The dummy software renderer used by headless runs has no custom blend modes, so shaded light's overlay there is 1 level darker on most lit pixels. That predates #1066.
-- Not measured: a visible window with vsync on screen, a quiet-machine idle CPU run, and Linux (Vulkan) and Windows (D3D12, Vulkan) by hand. CI's scaler conformance jobs cover Vulkan and Metal.
+- Not measured: PC (RTX 5080, D3D12 and Vulkan) frame figures (see "PC figures" above), a visible window with vsync on screen, a quiet-machine idle CPU run, and Linux (Vulkan) and Windows (D3D12, Vulkan) by hand. CI's scaler conformance jobs cover Vulkan and Metal.
 
 ## What's next
 
 - Offer 72bdd6e78 (black screenshots) upstream, with James's OK (`.agents/tasks/gpu-scaling/upstream-candidates.md`).
 - The 1720x720 day-street and fight budgets belong to the light pass (cloud cover map) or the Relit GPU pass, which can build on this GPU device.
+- Re-run the PC bench once `run-bench.ps1` tolerates the ucc warning, with the same commands as in "PC figures", and replace that section with the table.
 - A quiet-machine idle CPU run with `perf2/idle.sh` at the next integration bench.
