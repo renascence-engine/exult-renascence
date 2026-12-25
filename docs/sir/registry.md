@@ -62,7 +62,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | (in use, not registered) | 0x12C0-0x12E9 | Used by the codex (Bestiary, Library, item tooltips) in `data/exultmsg.txt`; its block still needs a row here. |
 | gpu-scaling | 0x1240-0x124F | 16 ids: 0x1240 Options row "GPU scaling", 0x1241 its help, 0x1242 "Automatic", 0x1243 "Off" (`feature/gpu-scaling`, section 28). |
 | journal-no-data | 0x13E0-0x13EF | 16 ids: 0x13E0 "This game or mod has no quest data yet.", 0x13E1 "No Bestiary data for this game yet.", 0x13E2 "No Library data for this game yet." (`fix/journal-no-data`, section 35). 0x13E3-0x13EF free. |
-| (unassigned) | 0x1220-0x123F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
+| charset-support | 0x1400-0x147F | 128 ids (section 38): 0x1400-0x143F Language and fonts page rows, help and notes, 0x1440-0x145F status and error lines, 0x1460-0x147F language and face display names and the preview line. None used yet (`feature/charset-phase0`). |
+| (unassigned) | 0x1220-0x123F, 0x12EA-0x12EF, 0x1480 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -262,6 +263,7 @@ relit-port | feature/relit-port | 0x13C0-0x13CF | gpu-scaler-device,relit-harnes
 clip-pack | feature/clip-pack-r2 | 0x13D0-0x13DF | 
 journal-no-data | fix/journal-no-data | 0x13E0-0x13EF | quest-journal
 relit-weather | feature/relit-weather | 0x13F0-0x13FF | relit-port
+charset-support | feature/charset-phase0,feature/text-utf8-linebreak,feature/text-core,feature/text-faces,feature/text-canonical,feature/text-catalog,feature/text-classic,feature/text-input,feature/text-tools,feature/text-freetype,feature/text-retire-legacy | 0x1400-0x147F | modern-ui,runtime-ttf,ui-consistency,readable-books,tts
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -536,3 +538,16 @@ Branch `feature/map-split-selftest`, cut from `sir-integration` 63e360709. Card:
 |---|---|---|
 | Config keys | `config/debug/warn_empty_move`, `config/debug/warn_empty_move_shapes` | `no` and blank by default. In `data/mui_config_keys.txt`. |
 | exultmsg ids, key actions, usecode intrinsics, flx.in entries, save files | none | |
+---
+## 38. charset-support block (26 Dec 2026, Text stream, edition T)
+Branch `feature/charset-phase0` (the allocation and the phase 0 tests), then `feature/text-*` for the phases. Cut from `sir-integration` ba1879cfe. Card: `.agents/tasks/pm/cards/charset-support.md`. Design: `.agents/tasks/charset/design.md` (revision 7). Doc: `docs/charset_support.md` (after merge). Nothing in this block is used by code yet; phase 0 only allocates it. A later phase that needs a number outside the lists below adds it here first.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1400-0x147F | 128 ids. 0x1400-0x143F: Language and fonts page rows, help lines and row notes (about 60 are expected; the rest is slack). 0x1440-0x145F: status and error lines ("font not available", "Applies when this finishes", start-menu entry). 0x1460-0x147F: language and face display names, the preview sample line. No id outside the block. The range sits above every id of sections 1 to 37 (0x13FF is the highest used) and no other branch uses 0x14xx (checked on all engine worktrees and branches, 26 Dec). |
+| Config keys, all under `config/gameplay/text/` | `story_language`, `font/story`, `font/ui`, `font/world`, `size/story`, `size/world`, `decor`, `render`, `cache_mb`, `fonts_dir`, `ime`, `force_service` | `story_language` empty (same as the UI language); `font/*` `default`; `size/*` 100 (60 to 200); `decor` `yes` (seeded to equal stock, so it activates nothing alone); `render` `auto`; `cache_mb` 8 (4 to 64, restart); `fonts_dir` empty (restart); `ime` `auto`; `force_service` `no` (test only, restart). There is no `size/ui` (`config/gameplay/ui_text_scale` owns the UI size). Each key goes into `data/mui_config_keys.txt` in the wiring commit of the phase that reads it (`tools/mui/scan_config_keys.py --check`). Existing keys kept and not renamed: `config/gameplay/language`, `config/gameplay/fonts`, `config/gameplay/ui_text_scale`, `config/gameplay/dialogue_text_size`, `config/gameplay/books/text_size`, `config/video/ttf/*`, `config/video/ui/text_effects`. |
+| Patch-folder and bundled data files | `lang/<code>.txt` (language pack, `%%section` syntax), `lang/<code>.cat` (compiled catalog), `charset/faces.txt`, `charset/decor.txt`, `charset/roles.txt`, `charset/legacy_overlay.txt`, `font_map.txt` (existing, kept) | Read only when a class is active (design D15). With no file, or every option at its default, behaviour and output are identical to stock. Bundled copies go in `exult.flx` (below). |
+| `flx.in` entries | `charset/faces.txt`, `charset/decor.txt`, `charset/roles.txt`, `charset/legacy_overlay.txt`, `lang/de.txt`, `lang/es.txt`, `lang/fr.txt`, then the bundled faces `fonts/sir-cjk-sc.ttf` (phase 3, one per Han region added later) | Appended after the last entry of `data/flx.in` at the time of the wiring commit, in this order; resource names `EXULT_FLX_CHARSET_*`, `EXULT_FLX_LANG_*`, `EXULT_FLX_FONTS_SIR_CJK_SC_TTF`. The bundled Cyrillic and Latin-extended face is chosen in phase 3 (V1, V2); its entry is added here before use. |
+| Third-party sources | `third_party/xxhash.h` (BSD-2-Clause, phase 5) | Licence inventory entry in the same commit. |
+| Environment | none | A test hook, if a phase needs one, is added here first. |
+| Key actions, usecode intrinsics, save-file names | none | A save-file name is allocated here only if Q7 widens the name fields (then through `npc-extra-records`, `docs/npc_extra_records.md`). |
+| Test fixtures (phase 0, no number space) | `tests/sir/charset/legacy_overlay_seed.txt`, `tools/sir/charset/{surfaces,surface-map}.tsv`, `charset_phase0_test` | Pins and reference models; see `docs/sir/charset-phase0.md`. |
