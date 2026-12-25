@@ -60,6 +60,7 @@ Eleven SI scenes from their `places_si` (Monitor, Fawn, Moonshade, the Sleeping 
   ```
   It needs no code change.
 - **Black Gate:** byte-identical to the base build (noterrain 208 of 208, walk 16 of 16). Against the 0.2.2 goldens the counts equal the sync's.
+- **Stock unchanged:** with Relit off, trinsic-day, trinsic-night-still and britain-bakery, 3 runs each, are byte-identical to the base (18 of 18).
 - **Speed (RTX 5080; six SI scenes at 1080p and 1440p, two repeats each, against `br022-hidden`):** on the presented-frame interval (`bench_present.py`), ours is at or below theirs in p50 and p95 in 12 of 12 pairs.
   - At 1080p both builds run at 10 ms p50.
   - At 1440p ours runs at 11-14 ms against their 12-87 ms.
