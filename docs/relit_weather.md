@@ -184,6 +184,8 @@ Against Britannia Relit v0.2.1, on SINGULARITY (RTX 5080, Vulkan, hidden window)
   every 5 s at 1440p, where the reference shows none. They were in the phase 2 runs too (3 to 4 per 1440p run). The table drops
   frames over 500 ms as in M3, which removes them, so they are not in the numbers. They may be a hidden-window effect of the
   harness; they have not been seen in a visible session, and none is allowed from here.
+## Rain and shelter at v0.3.2 (britannia-relit #7, #16, #18, #19)
+Rain, snow and fog ease towards what the eggs say instead of switching at once, and with the Avatar inside, the roof over a tile that holds a shown upper floor, a wall top or a cave room beside a house is the hidden roof above it, so none of those get rained on (`Relit_roof_above_shown`, `Relit_dungeon_roof`; our earlier `ec12ee257` is dropped for it). In a crystal ball (most of the ground in view is the void material) no weather shows. Details and credit: `docs/relit_sync_032.md`.
 ## Limits
 
 - Not in phase 4: the flying carpet's shadow and motes (this engine has no hover or flying-carpet API for the feeder to read),

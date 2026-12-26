@@ -91,7 +91,7 @@ Against their v0.2.1 build (M2 and M4, 16 and 17 Dec), the work time is summed w
 - Phase 2 (`docs/relit_weather.md`) brought the Climate weather and seasons, the ground's wet, snow and ice, the water pass and the drips.
 - Phase 4 (`docs/relit_weather.md`) brought the air pass and its feeders (breath, impacts and scorches, effect lights, smoke, leaves, wisps, dragon fire). Not ported: terrain raise, the sea simulation and wakes, creatures and wildlife sprites, carpets, sleep lapse.
 - Windows with Vulkan only until the Metal headers exist.
-- Not copied from the reference, by decision: sounds, tactical combat, respawn, voices and the intro video.
+- Not copied from the reference, by decision: sounds (their CC BY-NC files are never copied), tactical combat, respawn, voices and the intro video, and from 0.3.0 the World Builder, creature motion and cyclops walk, party formation, the RGB-D feed and the wildlife and terrain-raise changes (`docs/relit_sync_032.md`).
 
 ## What is next
 
@@ -117,3 +117,11 @@ With Relit off, or on a non-Windows build, the new code does not run.
 - **Measured on the PC, hidden, night-still p4** (`tools/sir/relit-scenes/memory-stall-test.sh`): the peak working set was 1.06 GB at 1440p (three runs) and 0.65 GB at 1080p (two runs). The longest frame was 52 ms and 28 ms. Before the fix: 18-29 GB, with frames of 2-39 s. The reference's run that didn't grow peaked at 2.1 GB.
 - **Output is unchanged:** all 510 parity runs are byte-identical to the build before the fix, and Relit off is untouched.
 - **Timings now include the GPU's own time.** The wait shows up in the `present` part of the frame, because the CPU can no longer run ahead. A frame that used to look like 8 ms of CPU work at 1080p now shows the card's real 14-20 ms. Throughput (frames per second over a run) went up in 15 of 16 scene pairs against the reference and is level in the 16th.
+## Sync to Britannia Relit 0.3.2 (735b384)
+The renderer, shader and data step (the relief step is separate). Full story, credit and per-issue table: `docs/relit_sync_032.md`.
+- Shaders: v0.3.2's air, crt, lighting, post and water shaders, `frame.glsl`, new `powder.glsl` and `verge.glsl`, with their SPIR-V headers. The scene uniform block gained the mist trails and dragon jets at its tail; `static_assert`s in `lightrender.cc` tie the offsets to `frame.glsl`.
+- Weather: rain, snow and fog ease towards the eggs' values; puddles and settled snow recede more slowly (#7). Nothing falls in a crystal ball (`void_view`, #18). The roof over an upper floor, a wall top or a cave room beside a house is the hidden roof above it (#16, #19; `Relit_roof_above_shown` in `relit_collect_core.cc`).
+- Data: `shut_frames` for the SI shutters (#10), `patch` for cave ground (#14), `snowcap` gives a stone base (#20), `material 63:16-19,28-31 void` (#18).
+- CRT: `hd_crt_ui` (yes) draws menus and conversations through the tube, `hd_crt_flat` (no) drops the curve (#13).
+- Dragon jet and mist trails in caves.
+- Shared-engine fixes, on in every mode or with Relit on only as stated in `docs/relit_sync_032.md`: the explosion-starts-conversation hang (#9) and the Guardian's face (#21, Relit only).
