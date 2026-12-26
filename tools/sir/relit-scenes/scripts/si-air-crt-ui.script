@@ -1,0 +1,13 @@
+# si-air-crt-ui: Fawn with the CRT look and hd_crt_ui (v0.3.2 #13); run with -Video hd_crt=tv,hd_crt_ui=yes
+# Sync 0.3.2 scene script, dev-script text. The runner (run-scenes.ps1 -Phase air) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
+# and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1; the runner sets it. The air pass is on (skippass 0).
+tp 1061 1881 0
+god on
+time @HOUR@ @MIN@
+skippass @SKIP@
+weather clear 600
+wait 6000
+still on
+dump @DUMP@
+quit

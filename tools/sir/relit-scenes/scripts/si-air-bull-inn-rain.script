@@ -1,0 +1,13 @@
+# si-air-bull-inn-rain: the Sleeping Bull inn in rain (v0.3.2 #16, #19)
+# Sync 0.3.2 scene script, dev-script text. The runner (run-scenes.ps1 -Phase air) replaces @HOUR@ @MIN@ @DUMP@ @SKIP@
+# and joins the lines with ';' into EXULT_DEV_SCRIPT (with -SeaOff it puts 'sea off' first). Both builds read this same text.
+# Run with EXULT_SHIM_STILL=1; the runner sets it. The air pass is on (skippass 0).
+tp 1292 2230 0
+god on
+time @HOUR@ @MIN@
+skippass @SKIP@
+weather rain 600
+wait 6000
+still on
+dump @DUMP@
+quit
