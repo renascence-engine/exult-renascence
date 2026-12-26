@@ -231,9 +231,15 @@ void Game_window::update_lighting() {
                     Map_chunk* chunk = map->get_chunk(cx, cy);
                     int        r0    = 255;
                     int        r1    = 255;
-                    // (Caves have their own ceiling.)
-                    if (chunk && !(chunk->has_dungeon() && chunk->is_dungeon(ix, iy))) {
-                        r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
+					if (chunk && chunk->has_dungeon() && chunk->is_dungeon(ix, iy)) {
+						// (Caves have their own ceiling.)  From an adjoining house we
+						// see under the hill; outdoors the exposed rock still gets rain.
+						// changed from v0.3.2: the decision is Relit_dungeon_roof().
+						if (inside_now && !in_dungeon) {
+							r0 = r1 = Relit_dungeon_roof(chunk->get_lowest_blocked(skip_lift, ix, iy));
+						}
+					} else if (chunk) {
+						r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
                         // (The roof over the Avatar's own floor: asked for only
                         // while it's inside, upstairs, where the floor it stands
                         // on would be taken for the roof.  Outside, on a bridge's
@@ -242,7 +248,18 @@ void Game_window::update_lighting() {
                         // from the rain, and dried and wetted again as the Avatar
                         // went up.)
                         r1 = lift > 0 && inside_now ? std::min(chunk->is_roof(ix, iy, lift), 255) : r0;
-                        // (A mountain's slope is no roof over its own ground:
+						// In a tall hall the first obstruction can be a visible upper
+						// floor or the body of a wall: the hidden roof shelters both,
+						// wall tops upstairs included.  (Britannia Relit #16 and #19,
+						// vandrioni; changed from v0.3.2: the rule is the pure
+						// Relit_roof_above_shown() in relit_collect_core.cc.)
+						if (inside_now && r0 < skip_lift) {
+							const int hidden = chunk->get_lowest_blocked(skip_lift, ix, iy);
+							const int above  = hidden >= 0 ? 255 : std::min(chunk->is_roof(ix, iy, r0), 255);
+							r0               = Relit_roof_above_shown(r0, skip_lift, hidden, above);
+							r1               = Relit_roof_above_shown(r1, skip_lift, hidden, lift == 0 ? above : 255);
+						}
+						// (A mountain's slope is no roof over its own ground:
                         // the game's test finds its body, four lifts up.  With
                         // the range's top hidden, the Avatar in a cave's mouth,
                         // the slopes round the opening were lit as indoors, a
@@ -258,16 +275,16 @@ void Game_window::update_lighting() {
                                 r1              = r1 < top ? above : r1;
                             }
                         }
-                        // (Over raised land, the roof's raised with what it's on:
-                        // lifts above the land there, as what's drawn is.)
-                        if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
-                            const int up = int(std::lround(
-                                    terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
-                            r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
-                            r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
-                        }
-                    }
-                    if (cy * c_num_chunks + cx != sol_key) {
+					}
+					// (Over raised land, the roof's raised with what it's on: lifts
+					// above the land there, as what's drawn is.  Hidden rock too.)
+					if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
+						const int up = int(std::lround(
+								terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
+						r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
+						r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
+					}
+					if (cy * c_num_chunks + cx != sol_key) {
                         sol_key = cy * c_num_chunks + cx;
                         sol     = &Solids_of(map, cx, cy, now, skip_lift);
                     }
@@ -289,8 +306,10 @@ void Game_window::update_lighting() {
 		int dy = oy - frame.roof_ty;
 		dx     = (dx + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
 		dy     = (dy + c_num_tiles + c_num_tiles / 2) % c_num_tiles - c_num_tiles / 2;
-		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W) * H || lift != frame.avatar_lift
-			|| inside_now != frame.inside || std::abs(dx) >= W / 2 || std::abs(dy) >= H / 2 || newly_read) {
+		if (frame.roof_map.empty() || frame.leaf_map.size() != size_t(W) * H
+			|| Relit_roof_map_stale(
+					lift, inside_now, skip_lift, in_dungeon != 0, frame.avatar_lift, frame.inside, frame.roof_skip, frame.dungeon)
+			|| std::abs(dx) >= W / 2 || std::abs(dy) >= H / 2 || newly_read) {
 			frame.roof_map.assign(size_t(B) * W * H, 255);
 			frame.leaf_map.assign(size_t(W) * H, 0);
 			frame.woodland.resize(size_t(W) * H);
@@ -337,6 +356,7 @@ void Game_window::update_lighting() {
 		frame.roof_tx     = ox;
 		frame.roof_ty     = oy;
 		frame.avatar_lift = lift;
+		frame.roof_skip   = skip_lift;
 		// (Its floor, as the lighting sees heights: over the land.)
 		frame.avatar_floor
 				= lift + (Terrain::get().active() ? int(std::lround(Terrain::get().under_object(main_actor) / 4.0f)) : 0);
@@ -520,6 +540,26 @@ void Game_window::update_lighting() {
 		}
 		frame.ether += (std::min(stars / 12.0f, 1.0f) - frame.ether) * 0.1f;
 	}
+	// Is most of the ground in view the starry void (a crystal ball)?  Then no
+	// weather shows there (lightrender.cc).  Which frames are void is the
+	// material rows of hd_lights.txt.  (Britannia Relit #18, v0.3.2; changed
+	// from v0.3.2: no remote view here, and the rows, not shape numbers.)
+	{
+		auto&          table = Hd_object_table::get();
+		const TileRect view  = get_win_tile_rect();
+		int            voids = 0, samples = 0;
+		for (int y = 0; !in_dungeon && y < view.h; y += 2) {
+			const int ty = (view.y + y + c_num_tiles) % c_num_tiles;
+			for (int x = 0; x < view.w; x += 2) {
+				const int     tx    = (view.x + x + c_num_tiles) % c_num_tiles;
+				Map_chunk*    chunk = map->get_chunk(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
+				const ShapeID f     = chunk->get_flat(tx % c_tiles_per_chunk, ty % c_tiles_per_chunk);
+				++samples;
+				voids += table.material(f.get_shapenum(), f.get_framenum()) == Gbuf::Void;
+			}
+		}
+		frame.void_view = voids * 2 > samples;
+	}
 	frame.dungeon = in_dungeon != 0;
 	// A cave's ceiling is where the rock hidden above the Avatar starts.
 	const int skip = get_render_skip_lift();
@@ -595,9 +635,20 @@ void Game_window::update_lighting() {
 			dest = std::max(dest, amount);
 		}
 	});
-	if (!frame.hd_weather) {    // The original sprites show instead.
-		rain = snow = 0;
-	}
+	// Eggs can replace or remove every weather effect in a single step.
+	// Ease the visible precipitation independently of those script events.
+	// Keep the same rain front if the party steps back across a boundary.
+	// (Britannia Relit #7, v0.3.2.  The original sprites show instead when
+	// hd_weather is off.)
+	const float clearing = 1.0f - std::exp(-cloud_dt / 2.0f);
+	auto        blend    = [clearing](float current, float target) {
+        const float next = current + (target - current) * clearing;
+        return target == 0 && next < 0.002f ? 0.0f : next;
+	};
+	frame.fx_rain = frame.hd_weather ? blend(frame.fx_rain, rain) : 0;
+	frame.fx_snow = frame.hd_weather ? blend(frame.fx_snow, snow) : 0;
+	rain          = frame.fx_rain;
+	snow          = frame.fx_snow;
 	// The ground outside goes on getting wet or snowed on while the Avatar
 	// is indoors or underground; only the falling rain and snow are hidden.
 	const float fall_rain = rain;
@@ -662,7 +713,7 @@ void Game_window::update_lighting() {
 	}
 	// (The game itself has no fog at night; the lighting keeps it.)
 	const float fog_amount = std::max((fog || clock->is_foggy()) ? 1.0f : 0.0f, seasons ? sky.fog : 0.0f);
-	frame.fog              = !in_dungeon && frame.hd_weather ? fog_amount : 0.0f;
+	frame.fog              = !in_dungeon && frame.hd_weather ? blend(frame.fog, fog_amount) : 0.0f;
 	// Clouds' shadows: many when it's cloudy, a few on a fair day, or as
 	// set; eased in and out.
 	float cloud_target = clouds ? 1.0f : seasons ? 0.1f + 0.9f * sky.cloud : 0.35f;
@@ -690,21 +741,25 @@ void Game_window::update_lighting() {
 	frame.clouds += (cloud_target - frame.clouds) * ease;
 	// Surfaces get wet in the rain and dry off slowly afterwards; snow
 	// settles and melts (real-time seconds).
-	static Uint64 last_ticks = SDL_GetTicks();
-	const Uint64  now        = SDL_GetTicks();
-	const float   dt         = std::min(float(now - last_ticks) / 1000.0f, 0.5f);
-	last_ticks               = now;
+	// (changed from v0.3.2: the one clock above, cloud_dt, not a second one.)
+	const float dt = cloud_dt;
 	if (!frame.ground_held) {
 		frame.fx_wetness    = std::clamp(frame.fx_wetness + dt * (fall_rain > 0.05f ? 0.25f * fall_rain : -0.01f), 0.0f, 1.0f);
 		frame.fx_snow_cover = std::clamp(frame.fx_snow_cover + dt * (fall_snow > 0.05f ? 0.03f * fall_snow : -0.006f), 0.0f, 1.0f);
+		// A new climate sample can be dry or bare just across the next
+		// boundary. Let puddles and settled snow recede more slowly than
+		// the weather overhead, even when crossing back and forth.  The
+		// ground as the days' weather has left it, eased, for going somewhere else.
 		const float k       = 1.0f - std::exp(-dt / 1.5f);
-		if (seasons) {    // The ground as the days' weather has left it; eased, for going somewhere else.
-			frame.wetness += (std::max(frame.fx_wetness, climate.ground().wet) - frame.wetness) * k;
-			frame.snow_cover += (std::max(frame.fx_snow_cover, climate.ground().snow) - frame.snow_cover) * k;
-		} else {
-			frame.wetness    = frame.fx_wetness;
-			frame.snow_cover = frame.fx_snow_cover;
-		}
+		const float drying  = 1.0f - std::exp(-dt / 12.0f);
+		auto        ground  = [k, drying](float& current, float target) {
+            current += (target - current) * (target < current ? drying : k);
+            if (target == 0 && current < 0.001f) {
+                current = 0;
+            }
+		};
+		ground(frame.wetness, std::max(frame.fx_wetness, seasons ? climate.ground().wet : 0.0f));
+		ground(frame.snow_cover, std::max(frame.fx_snow_cover, seasons ? climate.ground().snow : 0.0f));
 		// Puddles frozen over: only with the seasons, which know the frosts.
 		frame.ice += ((seasons ? climate.ground().ice : 0.0f) - frame.ice) * k;
 	}
