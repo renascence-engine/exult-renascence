@@ -32,6 +32,7 @@
 #include "Zombie.h"
 #include "actors.h"
 #include "ammoinf.h"
+#include "cheat.h"
 #include "chunks.h"
 #include "databuf.h"
 #include "dir.h"
@@ -400,23 +401,35 @@ void Effects_manager::end_weather_restore() {
 }
 
 /**
- *  Check if there are any active sprite effects (non-weather).
+ *  Can the conversation safely wait for a sprite to finish?
+ *  changed from v0.3.2: Britannia Relit's Effects_manager::can_wait_for_sprites().
  */
-
-bool Effects_manager::has_active_sprites() const {
-	return std::any_of(effects.cbegin(), effects.cend(), [](const auto& ef) {
-		return ef->is_sprite();
-	});
+bool Effects_manager::can_wait_for_sprites() const {
+	bool pending = false;
+	for (const auto& ef : effects) {
+		if (!ef->is_finite_sprite()) {
+			continue;
+		}
+		// The queue removes an event before dispatch. Explosion damage
+		// can start dialogue inside that dispatch, before the next frame
+		// is queued. Don't re-enter the queue or wait on our own caller.
+		if (!ef->in_queue()) {
+			return false;
+		}
+		pending = true;
+	}
+	// Map editing only advances the Avatar. A fade defers sprites.
+	return pending && !cheat.in_map_editor() && !gwin->get_pal()->is_faded_out();
 }
 
 /**
- *  Temporarily set/clear the 'always' flag on all active sprite effects.
+ *  Temporarily set/clear the 'always' flag on finite sprite effects.
  *  This allows sprites to animate when the time queue is paused.
  */
 
 void Effects_manager::set_sprites_always(bool tf) {
 	for (auto& ef : effects) {
-		if (ef->is_sprite()) {
+		if (ef->is_finite_sprite()) {
 			ef->set_always(tf);
 		}
 	}

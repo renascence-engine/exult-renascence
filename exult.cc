@@ -243,7 +243,7 @@ static string arg_installdata = {};
 static string arg_autotest;                   // Usecode function number (decimal or 0x hex).
 static int    arg_autotest_delay   = 3000;    // ms after the first game frame.
 static int    arg_autotest_timeout = 60;      // Seconds after the first game frame.
-static int    arg_h_nested         = 0;       // 1: explosion + conversation, 2: conversation only (control)
+static int    arg_h_nested         = 0;       // 1: explosion + conversation, 2: conversation only (control), 3: sprite talks
 static int    arg_h_npc            = 1;
 
 static bool                 dragging      = false;    // Object or gump being moved.
@@ -1448,6 +1448,23 @@ static Uint32 Harness_space_timer(void*, SDL_TimerID, Uint32 interval) {
 	return interval;
 }
 
+// TEST ONLY (--h-nested 3): a sprite whose handler starts the conversation, as an explosion does when its damage
+// runs usecode that talks (Serpent Isle Pomdirgun, function 0x0162). The queue has already removed the event, so
+// the sprite is in the effects list but not in the time queue while the conversation runs.
+class Harness_talking_sprite : public Sprites_effect {
+	Actor* npc;
+
+public:
+	Harness_talking_sprite(const Tile_coord& p, Actor* n) : Sprites_effect(1, p, 0, 0, 0, 0, -1), npc(n) {}
+
+	void handle_event(unsigned long, uintptr) override {
+		cout << "NESTED start conversation inside sprite handler with npc " << npc->get_npc_num() << endl;
+		gwin->get_usecode()->call_usecode(npc->get_usecode(), npc, Usecode_machine::chat);
+		cout << "NESTED conversation returned" << endl;
+		quitting_time = QUIT_TIME_YES;
+	}
+};
+
 static void Harness_nested(uint32 ticks) {
 	static uint32 start = 0;
 	static bool   done  = false;
@@ -1501,6 +1518,11 @@ static void Harness_nested(uint32 ticks) {
 			 << ot.tz << endl;
 		gwin->get_effects()->add_effect(std::make_unique<Explosion_effect>(ot, nullptr, 0, -1, -1, nullptr));
 		obj.reset();
+	}
+	if (arg_h_nested == 3) {
+		SDL_AddTimer(500, Harness_space_timer, nullptr);
+		gwin->get_effects()->add_effect(std::make_unique<Harness_talking_sprite>(at, npc));
+		return;    // The sprite's handler starts the conversation.
 	}
 	cout << "NESTED start conversation with npc " << arg_h_npc << " (usecode 0x" << std::hex << npc->get_usecode() << std::dec
 		 << ")" << endl;

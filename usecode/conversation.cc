@@ -600,12 +600,14 @@ void Conversation::show_npc_message(const char* msg) {
 	msg = translated.c_str();
 	// Wait for any sprite effects to finish before showing text.
 	Effects_manager* eman = gwin->get_effects();
-	if (eman->has_active_sprites()) {
+	if (eman->can_wait_for_sprites()) {
 		// Pause the queue so only 'always' entries fire (no usecode).
 		const uint32 now = SDL_GetTicks();
 		gwin->get_tqueue()->pause(now);
 		eman->set_sprites_always(true);
-		while (eman->has_active_sprites()) {
+		while (eman->can_wait_for_sprites()) {
+			// A finishing effect may have spawned another sprite.
+			eman->set_sprites_always(true);
 			Delay();
 			const uint32 ticks = SDL_GetTicks();
 			Game::set_ticks(ticks);

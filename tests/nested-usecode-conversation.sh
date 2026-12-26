@@ -39,6 +39,7 @@ fail=0
 check() { if [ "$2" = ok ]; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
 run 2; rc2=$rc
 run 1; rc1=$rc
+run 3; rc3=$rc
 a2=$(sed -n 's/.*choice answers \([0-9]*\) faces.*/\1/p' "$RUN/mode2.log" | head -1)
 a1=$(sed -n 's/.*choice answers \([0-9]*\) faces.*/\1/p' "$RUN/mode1.log" | head -1)
 f1=$(sed -n 's/.*choice answers [0-9]* faces \([0-9]*\).*/\1/p' "$RUN/mode1.log" | head -1)
@@ -49,5 +50,10 @@ grep -q "UCTRACE enter call_usecode 0x626\|NESTED object" "$RUN/mode1.log" && r=
 grep -q "text dropped" "$RUN/mode1.log" && r=bad || r=ok; check "first line not dropped" $r
 [ -n "$a1" ] && [ "$a1" = "$a2" ] && r=ok || r=bad; check "same answers as control" $r
 [ -n "$f1" ] && [ "$f1" -ge 1 ] && r=ok || r=bad; check "face still on screen at the choice" $r
-[ $fail = 0 ] || { echo "--- mode1 log tail"; tail -20 "$RUN/mode1.log"; }
+# Mode 3: the conversation starts inside a sprite's own handler (issue #9: show_npc_message used to wait for
+# that sprite forever; the run is killed after 60 s and has no "returned" line).
+echo "sprite handler starts the conversation: rc $rc3"
+[ "$rc3" = 0 ] && grep -q "NESTED conversation returned" "$RUN/mode3.log" && r=ok || r=bad; check "conversation inside a sprite handler does not hang" $r
+grep -q "text dropped" "$RUN/mode3.log" && r=bad || r=ok; check "first line shown inside a sprite handler" $r
+[ $fail = 0 ] || { echo "--- mode1 log tail"; tail -20 "$RUN/mode1.log"; echo "--- mode3 log tail"; tail -20 "$RUN/mode3.log"; }
 exit $fail
