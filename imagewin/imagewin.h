@@ -465,7 +465,8 @@ protected:
 	// shadows (before the window is cleared); draw_lit() then draws the lit
 	// picture.  (From f2fdb21.)
 	bool prepare_lit();
-	bool draw_lit();
+	// 'layers_drawn': the lit picture drew the overlay layers itself, inside the CRT (Relit's hd_crt_ui).
+	bool draw_lit(bool& layers_drawn);
 	void cover_borders();
 
 	// The full-colour light overlay (shaded light): a multiply texture and
@@ -475,6 +476,7 @@ protected:
 	struct SDL_Texture*   light_texture = nullptr;    // result = 2 * scene * texel / 255.
 	struct SDL_Texture*   glow_texture  = nullptr;    // Added on top.
 	bool                  light_on      = false;
+	float                 crt_input_curve = 0;    // The CRT's barrel when the layers are drawn inside it (screen_to_game).
 	bool                  glow_on       = false;
 	bool                  light_mul2    = false;         // The doubling blend mode works.
 	int                   light_w = 0, light_h = 0;      // Overlay size in game pixels.
