@@ -29,6 +29,7 @@
 
 #include "game.h"
 #include "items.h"
+#include "relief/table.h"
 #include "relit_data.h"
 #include "shapeid.h"
 #include "utils.h"
@@ -122,6 +123,7 @@ void Hd_object_table::load() {
 	solid_shades.clear();
 	daylight_frames.clear();
 	shut_frames.clear();
+	relit::relief_rows().clear();
 	hidden.assign(num, false);
 	swarm.assign(num, false);
 	sway.assign(num, false);
@@ -454,6 +456,14 @@ void Hd_object_table::load() {
 				int         shape = -1;
 				std::string frames;
 				ok = (ls >> shape >> frames) && shape >= 0 && shape < num && Hd_rows::parse_frames(shape, frames, list);
+			} else if (cmd == "relief") {
+				// relief <family> <value> <shapes> <frames>  (relief/table.h)
+				std::vector<std::string> words;
+				std::string              word;
+				while (ls >> word) {
+					words.push_back(word);
+				}
+				ok = relit::relief_rows().add_row(words);
 			} else if (cmd == "window" || cmd == "solid_shade") {
 				auto&       list  = cmd == "window" ? windows : solid_shades;
 				int         shape = -1;
