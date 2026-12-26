@@ -3243,8 +3243,16 @@ void Usecode_internal::write() {
 	{
 		OFileDataSource out(USEDAT);
 		out.write2(partyman->get_count());    // Write party.
+		// The slots after the living members hold the dead ones, so the dead party survives a reload (older
+		// versions ignore those slots).
+		const int party_count = partyman->get_count();
 		for (int i = 0; i < EXULT_PARTY_MAX; i++) {
-			out.write2(partyman->get_member(i));
+			const int dead = i - party_count;
+			if (dead < 0) {
+				out.write2(partyman->get_member(i));
+			} else {
+				out.write2(dead < partyman->get_dead_count() ? partyman->get_dead_member(dead) : 0);
+			}
 		}
 		// Timers.
 		out.write4(0xffffffffU);

@@ -230,6 +230,13 @@ void Party_manager::link_party() {
 		npc->set_flag_recursively(Obj_flags::okay_to_take);
 		npc->set_flag(Obj_flags::in_party);
 	}
+	// The slots after the living members hold the dead party members.
+	for (size_t i = tmp_party_count; i < party.size() && dead_party_count < dead_party.size(); i++) {
+		Actor* npc = party[i] > 0 ? gwin->get_npc(party[i]) : nullptr;
+		if (npc && npc->is_dead() && npc->get_party_id() < 0 && in_dead_party(npc) < 0) {
+			dead_party[dead_party_count++] = npc->get_npc_num();
+		}
+	}
 }
 
 /*
