@@ -388,7 +388,8 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	}
 	if (flat && info.is_water() && s.material != Gbuf::Swamp) {
 		s.material = Gbuf::Water;
-	} else if (flat && (s.material == Gbuf::Swamp || s.material == Gbuf::Snow)) {
+	} else if (flat && (patch || s.material == Gbuf::Swamp || s.material == Gbuf::Snow)) {
+		// (Britannia Relit v0.3.2, #14: a patch is the ground, so the cave mist and pools run on across it.)
 		s.flags |= Gbuf::Ground;
 	} else if (!actor && (info.is_water() || obj->as_barge() || Game_window::get_instance()->get_render()->is_ship_part(obj))) {
 		s.flags |= Gbuf::Floating;    // A ship (they float).
