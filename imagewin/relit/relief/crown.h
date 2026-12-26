@@ -2,7 +2,7 @@
 // Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, GPL-2.0-or-later.  Unchanged.
 #pragma once
 #include "canopy.h"
-#include "gbuffer.h"
+#include "relit/gbuffer.h"
 
 #include <algorithm>
 #include <cmath>

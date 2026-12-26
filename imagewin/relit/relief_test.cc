@@ -6,7 +6,7 @@
  *  Copyright (C) 2026  Britannia Relit
  *
  *  Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, imagewin/relief_test.cc, GPL-2.0-or-later.
- *  changed from v0.3.2: the effect, rook and profile-lookup tests are gone (those headers are not ported, and the
+ *  changed from v0.3.2: the effect, rook, mountain and profile-lookup tests are gone (those headers are not ported, and the
  *  lookups are rows, tested in relit_relief_test.cc); shape-keyed fixtures read their profile from the rows.
  *  SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -18,8 +18,8 @@
 #include "relief/table.h"
 
 #include "relief/creature-depth.h"
-#include "relief/mountain-depth.h"
 #undef NDEBUG
+#include <array>
 #include <cassert>
 #include <cstdlib>
 #include <fstream>
@@ -374,9 +374,10 @@ int main() {
 	}
 
 	// Loose containers share the same maps on the floor and on a table.
-	for (int shape : {810, 995}) {
-		const int     w      = shape == 810 ? 12 : 25;
-		const int     centre = shape == 810 ? 4 : 9;
+	for (const auto [shape, w, centre] : {
+				 std::array<int, 3>{810, 12, 4},
+                  std::array<int, 3>{995, 25, 9}
+    }) {
 		const int     rim = centre * w + 1, middle = centre * w + centre;
 		CreatureDepth empty, full;
 		const auto    kind = kind_of(shape, 0, false);
@@ -400,8 +401,10 @@ int main() {
 	}
 	{
 		uint8 art[57 * 57] = {};
-		for (int shape : {258, 434}) {
-			const int     w = shape == 258 ? 45 : 57, h = shape == 258 ? 57 : 37;
+		for (const auto [shape, w, h] : {
+					 std::array<int, 3>{258, 45, 57},
+                      std::array<int, 3>{434, 57, 37}
+        }) {
 			CreatureDepth a, b;
 			const auto    kind = kind_of(shape, 0, false);
 			a.build(art, 57, w, h, w - 1, h - 1, 16, 16, 16, kind);
@@ -798,67 +801,6 @@ int main() {
 				assert(!caps.height[15 * w + 15]);
 			}
 		}
-	}
-
-	// One field across joined tiles, with padded source rows. The foot
-	// meets raised soil and the far edge stays high when clipped.
-	{
-		constexpr int       w = 180, h = 64, stride = w + 9;
-		const auto          bank  = Gbuf::pack(4, 4, Gbuf::Ground, Gbuf::Grass);
-		const auto          cliff = Gbuf::pack(28, 4, Gbuf::Bare, Gbuf::Stone);
-		const auto          snow  = Gbuf::pack(28, 4, Gbuf::Bare, Gbuf::Snow);
-		const auto          cave  = Gbuf::pack(24, 4, Gbuf::Face_top, Gbuf::Cave);
-		std::vector<uint32> field(stride * h, bank);
-		std::vector<uint8>  art(stride * h), palette(768, 128);
-		for (int y = 0; y < h; ++y) {
-			auto* row = field.data() + y * stride;
-			std::fill(row + 12, row + 90, cliff);
-			std::fill(row + 90, row + stride, snow);
-		}
-		auto render_range = [&](MountainDepth& mountains, int offset, int width, int soil) {
-			std::vector<uint8> out(width * h * 4);
-			for (int i = 0; i < width * h; ++i) {
-				out[4 * i] = 17;
-				if (i % width + offset < 12) {
-					out[4 * i + 2] = soil;
-				}
-			}
-			mountains.apply(out.data(), field.data() + offset, art.data() + offset, palette.data(), stride, width, h);
-			return out;
-		};
-		MountainDepth mountains;
-		const auto    initial = render_range(mountains, 0, w, 6);
-		assert(initial == render_range(mountains, 0, w, 6));
-		auto z = [&](int x) {
-			return int(initial[4 * x + 2]);
-		};
-		assert(z(12) == 6 && z(60) == 36 && z(w - 1) == 80);
-		assert(initial[4 * 11 + 3] == 0);
-		for (int x = 12; x < w; ++x) {
-			assert(initial[4 * x] == 17 && initial[4 * x + 3] == 255);
-			assert(std::abs(z(x) - z(x - 1)) <= 5);
-		}
-		assert(render_range(mountains, 0, w, 0)[4 * 12 + 2] == 4);
-		// A thin ceiling seam should follow the ridge. Doors, cavern
-		// mouths and characters must keep their independent depth.
-		const int i = 30 * stride + 150;
-		field[i] = field[i + stride] = cave;
-		field[i + 3]                 = Gbuf::pack(28, 4, Gbuf::Bare | Gbuf::Door, Gbuf::Stone);
-		field[i + 4]                 = Gbuf::pack(28, 4, Gbuf::Bare | Gbuf::Actor, Gbuf::Snow);
-		for (int y = 0; y < 5; ++y) {
-			std::fill_n(field.data() + i + y * stride + 6, 5, cave);
-		}
-		const auto joined = render_range(mountains, 0, w, 6);
-		const int  at     = 4 * (30 * w + 150);
-		assert(joined[at + 2] == 80 && joined[at + 4 * w + 2] == 80);
-		for (int x : {3, 4, 8}) {
-			assert(joined[at + 4 * x + 3] == 0);
-		}
-		for (int offset : {5, 9, 3, 0}) {
-			MountainDepth fresh;
-			assert(render_range(mountains, offset, w - 3, 6) == render_range(fresh, offset, w - 3, 6));
-		}
-		assert(joined == render_range(mountains, 0, w, 6));
 	}
 
 	// Desktop has no effects plane. Shared surfaces match stereo even

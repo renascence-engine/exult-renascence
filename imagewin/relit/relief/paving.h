@@ -3,7 +3,7 @@
 // changed from v0.3.2: plank_object and floor_tag (with carpet_tile, plank_tile and paving_tag) are lookups in the "relief plank"
 // and "relief floor" rows of hd_lights.txt.
 #pragma once
-#include "gbuffer.h"
+#include "relit/gbuffer.h"
 #include "table.h"
 
 #include <algorithm>

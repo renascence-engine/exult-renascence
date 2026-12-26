@@ -1242,8 +1242,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	frame_out.footprints.clear();
 	frame_out.impacts.clear();
 	frame_out.carpets.clear();
+	frame_out.roof_lighting.clear();
 	frame_out.gold    = 0;
 	Game_window* gwin = Game_window::get_instance();
+	frame_out.roof_lighting.world_x = gwin->get_view_px();
+	frame_out.roof_lighting.world_y = gwin->get_view_py();
 	Main_actor*  av   = gwin->get_main_actor();
 	if (!av) {
 		return;
@@ -1313,6 +1316,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	const int  ncx      = gwin->get_width() / c_chunksize + 3;
 	const int  ncy      = gwin->get_height() / c_chunksize + 3;
 	const bool dungeon  = gwin->is_in_dungeon() != 0;
+	const bool pitch_roofs = !frame_out.classic() && !dungeon;    // Roof slopes: not in Classic, not underground.
 	// Windows, and lights that mean someone's home (not street lamps or
 	// campfires), for lighting windows at night.
 	std::vector<const Game_object*>             windows;
@@ -1375,10 +1379,23 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				if (Actor* act = obj->as_actor()) {
 					enchanted.push_back(act);
 				}
-				// (Changed from v0.2.1: roofs only for drips; the birds that sit on them are phase 5.)
+				// (Changed from v0.2.1: roofs for drips and for their slopes (rooflighting.h); the birds that sit on them are
+				// phase 5.)
 				if (!dungeon && !has_dungeon && table.material(obj->get_shapenum()) == Gbuf::Roof
-					&& obj->get_lift() < gwin->get_render_skip_lift() && frame_out.wetness > 0.15f) {
-					roofs.push_back(obj);
+					&& obj->get_lift() < gwin->get_render_skip_lift()) {
+					if (frame_out.wetness > 0.15f) {
+						roofs.push_back(obj);
+					}
+					const Shape_info& info = obj->get_info();
+					const int         fr   = obj->get_framenum();
+					if (pitch_roofs && info.get_3d_xtiles(fr) == 4 && info.get_3d_ytiles(fr) == 4 && info.get_3d_height() == 1) {
+						// (No raised land here: terrain raising is not part of this tier, so the land under it is 0.)
+						int x, y;
+						gwin->get_shape_location(obj, x, y);
+						constexpr int inset = Roof_lighting::piece_size - 1;
+						frame_out.roof_lighting.pieces.push_back(
+								{x - inset, y - inset, 4 * (obj->get_lift() + 1), Roof_cover(obj->get_shapenum())});
+					}
 				}
 				// Smoke from chimneys and fires, and from roofs over hearths.
 				if (!dungeon && !has_dungeon

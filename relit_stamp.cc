@@ -35,6 +35,7 @@
 #include "objiter.h"
 #include "relit/hdlights.h"
 #include "relit/lightrender.h"
+#include "relit/relief/table.h"
 #include "relit_data.h"
 #include "relit_shim.h"
 #include "relit_terrain.h"
@@ -48,6 +49,8 @@
 #include <cmath>
 #include <map>
 #include <tuple>
+
+#include "relit/relief/ground-relief.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
 #endif
@@ -454,6 +457,30 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 			}
 		}
 		break;
+	}
+	// The crown extends well beyond the tree's footprint. Measure its
+	// reach from the frame, so it curves the same way on the wind sheet
+	// and when painted directly. Leave flat forest tiles alone.
+	// (Britannia Relit v0.3.2; changed from it: the giant tree's boughs, which it named by shape number, are not
+	// ported, and the shop signs, street boards and posts are the 'relief sign' rows of hd_lights.txt.)
+	if (s.material == Gbuf::Forest && height > 1) {
+		if (const Shape_frame* art = obj->get_shape()) {
+			s.profile = Gbuf_stamp::Crown;
+			s.bevel   = std::max(4.0f, 0.5f * (art->get_xleft() + art->get_yabove()));
+		}
+	} else if (s.material == Gbuf::Solid) {
+		// Both games use the same shop signs, street boards and posts: a post is a thin cylinder, a board a vertical
+		// plane even where it sticks out beyond the post's tile.
+		const auto profile = relit::relief_rows().value(relit::Relief_family::Sign, obj->get_shapenum(), frame);
+		if (profile == Gbuf_stamp::Post || profile == Gbuf_stamp::Thin_post) {
+			s.profile = Gbuf_stamp::Profile(profile);
+		} else if (profile == Gbuf_stamp::Board_east || profile == Gbuf_stamp::Board_south) {
+			if (const Shape_frame* art = obj->get_shape()) {
+				s.profile = Gbuf_stamp::Profile(profile);
+				s.board_height
+						= uint8(std::clamp(profile == Gbuf_stamp::Board_east ? art->get_xleft() : art->get_yabove(), 1, 255));
+			}
+		}
 	}
 	// Mountain ranges include tall, narrow pieces as well as flat ones.
 	// Their box sides are joins, not exposed edges: let the art's relief
@@ -968,7 +995,10 @@ void Game_render::relit_paint_chunk_flat_rles(
 			ib->set_gstamp(prev);
 			continue;
 		}
-		obj->paint();
+		{
+			relit::GroundScope relief(obj, ib->get_gstamp(), x, y, ib->get_gbuffer() != nullptr);
+			obj->paint();
+		}
 		if (ib->get_gstamp().material == Gbuf::Water && ib->get_gbuffer()) {    // (A shore: its sand and grass.)
 			const TileRect r = gwin->get_shape_rect(obj);
 			ib->gmaterial_where(r.x, r.y, r.w, r.h, Sandy_colours(), Gbuf::Water, Gbuf::Sand, Gbuf::Ground);
@@ -1364,9 +1394,22 @@ void Game_render::relit_paint_one(Game_object* obj) {
 		int          ch;
 		gwin->get_win()->get_ib8()->get_clip(cx, cy, cw, ch);
 		glass->set_clip(cx, cy, cw, ch);
+		// The separate colour layer preserves the scene seen through the glass. Share only the depth and normal planes
+		// during this draw. (Britannia Relit v0.3.2.)
+		auto*              world = gwin->get_win()->get_ib8();
+		const auto         stamp = Object_stamp(obj, bbox_x, bbox_y);
+		relit::GroundScope relief(obj, stamp, bbox_x, bbox_y, world->get_gbuffer() != nullptr);
+		const auto         old_stamp   = glass->set_gstamp(stamp);
+		auto*              old_surface = glass->get_gbuffer();
+		auto*              old_normals = glass->get_gnormals();
+		if (relit::ground_pose.map) {
+			glass->set_gbuffer(world->get_gbuffer(), world->get_gnormals());
+		}
 		Image_buffer8* prev = gwin->push_render_target(glass);
 		obj->paint();
 		gwin->pop_render_target(prev);
+		glass->set_gbuffer(old_surface, old_normals);
+		glass->set_gstamp(old_stamp);
 		return;
 	}
 	Image_buffer8*   ib    = Game_window::get_instance()->get_win()->get_ib8();
@@ -1375,7 +1418,10 @@ void Game_render::relit_paint_one(Game_object* obj) {
 	// (treelayer.h), leaving what's behind them in the picture.
 	if (stamp.mode == Gbuf_stamp::Box && (stamp.flags & Gbuf::Actor) == 0
 		&& ((stamp.material & 15) == Gbuf::Forest || Hd_object_table::get().finish(obj->get_shapenum()) == Hd_object_table::Brush)
-		&& Tree_layer::get().paint(Game_window::get_instance(), obj, bbox_x, bbox_y, stamp)) {
+		&& [&] {
+			   relit::GroundScope relief(obj, stamp, bbox_x, bbox_y);
+			   return Tree_layer::get().paint(Game_window::get_instance(), obj, bbox_x, bbox_y, stamp);
+		   }()) {
 		obj->keep_animating();
 		if (bbox_palindex != -1) {
 			obj->get_info().paint_bbox(bbox_x, bbox_y, obj->get_framenum(), ib, bbox_palindex, 1);
@@ -1386,6 +1432,7 @@ void Game_render::relit_paint_one(Game_object* obj) {
 	if (Paint_hd_surf(obj, bbox_x, bbox_y)) {
 		// (Drawn.)
 	} else {
+		relit::GroundScope relief(obj, stamp, bbox_x, bbox_y, ib->get_gbuffer() != nullptr);
 		obj->paint();
 	}
 	// (A mountain's top with snow on it: the snow in its art is snow.)

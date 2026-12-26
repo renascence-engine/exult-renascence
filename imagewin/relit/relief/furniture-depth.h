@@ -15,6 +15,31 @@ namespace relit {
 		return relief_rows().relief(Relief_family::Fixture, shape, frame) == Relief::Fixture;
 	}
 
+	// The kinds of food on the food sheet, by frame: a table of the sheet's art layout, so that no frame number is in
+	// a switch. Other: the plain default.
+	// changed from v0.3.2: this table replaces the case labels of food_height.
+	enum class Food_form : uint8 {
+		Other,
+		Bread,
+		Pie,
+		Links,
+		Joint,
+		Bulb,
+		Carrot,
+		Squash,
+		Ribs,
+		Plain
+	};
+
+	inline Food_form food_form(int frame) {
+		using O = Food_form;
+		constexpr Food_form forms[32]
+				= {O::Bread, O::Bread, O::Bread, O::Bread, O::Pie,   O::Pie,   O::Plain,  O::Links,  O::Joint, O::Other,  O::Joint,
+				   O::Joint, O::Bulb,  O::Bulb,  O::Joint, O::Links, O::Other, O::Links,  O::Carrot, O::Links, O::Squash, O::Squash,
+				   O::Links, O::Ribs,  O::Plain, O::Plain, O::Pie,   O::Pie,   O::Squash, O::Other,  O::Other, O::Other};
+		return forms[frame & 31];
+	}
+
 	// Shape 377 shares its frame order between games. Work in the painted
 	// bounds, since the two games place the same food at different offsets.
 	inline float food_height(Relief kind, int frame, float x, float y, float edge, float grain) {
@@ -43,41 +68,27 @@ namespace relit {
 				rise = (f == 3 ? 4.8f : 3.f) * body + skin;
 			}
 		} else {
-			switch (f) {
-			case 0:
-			case 1:
-			case 2:
-			case 3:    // Bread and rolls.
+			switch (food_form(f)) {
+			case Food_form::Bread:    // Bread and rolls.
 				rise = 2.3f * skin + (f == 2 ? 2.f : 3.7f) * body;
 				break;
-			case 4:
-			case 5:
-			case 26:
-			case 27:    // Pies, cheese wheel and wedge.
+			case Food_form::Pie:    // Pies, cheese wheel and wedge.
 				rise = (f == 27 ? 2.8f : 4.4f) * skin + 1.7f * body;
 				break;
-			case 7:
-			case 15:
-			case 17:
-			case 19:
-			case 22:    // Narrow links and bunches.
+			case Food_form::Links:    // Narrow links and bunches.
 				rise = 4.8f * skin;
 				break;
-			case 8:
-			case 10:
-			case 11:
-			case 14: {    // Joints, on the bone.
+			case Food_form::Joint: {    // Joints, on the bone.
 				const float meat = f == 14   ? dome(.72f, .42f, .29f, .53f)
 								   : f == 10 ? dome(.50f, .65f, .47f, .35f)
 											 : dome(.61f, .56f, .40f, .44f);
 				rise             = 2.3f * skin + 5.3f * meat;
 				break;
 			}
-			case 12:
-			case 13:    // Narrow tops over a broad bulb.
+			case Food_form::Bulb:    // Narrow tops over a broad bulb.
 				rise = 2.f * skin + 4.f * dome(.47f, .61f, .47f, .36f);
 				break;
-			case 18: {    // Three tapering carrots beneath the leaves.
+			case Food_form::Carrot: {    // Three tapering carrots beneath the leaves.
 				const float t    = unit((y - .36f) / .64f);
 				const auto  root = [&](float centre, float radius) {
                     const float side = (x - centre) / (radius * (1.f - .58f * t));
@@ -89,20 +100,16 @@ namespace relit {
 				rise               = 1.8f * skin + std::max(leaves, 4.2f * roots * (1.f - .7f * t) * unit(12.f * (y - .29f)));
 				break;
 			}
-			case 20:
-			case 21:
-			case 28: {    // Squash, pumpkin and melon.
+			case Food_form::Squash: {    // Squash, pumpkin and melon.
 				const float shell = f == 20 ? dome(.665f, .48f, .335f, .49f) : body;
 				const float ribs  = f == 28 ? 0.f : .55f * std::cos(31.f * x + 3.f * y * (1.f - y));
 				rise              = 1.8f * skin + (6.6f + ribs) * shell;
 				break;
 			}
-			case 23:    // Raised ribs arch over a rack of meat.
+			case Food_form::Ribs:    // Raised ribs arch over a rack of meat.
 				rise = skin * (4.4f + 1.05f * std::cos(24.f * (x - .62f * y))) + 1.3f * body;
 				break;
-			case 6:
-			case 24:
-			case 25:
+			case Food_form::Plain:
 				rise = 2.1f * skin + 1.35f * body;
 				break;
 			default:

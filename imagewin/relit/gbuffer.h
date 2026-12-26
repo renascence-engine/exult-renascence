@@ -154,9 +154,18 @@ struct Gbuf_stamp {
 	int   xa = 0, xb = 0, ya = 0, yb = 0, za = 0, zb = 0;
 	uint8 flags    = 0;
 	uint8 material = Gbuf::Solid;
+
 	// Upright sprites whose visible surface doesn't follow the box faces.
 	// (Added from Britannia Relit v0.3.2, 735b384, GPL-2.0-or-later.)
-	enum Profile : uint8 { Standard, Crown, Post, Thin_post, Board_east, Board_south };
+	enum Profile : uint8 {
+		Standard,
+		Crown,
+		Post,
+		Thin_post,
+		Board_east,
+		Board_south
+	};
+
 	Profile profile      = Standard;
 	uint8   board_height = 0;
 	// How far (in world units) the box's edges are rounded off.  Large values
@@ -389,6 +398,7 @@ struct Gbuf_stamp {
 		const float front = 0.9f - height;
 		return Gbuf::pack_normal(front + side, front - side, 0.22f + 1.6f * height * height);
 	}
+
 	// A sign is assembled from separate sprites. The writing is on a
 	// vertical board, even where it sticks out beyond the post's tile.
 	// Keep the shadow span thin and bevel just the board's upper lip.
@@ -402,8 +412,8 @@ struct Gbuf_stamp {
 				const bool  east = profile == Board_east;
 				const int   h    = std::clamp(east ? dx : dy, 0, int(board_height));
 				const float lip  = h == board_height ? 1.0f : 0.0f;
-				g[i]             = Gbuf::pack(za + h, za + std::max(0, h - 1), flags | (east ? Gbuf::Face_east : Gbuf::Face_south), material);
-				nrm[i]           = Gbuf::pack_normal(east, !east, lip) | bits;
+				g[i]   = Gbuf::pack(za + h, za + std::max(0, h - 1), flags | (east ? Gbuf::Face_east : Gbuf::Face_south), material);
+				nrm[i] = Gbuf::pack_normal(east, !east, lip) | bits;
 			} else {
 				// Intersect the ray with a cylinder. The thicker post's
 				// centre is one pixel west of the diagonal through its foot.

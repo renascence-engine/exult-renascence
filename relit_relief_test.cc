@@ -165,6 +165,7 @@ int main() {
     };
 
 	CHECK(int(sizeof(families) / sizeof(families[0])) == int(Relief_family::Count));
+	constexpr int shape_count = 1500;    // The dump covers shapes 0 to 1499.
 	for (const char* game : {"bg", "si"}) {
 		Relief_table table;
 		const auto   rows = Rows_of(std::string("[") + game + "]");
@@ -177,7 +178,7 @@ int main() {
 			const auto                         found = oracle.find({f.name, game});
 			static const std::map<int, Column> none;
 			const auto&                        shapes = found == oracle.end() ? none : found->second;
-			for (int shape = 0; shape < 1500; shape++) {
+			for (int shape = 0; shape < shape_count; shape++) {
 				const auto it = shapes.find(shape);
 				for (int frame = 0; frame < 256; frame++) {
 					const int want = it == shapes.end() ? -1 : it->second[frame];

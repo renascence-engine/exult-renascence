@@ -31,6 +31,7 @@
 #include "gbuffer.h"
 #include "lightrender.h"
 #include "listfiles.h"
+#include "relief/soil.h"
 #include "relit_data.h"
 #include "shaders/air.frag.spv.h"
 #include "shaders/ao.frag.spv.h"
@@ -1584,7 +1585,8 @@ bool Light_renderer::upload(
 		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 		const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
 		const unsigned char* roofs, const unsigned char* heights, const unsigned char* desert, bool raised, const uint16* leaves,
-		const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers) {
+		const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers,
+		const Roof_lighting& roof_lighting, int origin_x, int origin_y) {
 	const size_t index_size = align16(size_t(width) * height);
 	const size_t plane_size = align16(size_t(width) * height * 4);
 	auto*        dst        = static_cast<uint8*>(SDL_MapGPUTransferBuffer(device, transfer, true));
@@ -1601,10 +1603,43 @@ bool Light_renderer::upload(
 		std::memcpy(plane_dst[0] + size_t(y) * width * 4, surface_plane + size_t(y) * surface->pitch, size_t(width) * 4);
 		std::memcpy(plane_dst[1] + size_t(y) * width * 4, normal_plane + size_t(y) * surface->pitch, size_t(width) * 4);
 	}
+	// Strip temporary floor tags only from the upload copy. The soil pass still reads the originals, including their
+	// neighbouring tiles. (Britannia Relit v0.3.2, GPL-2.0-or-later; changed from it: with no packed effects texture
+	// here, the cobbles always take the shader's bump and the mountains' depth, which it writes there, is not made.)
+	const auto& terrain = Light_frame::get();
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			const int i = y * surface->pitch + x;
+			// In 2D the soil normal alone picks out the cobbles.
+			const bool cobbles = relit::cobble_ink(normal_plane[i]);
+			if (cobbles || relit::plank_ink(normal_plane[i]) || relit::carpet_ink(normal_plane[i])) {
+				const int dst_byte     = 4 * (y * width + x) + 3;
+				plane_dst[1][dst_byte] = 0;
+				if (cobbles || relit::plank_top(surface_plane[i])) {
+					plane_dst[0][dst_byte] |= Gbuf::Mapped;
+				}
+				continue;
+			}
+			const auto stone = relit::paving_profile(surface_plane[i], normal_plane[i]);
+			if (stone == relit::Paver::None) {
+				continue;
+			}
+			const int dst_byte     = 4 * (y * width + x) + 3;
+			plane_dst[1][dst_byte] = 0;
+			if (relit::curb_grass(stone, pixels[i])) {
+				plane_dst[0][dst_byte] = Gbuf::Grass;
+			}
+		}
+	}
 	uint8* fdst = dst + index_size + 2 * plane_size;
 	for (int y = 0; y < height; y++) {
 		std::memcpy(fdst + size_t(y) * width, effects + size_t(y) * surface->pitch, width);
 	}
+	relit::soil_relief(
+			nullptr, plane_dst[1], surface_plane, normal_plane, pixels, albedo, surface->pitch, width, height,
+			int(terrain.world_x) - origin_x, int(terrain.world_y) - origin_y, terrain.on(Light_frame::Fx_detail));
+	roof_lighting.apply(
+			plane_dst[0], plane_dst[1], width, height, origin_x, origin_y, surface_plane, surface->pitch, pixels, albedo);
 	uint8* cdst = fdst + index_size;
 	for (int y = 0; y < height; y++) {
 		std::memcpy(cdst + size_t(y) * width * 4, ceiling_plane + size_t(y) * surface->pitch, size_t(width) * 4);
@@ -2296,7 +2331,8 @@ bool Light_renderer::prepare(
 																											: nullptr,
 				frame.river_map.size() == 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size
 						? frame.river_map.data()
-						: nullptr)
+						: nullptr,
+				frame.roof_lighting, origin_x, origin_y)
 		|| !upload_trees(surface, tree_front, frame)) {
 		return false;
 	}

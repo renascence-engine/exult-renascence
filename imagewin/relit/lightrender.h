@@ -22,6 +22,7 @@
 #define INCL_LIGHTRENDER 1
 
 #include "common_types.h"
+#include "rooflighting.h"
 
 #include <array>
 #include <functional>
@@ -327,6 +328,8 @@ struct Light_frame {
 	// view: a dark band sliding along the edge as the view moved.)  The
 	// shaders have it in the blue and alpha of the map under the roof map.
 	std::vector<uint16> leaf_map;
+	// Visible roof slopes, separate from the tile map (rooflighting.h; Britannia Relit v0.3.2).
+	Roof_lighting roof_lighting;
 	// Below the terrain plane, per tile: root cover, canopy cover and
 	// the red and green of the leaf litter, weighted by root cover.
 	using Woodland = std::array<unsigned char, 4>;
@@ -724,7 +727,8 @@ private:
 			const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 			const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
 			const unsigned char* roofs, const unsigned char* heights, const unsigned char* desert, bool raised,
-			const uint16* leaves, const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers);
+			const uint16* leaves, const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers,
+			const Roof_lighting& roof_lighting, int origin_x, int origin_y);
 
 	SDL_Renderer*   renderer;
 	SDL_GPUDevice*  device;

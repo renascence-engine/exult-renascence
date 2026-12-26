@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, GPL-2.0-or-later.  Unchanged.
 #pragma once
-#include "gbuffer.h"
+#include "relit/gbuffer.h"
 #include "paving.h"
 
 #include <algorithm>

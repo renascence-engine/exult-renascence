@@ -2,7 +2,7 @@
 // Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, GPL-2.0-or-later.
 // changed from v0.3.2: the Relief enumerators are in profiles.h; tree_gold (a place in the Black Gate map) is not ported.
 #pragma once
-#include "gbuffer.h"
+#include "relit/gbuffer.h"
 #include "profiles.h"
 
 #include <algorithm>
