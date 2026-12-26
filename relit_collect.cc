@@ -1723,7 +1723,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			o.half_width = 0.5f * (ew ? box.xb - box.xa : box.yb - box.ya);
 			o.height     = std::max(4.0f, float(box.zb - box.za));
 			o.window     = true;
-			o.let_in     = table.is_shut(win->get_shapenum()) ? 0.3f : 1.0f;
+			o.let_in     = table.is_shut(win->get_shapenum(), win->get_framenum()) ? 0.3f : 1.0f;
 			// (Shutters beside a window, a window in two pieces: once, and
 			// shut if any piece is: relit_collect_core.cc.)
 			Relit_add_window_opening(frame_out.openings, o);

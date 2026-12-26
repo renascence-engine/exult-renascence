@@ -106,6 +106,9 @@
 # shut <shape> ...      Of those, the shut ones (closed shutters): only 30%
 #                       of the daylight gets in through them.
 #
+# shut_frames <shape> <frames>
+#                       Only these frames count as closed shutters.
+#
 # daylight_frames <shape> <frames>
 #                       Only these frames let daylight in (walls whose
 #                       open frames are lattices or rails).
@@ -153,8 +156,9 @@
 #                       the mouth smoulders (an ember light, embers and a
 #                       thin dark smoke drifting from it, flames licking
 #                       out when it's roused to attack) and the tips of the
-#                       scales glimmer in the light.  Asleep (lying down,
-#                       eyes shut) it only smoulders.
+#                       scales glimmer in the light. Breath attacks send
+#                       a jet of flame from the jaws to the target.
+#                       Asleep (lying down, eyes shut) it only smoulders.
 # drake <shape> ...     The green dragons: the same fire within, but their
 #                       eyes burn crimson and the red of their bellies
 #                       glows.
@@ -290,7 +294,7 @@ sprite   11  0
 sprite   22  0
 # The lightning bolt lights up everything.
 sprite   17  8  #c8d8ff  0
-# A dragon's breath (shape 857, flung as a projectile): a ball of fire.
+# Breath projectile (857). Red dragons draw their own flame jet instead.
 sprite   857 7  #ff8a30  1.2
 
 # Spells: rings, sparkles, starbursts, vortices.
@@ -810,7 +814,7 @@ sprite   40  8  auto     0
 sprite   41  8  auto     0
 sprite   42  8  auto     0
 sprite   43  8  auto     0
-# A dragon's breath (shape 857, flung as a projectile): a ball of fire.
+# Breath projectile (857). Red dragons draw their own flame jet instead.
 sprite   857 7  #ff8a30  1.2
 
 # Spells: rings, sparkles, starbursts, vortices.
@@ -900,8 +904,20 @@ material 12:0 water
 # Palms (the tree's last three frames): their shadows fall whole.
 solid_shade  453  6,7,8
 
-# The ether: the starry void.
+# The ether and the star field around the planets seen in a crystal ball.
 material 48 void
+material 63:16 void
+material 63:17 void
+material 63:18 void
+material 63:19 void
+material 63:28 void
+material 63:29 void
+material 63:30 void
+material 63:31 void
+
+# Flat pieces of cave ground and the rocky edges of chasms. Mist and
+# pools continue across the seams between these and terrain tiles.
+patch    194 840 843 844
 
 # Caves' rock walls: grey cavern rock and brown earth walls.  (Not the
 # earth walls' smooth, dressed frames.)
@@ -1167,12 +1183,12 @@ drake    978
 sunlit   438 732
 # Daylight into rooms: windows, glass walls.
 daylight 438 732 833 841
-# Shutters open and close by frame here (0-3 closed, 4-7 swung open beside
-# the window): closed, they let a little daylight through; open, the
-# window behind them lets it all in.
-daylight_frames  290  0,1,2,3
-daylight_frames  291  0,1,2,3
-shut     290 291
+# Some SI windows have shutters alone. Both states admit daylight.
+# Closed leaves transmit 30%, open leaves transmit full daylight.
+daylight_frames  290  0,1,2,3,4,5,6,7
+daylight_frames  291  0,1,2,3,4,5,6,7
+shut_frames      290  0,1,2,3
+shut_frames      291  0,1,2,3
 # Open log walls (lattices) and rails: as open as a window.
 daylight_frames  254  0,1
 daylight_frames  350  1,2
@@ -1203,7 +1219,7 @@ dusted   321                             # @overlay: name reeds
 dusted   341                             # @overlay: name rock
 dusted   423                             # @overlay: name stalks
 magic    566 #bed7ff 1                   # @overlay: glow row 566/-1, brightness 85 (glimmer)
-daylight 290 291 954                     # @overlay: shutters, glass roof. seen: Monitor 53, Sleeping Bull 38, Moonsha
+daylight 954                             # @overlay: glass roof (the shutters, 290 and 291, are Britannia Relit's frame rows above: daylight_frames, shut_frames)
 magic    160 own 3 portal                # @overlay: serpent gate. seen: Monitor 4, Fawn 4, Moonshade 4, Ice Plains 4
 magic    301 #9ab8ff 2 energy            # @overlay: barrier
 magic    380 own 2 energy                # @overlay: Wall of Lights

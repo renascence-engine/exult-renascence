@@ -121,6 +121,7 @@ void Hd_object_table::load() {
 	windows.clear();
 	solid_shades.clear();
 	daylight_frames.clear();
+	shut_frames.clear();
 	hidden.assign(num, false);
 	swarm.assign(num, false);
 	sway.assign(num, false);
@@ -343,6 +344,10 @@ void Hd_object_table::load() {
 								= true;
 						if (cmd == "snow") {    // (Lit as snow too.)
 							shape_materials.emplace_back(shape, Gbuf::Snow);
+						} else if (cmd == "snowcap") {
+							// The snow mask needs a stone base even when the
+							// translated name doesn't contain "mountain".
+							shape_materials.emplace_back(shape, Gbuf::Stone);
 						}
 					}
 				}
@@ -444,17 +449,11 @@ void Hd_object_table::load() {
 						dragon[shape] = cmd == "dragon" ? 1 : 2;
 					}
 				}
-			} else if (cmd == "daylight_frames") {
+			} else if (cmd == "daylight_frames" || cmd == "shut_frames") {
+				auto&       list  = cmd == "daylight_frames" ? daylight_frames : shut_frames;
 				int         shape = -1;
 				std::string frames;
-				ok = (ls >> shape >> frames) && shape >= 0 && shape < num;
-				if (ok) {
-					std::istringstream fs(frames);
-					std::string        f;
-					while (std::getline(fs, f, ',')) {
-						daylight_frames.emplace_back(shape, std::stoi(f));
-					}
-				}
+				ok = (ls >> shape >> frames) && shape >= 0 && shape < num && Hd_rows::parse_frames(shape, frames, list);
 			} else if (cmd == "window" || cmd == "solid_shade") {
 				auto&       list  = cmd == "window" ? windows : solid_shades;
 				int         shape = -1;
@@ -626,13 +625,7 @@ bool Hd_object_table::is_daylight(int shape, int frame) {
 	if (is_daylight(shape)) {
 		return true;
 	}
-	frame &= 31;
-	for (const auto& [s, f] : daylight_frames) {
-		if (s == shape && f == frame) {
-			return true;
-		}
-	}
-	return false;
+	return Hd_rows::frame_listed(daylight_frames, shape, frame);
 }
 
 bool Hd_object_table::is_daylight(int shape) {
@@ -642,11 +635,11 @@ bool Hd_object_table::is_daylight(int shape) {
 	return shape >= 0 && size_t(shape) < daylight.size() && daylight[shape];
 }
 
-bool Hd_object_table::is_shut(int shape) {
+bool Hd_object_table::is_shut(int shape, int frame) {
 	if (loaded_game != Game::get_game_type()) {
 		load();
 	}
-	return shape >= 0 && size_t(shape) < shut.size() && shut[shape];
+	return (shape >= 0 && size_t(shape) < shut.size() && shut[shape]) || Hd_rows::frame_listed(shut_frames, shape, frame);
 }
 
 bool Hd_object_table::is_glass(int shape) {
