@@ -120,6 +120,9 @@ namespace Gbuf {
 	constexpr uint8 Dusted = 0x80;
 	// In the material byte: snow lies thick on it (pines).
 	constexpr uint8 Laden = 0x40;
+	// On solid, polished and roof surfaces this bit instead marks normals
+	// already derived from the artwork, so the shader skips its second bump.
+	constexpr uint8 Mapped = 0x40;
 	// On Person only, snow never settles. Reuse those two material bits
 	// for the party and the separate sprite drawn in the hand.
 	constexpr uint8 Party = 0x80;

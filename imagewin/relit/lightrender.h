@@ -24,6 +24,7 @@
 #include "common_types.h"
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -84,7 +85,8 @@ struct Magic_motes {
 		Enchantment,
 		Spell,
 		Reagent,
-		Sleep
+		Sleep,
+		Unicorn    // The source is the horn tip, r/g point back to its base in screen texels, b offsets the sparkle phase.
 	};
 
 	Style style = Item;
@@ -143,6 +145,12 @@ struct Walker {
 	float  length
 			= 0;    // (Ships: half their length + 1000 x which way they face, 0 N 1 E 2 S 3 W.  Splashes: how long ago, seconds.)
 	float height = 0;    // How tall they're drawn (world units): for their shadows.
+};
+
+// A moving party member's feet and the trailing end of the disturbance
+// in low dungeon mist, both in absolute world pixels.
+struct Mist_trail {
+	float x, y, tail_x, tail_y;
 };
 
 /*
@@ -255,6 +263,10 @@ struct Dragon_fire {
 	bool  asleep;
 	float seed;
 	float phase;
+	// Projected mouth-to-target vector, target height, advancing and
+	// receding ends along the vector, brightness and age in game seconds.
+	float jet_dx = 0, jet_dy = 0, jet_z = 0;
+	float front = 0, tail = 0, intensity = 0, age = 0;
 };
 
 /*
@@ -336,6 +348,8 @@ struct Light_frame {
 	int                        roof_tx       = 0;
 	int                        roof_ty       = 0;
 	int                        avatar_lift   = 0;
+	int                        roof_skip     = -1;       // First lift hidden when building the roof map.
+	bool                       void_view     = false;    // The camera is looking into the ether.
 	int                        avatar_floor  = 0;        // Its lift, over the land (terrain.h).
 	bool                       inside        = false;    // Roofs over the Avatar hidden.
 	bool                       dungeon       = false;
@@ -363,6 +377,8 @@ struct Light_frame {
 	bool  ground_held = false;    // Set by hand (testing): wetness and snow stay as they are.
 	// Wetness and snow from the game's own weather effects (eggs, scripts,
 	// the test window), building up and going in real seconds.
+	float fx_rain       = 0;
+	float fx_snow       = 0;
 	float fx_wetness    = 0;
 	float fx_snow_cover = 0;
 	// The wind: 0 a breeze, 1 a gale (and with snow falling, a blizzard);
@@ -438,6 +454,8 @@ struct Light_frame {
 	// (Dev: screen passes left out, for timing: 1 water, 2 air, 4 post.)
 	int                      skip_passes = 0;
 	int                      crt_kind    = 0;
+	bool                     crt_ui      = true;     // Include menus, portraits and text.
+	bool                     crt_flat    = false;    // Override the tube geometry only.
 	Crt                      crt;
 	static const char* const crt_names[];    // "off", then the tubes.
 	static int               crt_count();
@@ -599,6 +617,7 @@ struct Light_frame {
 	std::vector<Breath>       breaths;
 	std::vector<Wisp>         wisps;
 	std::vector<Walker>       walkers;
+	std::vector<Mist_trail>   mist_trails;
 	std::vector<Wake_point>   wakes;    // Along ships' paths, newest first (wake.frag).
 	std::vector<Footprint>    footprints;
 	std::vector<Impact>       impacts;
@@ -664,7 +683,9 @@ public:
 
 	// Draw the prepared frame's view to 'dst' on the window (null = all of
 	// it).  The window must be the render target.
-	bool draw(const SDL_FRect* dst);
+	// 'encoded_depth' (RGB-D feed) is not ported: pass nullptr.
+	// The optional callback composites the interface before a full-screen CRT pass.
+	bool draw(const SDL_FRect* dst, bool* encoded_depth = nullptr, const std::function<void()>& paint_ui = nullptr);
 
 	// Where the game's picture is in the window (0-1; the rest is the
 	// borders): the CRT's glass is fitted to it (crt.frag).
