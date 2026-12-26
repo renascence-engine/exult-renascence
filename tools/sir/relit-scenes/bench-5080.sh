@@ -24,6 +24,7 @@ SETUP=(night-still 'tp 1046 2218 0;time 23 0;' day-street 'tp 1040 2214 0;time 1
   wx-yew-snow 'tp 500 471 0;time 12 0;weather snow 600;snowcover 1;gale 0' wx-britain-rain 'tp 871 1413 0;time 12 0;weather rain 600;wetness 1'
   wx-river-ford 'tp 1096 1328 0;time 12 0;weather clear;wetness 1' wx-fens-swamp 'tp 1320 1128 0;time 12 0;weather rain 600;wetness 1'
   si-wx-monitor-snow 'tp 975 2551 0;time 12 0;weather snow 600;snowcover 1;gale 0'
+  si-cave-mist 'tp 3004 1352 0;time 12 0;weather clear 600' si-bull-inn-rain 'tp 1292 2230 0;time 23 0;weather rain 600;wetness 1'
   wx-britain-storm 'tp 871 1413 0;time 12 0;weather storm 600;wetness 1' air-snow-drops 'tp 500 471 0;time 12 0;weather blizzard 600;snowcover 1;gale 0.9'
   air-fens-fog 'tp 1320 1128 0;time 12 0;weather fog 600' si-air-monitor-snow 'tp 975 2551 0;time 12 0;weather snow 600;snowcover 1;gale 0')
 # (Mode p4: the phase 4 frame, the air on (skippass 0) and the sea simulation off in both builds.)
