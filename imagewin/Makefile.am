@@ -101,6 +101,7 @@ EXTRA_DIST = \
 	relit/shaders/occlusion.frag \
 	relit/shaders/ocean.frag \
 	relit/shaders/post.frag \
+	relit/shaders/powder.glsl \
 	relit/shaders/sea.glsl \
 	relit/shaders/sea_flow.frag \
 	relit/shaders/sea_foam.frag \
@@ -109,6 +110,7 @@ EXTRA_DIST = \
 	relit/shaders/spv_to_msl.py \
 	relit/shaders/trace.glsl \
 	relit/shaders/tree.frag \
+	relit/shaders/verge.glsl \
 	relit/shaders/wake.frag \
 	relit/shaders/water.frag \
 	tests/validate_spirv.py \

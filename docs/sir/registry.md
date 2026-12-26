@@ -536,3 +536,12 @@ Branch `feature/map-split-selftest`, cut from `sir-integration` 63e360709. Card:
 |---|---|---|
 | Config keys | `config/debug/warn_empty_move`, `config/debug/warn_empty_move_shapes` | `no` and blank by default. In `data/mui_config_keys.txt`. |
 | exultmsg ids, key actions, usecode intrinsics, flx.in entries, save files | none | |
+---
+## 39. relit-sync-032 block (27 Dec 2026, Graphics stream, edition T)
+Branch `feature/relit-sync-032`, cut from `sir-integration` ba1879cfe (declared dependencies: `feature/relit-sync-022`, `fix/relit-memory-stall`, `feature/relit-si-rows`). Card: `.agents/tasks/pm/cards/relit-sync-032.md`. Doc: `docs/relit_sync_032.md`. Section 38 is `feature/charset-phase0`'s.
+| Kind | Allocation | Notes |
+|---|---|---|
+| Config keys | `config/video/hd_crt_ui`, `config/video/hd_crt_flat` | `hd_crt_ui` `yes` by default, `hd_crt_flat` `no`; both read only with Relit on and `hd_crt` not `off`. In `data/mui_config_keys.txt`. |
+| Patch-folder data files | `hd_lights.txt` row command `shut_frames <shape> <frames>` | New. `patch`, `snowcap` and `material <shape>:<frame> <kind>` already existed; `snowcap` now also gives the shape a stone base. Rows added in `[si]`: `daylight_frames`/`shut_frames` for 290 and 291, `material 63:16-19,28-31 void`, `patch 194 840 843 844`. |
+| exultmsg ids | none | The card reserved four ids for two Options rows, but `hd_crt` has no Options row (the Relit keys are shown only in the Advanced tab of the config editor), so there is no label or help to put them in. |
+| Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
