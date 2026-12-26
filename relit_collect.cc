@@ -607,6 +607,13 @@ static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
 	if (it != cache.end()) {
 		return it->second;
 	}
+	// Reflected frames transpose the entire sprite, including the offset
+	// from the eye to the mouth. Use the same eye as on the original.
+	if (kind == 1 && (id.get_framenum() & 32)) {
+		Dragon_head h = Dragon_head_of(ShapeID(id.get_shapenum(), id.get_framenum() & ~32, id.get_shapefile()), kind);
+		std::swap(h.mx, h.my);
+		return cache.emplace(key, h).first->second;
+	}
 	Dragon_head          h;
 	Shape_frame*         frame = id.get_shape();
 	const unsigned char* pal   = Game_window::get_instance()->get_win()->get_albedo_palette();
@@ -644,8 +651,8 @@ static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
 		}
 		if (eye_x >= 0) {
 			h.found = h.eyes = true;
-			h.mx             = eye_x - frame->get_xleft() + (south ? -3 : -10);
-			h.my             = eye_y - frame->get_yabove() + (south ? 10 : 7);
+			h.mx             = eye_x - frame->get_xleft() + (south ? -4 : 3);
+			h.my             = eye_y - frame->get_yabove() + (south ? 9 : -7);
 		} else if (white_x >= 0) {
 			h.found = true;
 			h.eyes  = kind == 2 && !asleep;
@@ -673,21 +680,83 @@ static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
  *  Roused to attack it flares, dying down over a second or two.
  */
 namespace {
+	constexpr unsigned int jet_feed_ms = 420;
+	constexpr unsigned int jet_fade_ms = 160;
 	struct Dragon_state {
 		Uint64 flare_ms = 0;    // When it last struck (0: never).
 		Uint64 seen_ms  = 0;
 		float  seed     = 0;
 		float  phase    = 0;    // Of its breath (radians).
+		// A breath in flight (Game_render::note_dragon_breath): its source, where it
+		// was aimed, when it was fired and how long the missile takes (ms).
+		Game_object_weak source;
+		Tile_coord       target{};
+		unsigned int     fired     = 0;
+		int              travel_ms = 0;
 	};
+
+	std::map<const Actor*, Dragon_state> dragon_states;
 }    // namespace
 
+/*
+ *  Is this breath projectile drawn as a jet of flame by the lighting?  Only for a
+ *  dragon of the hd_lights.txt 'dragon' rows, with Relit on; else the game draws its
+ *  fireball sprite as it always did.  (Britannia Relit v0.3.0, GPL-2.0-or-later;
+ *  changed from v0.3.2: the caller doesn't test for the shape number.)
+ */
+bool Game_render::note_dragon_breath(Game_object* source, const Tile_coord& dst, int travel_ms) {
+	const Actor* act = source->as_actor();
+	// (Relit first: with it off, the hd_lights.txt table isn't even read here.)
+	if (!act || !Game_window::get_instance()->is_hd_lighting_on() || Light_frame::get().classic() || act->is_dead()
+		|| Hd_object_table::get().dragon_kind(act->get_shapenum()) != 1) {
+		return false;
+	}
+	// Keep the missile's aim even if the victim moves or the dragon retargets.
+	auto& st     = dragon_states[act];
+	st.source    = source->weak_from_this();
+	st.target    = dst;
+	st.fired     = Game::get_ticks();
+	st.travel_ms = std::clamp(travel_ms, 100, 450);
+	st.flare_ms  = SDL_GetTicks();
+	return true;
+}
+
+static void Dragon_jet(const Dragon_state& st, unsigned int elapsed, Dragon_fire& d, std::vector<Point_light>& lights) {
+	int tx, ty;
+	Game_window::get_instance()->get_shape_location(st.target, tx, ty);
+	d.jet_dx = tx - c_tilesize / 2 + d.z - d.x;
+	d.jet_dy = ty - c_tilesize / 2 + d.z - d.y;
+	d.jet_z  = st.target.tz * 4.0f + Terrain::get().at_px((st.target.tx + 0.5f) * c_tilesize, (st.target.ty + 0.5f) * c_tilesize);
+	// Stop feeding the jet at the jaws first. The last of the fire
+	// continues out towards the impact and breaks up there.
+	// Sample the middle of each 12 fps animation frame, including the
+	// first one. Keep the attachment to the moving jaw at full game rate.
+	constexpr unsigned int fps = 12;
+	const float            ms  = (float(elapsed * fps / 1000) + 0.5f) * (1000.0f / fps);
+	d.age                      = ms * 0.001f;
+	d.front                    = std::min(1.0f, ms / st.travel_ms);
+	d.tail                     = std::clamp((ms - jet_feed_ms) / (st.travel_ms + jet_fade_ms), 0.0f, 1.0f);
+	d.intensity                = std::min(1.0f, ms / 55.0f) * (1.0f - d.tail * d.tail);
+	const Hd_light fire{3, 1.0f, 0.30f, 0.045f, 0.0f};
+	for (float t : {0.4f, 0.9f}) {
+		const float k = d.tail + t * (d.front - d.tail);
+		Point_light p = Light_for(fire, 3);
+		p.z           = d.z + k * (d.jet_z - d.z);
+		p.x           = d.x + k * d.jet_dx + p.z - d.z;
+		p.y           = d.y + k * d.jet_dy + p.z - d.z;
+		p.r *= d.intensity;
+		p.g *= d.intensity;
+		p.b *= d.intensity;
+		lights.push_back(p);
+	}
+}
 static void Dragon_fire_of(
 		const Actor* act, const Gbuf_stamp& box, int x, int y, std::vector<Point_light>& lights, Light_frame& frame_out) {
-	static std::map<const Actor*, Dragon_state> states;
-	const Uint64                                now = SDL_GetTicks();
+	auto&        states = dragon_states;
+	const Uint64 now    = SDL_GetTicks();
 	if (states.size() > 16) {    // (Ones not seen for a while: gone, or far off.)
 		for (auto it = states.begin(); it != states.end();) {
-			it = now - it->second.seen_ms > 10000 ? states.erase(it) : std::next(it);
+			it = now - std::max(it->second.seen_ms, it->second.flare_ms) > 10000 ? states.erase(it) : std::next(it);
 		}
 	}
 	Dragon_state& st = states[act];
@@ -699,6 +768,16 @@ static void Dragon_fire_of(
 	st.seen_ms          = now;
 	const int  pose     = act->get_framenum() & 15;
 	const bool asleep   = pose == Actor::sleep_frame;
+	const unsigned int elapsed  = Game::get_ticks() - st.fired;
+	if (st.travel_ms && (asleep || elapsed >= st.travel_ms + jet_feed_ms + jet_fade_ms || st.source.expired())) {
+		st.travel_ms = 0;
+	}
+	// An invisible dragon gives off no idle light or smoke. Its fire
+	// is still visible while it is actually breathing it.
+	const bool hidden = act->get_flag(Obj_flags::invisible);
+	if (hidden && !st.travel_ms) {
+		return;
+	}
 	const bool striking = pose >= Actor::raise1_frame && pose <= Actor::strike2_frame;
 	if (striking) {
 		st.flare_ms = now;
@@ -707,14 +786,36 @@ static void Dragon_fire_of(
 	st.phase                = std::fmod(st.phase + dt * (asleep ? 0.6f : 1.1f), 6.2832f);
 	float flare             = striking ? 1.0f : st.flare_ms ? std::max(0.0f, 1.0f - float(now - st.flare_ms) / 1800.0f) : 0.0f;
 	flare                   = flare * flare * (3.0f - 2.0f * flare);
-	const Dragon_head& head = Dragon_head_of(
-			ShapeID(act->get_shapenum(), act->get_framenum(), act->get_shapefile()),
-			Hd_object_table::get().dragon_kind(act->get_shapenum()));
+	const int          kind = Hd_object_table::get().dragon_kind(act->get_shapenum());
+	const Dragon_head& head = Dragon_head_of(ShapeID(act->get_shapenum(), act->get_framenum(), act->get_shapefile()), kind);
 	// The mouth: over its own art (at the top of its box), so what rises
 	// from it isn't hidden behind its head.
 	const float z  = float(box.zb);
 	const float wx = float(x + (head.found ? head.mx : -20)) + z;
 	const float wy = float(y + (head.found ? head.my : -30)) + z;
+	// Which way the snout points on the screen: lying asleep, to the left;
+	// facing south, down and to the left; else (north) to the left and a
+	// little down.
+	const bool  south = (act->get_framenum() & 16) != 0;
+	Dragon_fire d{wx,     wy,      z,       flare, asleep ? -1.0f : south ? -0.6f : -0.95f, asleep ? 0.1f : south ? 0.8f : 0.3f,
+				  asleep, st.seed, st.phase};
+	if (kind == 1 && !asleep && !south) {
+		d.dx = 0.3f;
+		d.dy = -0.95f;
+	}
+	if (kind == 1 && (act->get_framenum() & 32)) {
+		std::swap(d.dx, d.dy);
+	}
+	if (st.travel_ms) {
+		Dragon_jet(st, elapsed, d, lights);
+		// Prefer active jets when more dragons than shader slots are near.
+		frame_out.dragons.insert(frame_out.dragons.begin(), d);
+	} else {
+		frame_out.dragons.push_back(d);
+	}
+	if (hidden) {
+		return;
+	}
 	// The ember light in the mouth: a dull glow, a blaze when it's roused.
 	// (Flicker 0.9 and over: embers drift up from it and the air over it
 	// shimmers; over 1.1 it throws sparks.)
@@ -759,13 +860,6 @@ static void Dragon_fire_of(
 	b.z_min  = box.za - 1.0f;
 	b.z_max  = box.zb + 2.0f;
 	lights.push_back(b);
-	// Which way the snout points on the screen: lying asleep, to the left;
-	// facing south, down and to the left; else (north) to the left and a
-	// little down.
-	const bool  south = (act->get_framenum() & 16) != 0;
-	Dragon_fire d{wx,     wy,      z,       flare, asleep ? -1.0f : south ? -0.6f : -0.95f, asleep ? 0.1f : south ? 0.8f : 0.3f,
-				  asleep, st.seed, st.phase};
-	frame_out.dragons.push_back(d);
 }
 
 namespace {
@@ -777,6 +871,8 @@ namespace {
 		float  side        = 1;
 		Uint64 seen        = 0;
 		Uint64 next_breath = 0;    // When they next breathe out (in the cold).
+		int        mist_map    = -1;
+		Mist_trail mist{};
 	};
 
 	std::map<const void*, Walk_track> walk_tracks;
@@ -1138,6 +1234,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	frame_out.breaths.clear();
 	frame_out.wisps.clear();
 	frame_out.walkers.clear();
+	frame_out.mist_trails.clear();
 	frame_out.wakes.clear();
 	frame_out.dragons.clear();
 	frame_out.footprints.clear();
@@ -2164,6 +2261,30 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 				tr = {ax, ay, 0, 0, ax, ay, 1, now_ms};
 			}
 			const float dt = std::max((now_ms - tr.seen) / 1000.0f, 0.001f);
+			// The head follows the feet smoothly across tile steps. The tail
+			// follows more slowly, so the wake bends and settles after a stop.
+			// Both are reset by the teleport check above. Independent of dust.
+			// (Britannia Relit #15 and the mist trails, v0.3.0 and v0.3.2.)
+			if (dungeon && frame_out.on(Light_frame::Fx_mist) && (act == av || act->is_in_party()) && act->get_lift() < 3) {
+				auto&     m   = tr.mist;
+				const int map = gwin->get_map()->get_num();
+				if (tr.mist_map != map) {
+					tr.mist_map = map;
+					m           = {ax, ay, ax, ay};
+				} else if (now_ms > tr.seen) {
+					const float head = 1.0f - std::exp(-dt * 16.0f);
+					const float tail = 1.0f - std::exp(-dt * 1.65f);
+					m.x += (ax - m.x) * head;
+					m.y += (ay - m.y) * head;
+					m.tail_x += (m.x - m.tail_x) * tail;
+					m.tail_y += (m.y - m.tail_y) * tail;
+				}
+				if (std::hypot(m.x - m.tail_x, m.y - m.tail_y) > 0.5f) {
+					frame_out.mist_trails.push_back(m);
+				}
+			} else {
+				tr.mist_map = -1;
+			}
 			if (now_ms > tr.seen) {
 				const float k = std::min(dt * 6.0f, 1.0f);
 				tr.vx += (std::clamp((ax - tr.x) / dt, -60.0f, 60.0f) - tr.vx) * k;
@@ -2542,7 +2663,7 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 			lights.push_back(l);
 			frame_out.motes.push_back({l.x, l.y, l.z, 3.0f, kind.r, kind.g, kind.b});
 		}
-		if (table.is_dragon(act->get_shapenum()) && !act->is_dead() && act->get_flag(Obj_flags::invisible) == 0) {
+		if (table.is_dragon(act->get_shapenum()) && !act->is_dead()) {
 			Dragon_fire_of(act, box, x, y, lights, frame_out);
 		}
 		const float hue = enchantment_hue(act);
