@@ -272,6 +272,15 @@ relit_collect_test_SOURCES = relit_collect_test.cc relit_collect_core.cc relit_c
 relit_collect_test_CPPFLAGS = $(AM_CPPFLAGS)
 relit_hdrows_test_SOURCES = relit_hdrows_test.cc imagewin/relit/hdlights.h imagewin/relit/gbuffer.h
 relit_hdrows_test_CPPFLAGS = $(AM_CPPFLAGS)
+# The relief rows (hd_lights.txt), the relief depth passes and the roof slopes (Britannia Relit v0.3.2).
+check_PROGRAMS += relit_relief_test relit_relief_depth_test relit_rooflighting_test
+TESTS += relit_relief_test relit_relief_depth_test relit_rooflighting_test
+relit_relief_test_SOURCES = relit_relief_test.cc imagewin/relit/relief/table.h imagewin/relit/relief/profiles.h
+relit_relief_test_CPPFLAGS = $(AM_CPPFLAGS)
+relit_relief_depth_test_SOURCES = relit_relief_depth_test.cc
+relit_relief_depth_test_CPPFLAGS = $(AM_CPPFLAGS)
+relit_rooflighting_test_SOURCES = relit_rooflighting_test.cc imagewin/relit/rooflighting.cc imagewin/relit/rooflighting.h
+relit_rooflighting_test_CPPFLAGS = $(AM_CPPFLAGS)
 weatherdrops_test_SOURCES = weatherdrops_test.cc weatherdrops.cc weatherdrops.h
 weatherdrops_test_CPPFLAGS = $(AM_CPPFLAGS)
 palette_rules_test_SOURCES = palette_rules.cc palette_rules.h palette_rules_test.cc
@@ -516,3 +525,5 @@ install-exec-local:
 clean-local:
 
 endif
+# The oracle of the relief rows and their generator (relit_relief_test reads the oracle).
+EXTRA_DIST += tools/sir/relit-sync/relief-dump-v032.txt tools/sir/relit-sync/gen_relief_rows.py

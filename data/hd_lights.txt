@@ -109,6 +109,19 @@
 # shut_frames <shape> <frames>
 #                       Only these frames count as closed shutters.
 #
+# relief <family> <value> <shapes> <frames>
+#                       What kind of thing a shape's art is, so that the
+#                       lighting can work out its depth and normals from its
+#                       pixels (imagewin/relit/relief/).  Families: ground and
+#                       late (loose objects), vehicle, fixture, building,
+#                       decal, spectral, plank (flags: yes), floor (a flat
+#                       tile's finish), roof (a roof piece's covering), sign.
+#                       Shapes: numbers and ranges (150,155-157).  Frames: *,
+#                       or numbers and ranges; /32 after them stands for each
+#                       with every rotation bit (0-3/32).  The rows are made by
+#                       tools/sir/relit-sync/gen_relief_rows.py between its
+#                       BEGIN and END lines: rerun it, don't edit them by hand.
+#
 # daylight_frames <shape> <frames>
 #                       Only these frames let daylight in (walls whose
 #                       open frames are lattices or rails).

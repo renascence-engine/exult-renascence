@@ -323,6 +323,7 @@ IMAGEWIN_OBJS:=\
 	imagewin/relit/colorlut.o \
 	imagewin/relit/hdlights.o \
 	imagewin/relit/lightrender.o \
+	imagewin/relit/rooflighting.o \
 	imagewin/scale_interlace.o \
 	imagewin/scale_point.o \
 	imagewin/BilinearScaler.o \

@@ -1,11 +1,12 @@
 /*
- *  relief_test.cc - Tests of the relief depth passes (the headers in relit/relief/), without a game loaded.
+ *  relit_relief_depth_test.cc - Tests of the relief depth passes (the headers in relit/relief/), without a game loaded.
  *  Which shape and frame has which profile is data (the 'relief' rows of hd_lights.txt): the tests that need a
  *  profile for a shape read the rows of the game they are about, and relit_relief_test.cc checks all of the rows.
  *
  *  Copyright (C) 2026  Britannia Relit
  *
  *  Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, imagewin/relief_test.cc, GPL-2.0-or-later.
+ *  (Moved to the top level as relit_relief_depth_test.cc, with the other Relit tests.)
  *  changed from v0.3.2: the effect, rook, mountain and profile-lookup tests are gone (those headers are not ported, and the
  *  lookups are rows, tested in relit_relief_test.cc); shape-keyed fixtures read their profile from the rows.
  *  SPDX-License-Identifier: GPL-2.0-or-later
@@ -13,11 +14,11 @@
 #ifdef HAVE_CONFIG_H
 #	include <config.h>
 #endif
-#include "relief/paving.h"
-#include "relief/soil.h"
-#include "relief/table.h"
+#include "relit/relief/paving.h"
+#include "relit/relief/soil.h"
+#include "relit/relief/table.h"
 
-#include "relief/creature-depth.h"
+#include "relit/relief/creature-depth.h"
 #undef NDEBUG
 #include <array>
 #include <cassert>

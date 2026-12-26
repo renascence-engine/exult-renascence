@@ -320,6 +320,9 @@
     <ClCompile Include="..\..\imagewin\relit\lightrender.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\imagewin\relit\rooflighting.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\relit_climate.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1298,6 +1301,72 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\imagewin\relit\lightrender.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\rooflighting.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\armour-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\canopy.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\creature-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\creature-frame.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\crown.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\fire-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\furniture-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\garden-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\ground-relief.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\natural-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\paving.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\profiles.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\prop-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\remains-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\scenery-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\soil.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\sprite-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\surface-normal.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\table.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\vehicle-depth.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\imagewin\relit\relief\weapon-depth.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\imagewin\relit\shaders\air.frag.spv.h">

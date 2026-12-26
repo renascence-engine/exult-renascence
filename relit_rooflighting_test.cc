@@ -2,10 +2,11 @@
  *  rooflighting_test.cc - Geometry and surface masking for HD roofs.
  *  SPDX-License-Identifier: GPL-2.0-or-later
  *
- *  Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, GPL-2.0-or-later.  Unchanged.
+ *  Source: britannia-relit/britannia-relit, tag v0.3.2, commit 735b384, GPL-2.0-or-later, imagewin/rooflighting_test.cc.
+ *  changed from v0.3.2: moved to the top level as relit_rooflighting_test.cc (with the other Relit tests), include paths.
  */
-#include "gbuffer.h"
-#include "rooflighting.h"
+#include "relit/gbuffer.h"
+#include "relit/rooflighting.h"
 
 #undef NDEBUG
 #include <cassert>

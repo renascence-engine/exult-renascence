@@ -208,6 +208,7 @@
 		A1B2C3D4E5F600020000AF00 /* colorlut.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE00 /* colorlut.cc */; };
 		A1B2C3D4E5F600020000AF03 /* hdlights.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE03 /* hdlights.cc */; };
 		A1B2C3D4E5F600020000AF05 /* lightrender.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE05 /* lightrender.cc */; };
+		A1B2C3D4E5F600020000AF30 /* rooflighting.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE30 /* rooflighting.cc */; };
 		A1B2C3D4E5F600020000AF18 /* relit_climate.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE18 /* relit_climate.cc */; };
 		A1B2C3D4E5F600020000AF1A /* relit_collect.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE1A /* relit_collect.cc */; };
 		A1B2C3D4E5F600020000AF1C /* relit_collect_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600020000AE1C /* relit_collect_core.cc */; };
@@ -834,6 +835,29 @@
 		A1B2C3D4E5F600020000AE04 /* hdlights.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = hdlights.h; path = ../imagewin/relit/hdlights.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE05 /* lightrender.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = lightrender.cc; path = ../imagewin/relit/lightrender.cc; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE06 /* lightrender.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = lightrender.h; path = ../imagewin/relit/lightrender.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE30 /* rooflighting.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = rooflighting.cc; path = ../imagewin/relit/rooflighting.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE31 /* rooflighting.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = rooflighting.h; path = ../imagewin/relit/rooflighting.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE40 /* armour-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = armour-depth.h; path = ../imagewin/relit/relief/armour-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE41 /* canopy.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = canopy.h; path = ../imagewin/relit/relief/canopy.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE42 /* creature-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = creature-depth.h; path = ../imagewin/relit/relief/creature-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE43 /* creature-frame.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = creature-frame.h; path = ../imagewin/relit/relief/creature-frame.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE44 /* crown.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = crown.h; path = ../imagewin/relit/relief/crown.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE45 /* fire-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = fire-depth.h; path = ../imagewin/relit/relief/fire-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE46 /* furniture-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = furniture-depth.h; path = ../imagewin/relit/relief/furniture-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE47 /* garden-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = garden-depth.h; path = ../imagewin/relit/relief/garden-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE48 /* ground-relief.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = ground-relief.h; path = ../imagewin/relit/relief/ground-relief.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE49 /* natural-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = natural-depth.h; path = ../imagewin/relit/relief/natural-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE4A /* paving.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = paving.h; path = ../imagewin/relit/relief/paving.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE4B /* profiles.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = profiles.h; path = ../imagewin/relit/relief/profiles.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE4C /* prop-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = prop-depth.h; path = ../imagewin/relit/relief/prop-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE4D /* remains-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = remains-depth.h; path = ../imagewin/relit/relief/remains-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE4E /* scenery-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = scenery-depth.h; path = ../imagewin/relit/relief/scenery-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE4F /* soil.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = soil.h; path = ../imagewin/relit/relief/soil.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE50 /* sprite-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sprite-depth.h; path = ../imagewin/relit/relief/sprite-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE51 /* surface-normal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = surface-normal.h; path = ../imagewin/relit/relief/surface-normal.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE52 /* table.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = table.h; path = ../imagewin/relit/relief/table.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE53 /* vehicle-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = vehicle-depth.h; path = ../imagewin/relit/relief/vehicle-depth.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600020000AE54 /* weapon-depth.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = weapon-depth.h; path = ../imagewin/relit/relief/weapon-depth.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE07 /* air.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = air.frag.spv.h; path = ../imagewin/relit/shaders/air.frag.spv.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE08 /* ao.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = ao.frag.spv.h; path = ../imagewin/relit/shaders/ao.frag.spv.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600020000AE09 /* bloom.frag.spv.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = bloom.frag.spv.h; path = ../imagewin/relit/shaders/bloom.frag.spv.h; sourceTree = "<group>"; };
@@ -1625,6 +1649,29 @@
 				A1B2C3D4E5F600020000AE04 /* hdlights.h */,
 				A1B2C3D4E5F600020000AE05 /* lightrender.cc */,
 				A1B2C3D4E5F600020000AE06 /* lightrender.h */,
+				A1B2C3D4E5F600020000AE30 /* rooflighting.cc */,
+				A1B2C3D4E5F600020000AE31 /* rooflighting.h */,
+				A1B2C3D4E5F600020000AE40 /* armour-depth.h */,
+				A1B2C3D4E5F600020000AE41 /* canopy.h */,
+				A1B2C3D4E5F600020000AE42 /* creature-depth.h */,
+				A1B2C3D4E5F600020000AE43 /* creature-frame.h */,
+				A1B2C3D4E5F600020000AE44 /* crown.h */,
+				A1B2C3D4E5F600020000AE45 /* fire-depth.h */,
+				A1B2C3D4E5F600020000AE46 /* furniture-depth.h */,
+				A1B2C3D4E5F600020000AE47 /* garden-depth.h */,
+				A1B2C3D4E5F600020000AE48 /* ground-relief.h */,
+				A1B2C3D4E5F600020000AE49 /* natural-depth.h */,
+				A1B2C3D4E5F600020000AE4A /* paving.h */,
+				A1B2C3D4E5F600020000AE4B /* profiles.h */,
+				A1B2C3D4E5F600020000AE4C /* prop-depth.h */,
+				A1B2C3D4E5F600020000AE4D /* remains-depth.h */,
+				A1B2C3D4E5F600020000AE4E /* scenery-depth.h */,
+				A1B2C3D4E5F600020000AE4F /* soil.h */,
+				A1B2C3D4E5F600020000AE50 /* sprite-depth.h */,
+				A1B2C3D4E5F600020000AE51 /* surface-normal.h */,
+				A1B2C3D4E5F600020000AE52 /* table.h */,
+				A1B2C3D4E5F600020000AE53 /* vehicle-depth.h */,
+				A1B2C3D4E5F600020000AE54 /* weapon-depth.h */,
 				A1B2C3D4E5F600020000AE07 /* air.frag.spv.h */,
 				A1B2C3D4E5F600020000AE08 /* ao.frag.spv.h */,
 				A1B2C3D4E5F600020000AE09 /* bloom.frag.spv.h */,
@@ -2838,6 +2885,7 @@
 				A1B2C3D4E5F600020000AF00 /* colorlut.cc in Sources */,
 				A1B2C3D4E5F600020000AF03 /* hdlights.cc in Sources */,
 				A1B2C3D4E5F600020000AF05 /* lightrender.cc in Sources */,
+				A1B2C3D4E5F600020000AF30 /* rooflighting.cc in Sources */,
 				A1B2C3D4E5F600020000AF18 /* relit_climate.cc in Sources */,
 				A1B2C3D4E5F600020000AF1A /* relit_collect.cc in Sources */,
 				A1B2C3D4E5F600020000AF1C /* relit_collect_core.cc in Sources */,

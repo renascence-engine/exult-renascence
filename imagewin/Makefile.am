@@ -64,6 +64,29 @@ libimagewin_la_SOURCES += \
 	relit/hdlights.h \
 	relit/lightrender.cc \
 	relit/lightrender.h \
+	relit/relief/armour-depth.h \
+	relit/relief/canopy.h \
+	relit/relief/creature-depth.h \
+	relit/relief/creature-frame.h \
+	relit/relief/crown.h \
+	relit/relief/fire-depth.h \
+	relit/relief/furniture-depth.h \
+	relit/relief/garden-depth.h \
+	relit/relief/ground-relief.h \
+	relit/relief/natural-depth.h \
+	relit/relief/paving.h \
+	relit/relief/profiles.h \
+	relit/relief/prop-depth.h \
+	relit/relief/remains-depth.h \
+	relit/relief/scenery-depth.h \
+	relit/relief/soil.h \
+	relit/relief/sprite-depth.h \
+	relit/relief/surface-normal.h \
+	relit/relief/table.h \
+	relit/relief/vehicle-depth.h \
+	relit/relief/weapon-depth.h \
+	relit/rooflighting.cc \
+	relit/rooflighting.h \
 	relit/shaders/air.frag.spv.h \
 	relit/shaders/ao.frag.spv.h \
 	relit/shaders/bloom.frag.spv.h \
