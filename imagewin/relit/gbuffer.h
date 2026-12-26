@@ -428,6 +428,7 @@ struct Gbuf_stamp {
 			}
 		}
 	}
+
 	// Record 'n' pixels starting at screen (x, y) into the surface plane 'g'
 	// and normal plane 'nrm' (each pointing at the pixel for (x, y)).
 	void stamp(uint32* g, uint32* nrm, int x, int y, int n) const {

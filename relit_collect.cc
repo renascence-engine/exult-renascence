@@ -1243,11 +1243,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	frame_out.impacts.clear();
 	frame_out.carpets.clear();
 	frame_out.roof_lighting.clear();
-	frame_out.gold    = 0;
-	Game_window* gwin = Game_window::get_instance();
+	frame_out.gold                  = 0;
+	Game_window* gwin               = Game_window::get_instance();
 	frame_out.roof_lighting.world_x = gwin->get_view_px();
 	frame_out.roof_lighting.world_y = gwin->get_view_py();
-	Main_actor*  av   = gwin->get_main_actor();
+	Main_actor* av                  = gwin->get_main_actor();
 	if (!av) {
 		return;
 	}
@@ -1311,11 +1311,11 @@ void Game_render::collect_lights(std::vector<Point_light>& lights) {
 	};
 	// A chunk past the screen on every side, so lights just off it still
 	// reach onto it.
-	const int  start_cx = (gwin->scrolltx / c_tiles_per_chunk - 1 + c_num_chunks) % c_num_chunks;
-	const int  start_cy = (gwin->scrollty / c_tiles_per_chunk - 1 + c_num_chunks) % c_num_chunks;
-	const int  ncx      = gwin->get_width() / c_chunksize + 3;
-	const int  ncy      = gwin->get_height() / c_chunksize + 3;
-	const bool dungeon  = gwin->is_in_dungeon() != 0;
+	const int  start_cx    = (gwin->scrolltx / c_tiles_per_chunk - 1 + c_num_chunks) % c_num_chunks;
+	const int  start_cy    = (gwin->scrollty / c_tiles_per_chunk - 1 + c_num_chunks) % c_num_chunks;
+	const int  ncx         = gwin->get_width() / c_chunksize + 3;
+	const int  ncy         = gwin->get_height() / c_chunksize + 3;
+	const bool dungeon     = gwin->is_in_dungeon() != 0;
 	const bool pitch_roofs = !frame_out.classic() && !dungeon;    // Roof slopes: not in Classic, not underground.
 	// Windows, and lights that mean someone's home (not street lamps or
 	// campfires), for lighting windows at night.
