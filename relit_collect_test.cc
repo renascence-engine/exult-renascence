@@ -105,6 +105,14 @@ int main() {
 		Relit_sort_lights(again, 0, 0);
 		CHECK(again[0].r == 2 && again[1].r == 3);
 	}
+	{    // The roof over a shown upper floor or wall top is the hidden roof above it (Britannia Relit #16).
+		CHECK(Relit_roof_above_shown(4, 8, 8, 255) == 8);      // A wall's body: the hidden roof at the skip lift.
+		CHECK(Relit_roof_above_shown(4, 8, 12, 255) == 12);    // Hidden roof higher up.
+		CHECK(Relit_roof_above_shown(4, 8, -1, 12) == 12);     // None hidden: the next roof above the one found.
+		CHECK(Relit_roof_above_shown(4, 8, -1, 255) == 4);     // Nothing above: unchanged.
+		CHECK(Relit_roof_above_shown(8, 8, 12, 12) == 8);      // Already a hidden roof: unchanged.
+		CHECK(Relit_roof_above_shown(255, 8, 8, 12) == 255);   // Open sky: unchanged.
+	}
 	if (failures != 0) {
 		std::cerr << failures << " failure(s)\n";
 		return 1;

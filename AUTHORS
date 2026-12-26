@@ -35,6 +35,8 @@ Britannia Relit <britannia.relit@gmail.com>
   and the water pass, and (phase 4) the air pass's feeders: breath, blows and
   scorches, the light of effects, and the weather effects' hand-over to the
   lighting. See docs/relit_weather.md.
+vandrioni (https://github.com/vandrioni): the roof fix for rain on upper floors and wall tops inside a house
+  (britannia-relit issue #16, relit_frame.cc), GPL-2.0-or-later. See docs/relit_weather.md.
 Britannia Relit (https://github.com/britannia-relit/britannia-relit)
 --------------------------------------------------------------------
 The lighting shaders in imagewin/gpuworld/shaders (occlusion, blur, lighting,

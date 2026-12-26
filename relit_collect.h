@@ -41,6 +41,12 @@ bool Relit_add_window_opening(std::vector<Opening>& openings, const Opening& o);
 // the order they were found in (changed from f2fdb21: a stable sort, so the order doesn't depend on the library).
 void Relit_sort_lights(std::vector<Point_light>& lights, int ax, int ay);
 
+// The roof over a tile for the rain and the shelter test.  `roof` is the lift the game's roof test found (255: none).
+// Below skip_lift that is a surface that's shown (an upper floor, a wall's body), no roof, so the roof is what's hidden
+// above: `hidden`, the lowest blocked lift at or above skip_lift (-1: none), else `next_roof`, the next roof above the one
+// found (255: none).  With neither, or when `roof` is already at or above skip_lift, `roof` is kept.
+// (From britannia-relit/britannia-relit issue #16, by vandrioni, GPL-2.0-or-later.)
+int Relit_roof_above_shown(int roof, int skip_lift, int hidden, int next_roof);
 // How much of the ground in view is always snow and ice (Serpent Isle's north), 0-1.
 float Frozen_ground(Game_window* gwin);
 #endif

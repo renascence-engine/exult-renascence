@@ -66,3 +66,10 @@ void Relit_sort_lights(std::vector<Point_light>& lights, int ax, int ay) {
 		return a.shadow != b.shadow ? a.shadow : dist2(a) < dist2(b);
 	});
 }
+int Relit_roof_above_shown(int roof, int skip_lift, int hidden, int next_roof) {
+	if (roof >= skip_lift) {
+		return roof;
+	}
+	const int over = hidden >= 0 ? hidden : next_roof;
+	return over != 255 ? over : roof;
+}

@@ -234,6 +234,16 @@ void Game_window::update_lighting() {
                     // (Caves have their own ceiling.)
                     if (chunk && !(chunk->has_dungeon() && chunk->is_dungeon(ix, iy))) {
                         r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
+                        // Inside, a roof found below the render skip lift is a shown
+                        // upper floor or a wall's body, not a roof: the roof is what's
+                        // hidden above it, so the floors and wall tops shown under it
+                        // stay dry.  Outside nothing changes.  (Britannia Relit #16,
+                        // vandrioni's fix.)
+                        if (inside_now && r0 < skip_lift) {
+                            const int hidden = skip_lift < 16 ? chunk->get_lowest_blocked(skip_lift, ix, iy) : -1;
+                            const int next   = hidden >= 0 ? 255 : std::min(chunk->is_roof(ix, iy, r0), 255);
+                            r0               = Relit_roof_above_shown(r0, skip_lift, hidden, next);
+                        }
                         // (The roof over the Avatar's own floor: asked for only
                         // while it's inside, upstairs, where the floor it stands
                         // on would be taken for the roof.  Outside, on a bridge's
@@ -242,6 +252,11 @@ void Game_window::update_lighting() {
                         // from the rain, and dried and wetted again as the Avatar
                         // went up.)
                         r1 = lift > 0 && inside_now ? std::min(chunk->is_roof(ix, iy, lift), 255) : r0;
+                        // Upstairs too: the hidden roof covers the tops of the walls
+                        // that run up to it.
+                        if (lift > 0 && inside_now && r1 < skip_lift && skip_lift < 16) {
+                            r1 = Relit_roof_above_shown(r1, skip_lift, chunk->get_lowest_blocked(skip_lift, ix, iy), 255);
+                        }
                         // (A mountain's slope is no roof over its own ground:
                         // the game's test finds its body, four lifts up.  With
                         // the range's top hidden, the Avatar in a cave's mouth,

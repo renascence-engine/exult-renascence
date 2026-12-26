@@ -210,3 +210,13 @@ Phase 3 (the sea simulation, wakes, ships), phase 5 (wildlife and the rest), the
 (`update_lighting`, the drips) and `devscript.cc`, and the shaders are Britannia Relit's work (Britannia Relit
 <britannia.relit@gmail.com>, v0.2.1 14347067c), used under GPL-2.0-or-later. Files keep their headers. Our changes are
 marked `changed from v0.2.1`, and the commits carry a `Co-authored-by` trailer. Credit is also in `AUTHORS`.
+
+## Rain on upper floors and wall tops (britannia-relit #16)
+
+With the Avatar inside, the roof over a tile was the first thing blocked four lifts up. Round a tall hall that is the
+upper floor shown there, and on a wall it is the wall's own body, so the rain fell on both as if they were outdoors. When
+the roof found is below the render skip lift, the roof is now what is hidden above it: the lowest blocked lift at or above
+the skip lift, else the next roof above. The Avatar's own floor upstairs gets the same rule. Outside nothing changes.
+`Relit_roof_above_shown()` (relit_collect_core.cc) holds the rule and `relit_collect_test` covers it. The fix is vandrioni's
+(britannia-relit issue #16, diff in the issue, GPL-2.0-or-later); the commit carries a `Co-authored-by` trailer. Not
+reproduced headless: it needs Relit's GPU path, so the visual check is on the PC at integration (rule 9b gate runs there too).
