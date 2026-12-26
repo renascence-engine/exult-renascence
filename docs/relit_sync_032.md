@@ -31,7 +31,7 @@ Every licence header is unchanged. Our changes are marked `changed from v0.3.2:`
 | #20 | Blue rectangle on snow | `snowcap` rows now also give the shape a stone base. | `hdlights.cc` |
 | #21 | The Guardian's face turns the scene light grey | Index 246 tinted only while face 296 is shown, with Relit on. | `usecode/conversation.cc` |
 | dragon | Breath as a jet of flame | Jet rendering; the fireball sprite is skipped only with Relit on. | `relit_collect.cc`, `effects.cc` |
-| (relief) | "Light follows the shape of things" | **Later step; see the end of this doc.** | |
+| (relief) | "Light follows the shape of things" (v0.3.0) | Depth and normals from the art of furniture, props, weapons, ships, trees, signs, boarded and paved floors and roofs, behind Relit. Every shape-keyed table is `relief` rows. See "Relief" below. | `imagewin/relit/relief/*`, `rooflighting.*`, `ibuf8.cc`, `vgafile.cc`, `relit_stamp.cc`, `data/hd_lights.txt` |
 Not ported, by decision: World Builder, sound (CC BY-NC assets), tactical combat, creature motion and cyclops walk, party formation, wildlife and terrain-raise changes, the RGB-D feed and the packaging, setup screen and branding changes.
 ## How each ported piece works
 ### Shaders and the uniform blocks
@@ -53,10 +53,36 @@ When a red dragon fires and Relit is on, `Game_render::note_dragon_breath` recor
 In a cave with the mist effect on, the Avatar and the party leave a trail in the low mist: a head that follows the feet and a tail that follows more slowly (`Mist_trail`).
 ### The Guardian's face (#21) and the explosion hang (#9)
 See the two commits for the usecode side (`usecode/conversation.cc`). #9 is on in every mode; #21 only with Relit on, so Classic and Shaded are unchanged. `Effects_manager::can_wait_for_sprites()` replaces `has_active_sprites()`; `tests/nested-usecode-conversation.sh` has the `--h-nested 3` mode that reproduces the state.
+### Relief (light follows the shape of things)
+Upstream's v0.3.0 headline feature. The lighting pass used to see every object as a box. Now a sprite's own pixels give it a depth and a normal, so a table's top, a barrel's belly, a roof's pitch and a lamp's bowl catch light by their form.
+**What runs where.** The passes are pure functions of explicit inputs (rule 12) in `imagewin/relit/relief/*.h`: `CreatureDepth::build` makes a depth and normal map from a frame's pixels and a profile name (the `Relief` enum, `relief/profiles.h`); `CreaturePose::stamp` writes it into the G-buffer. `relit::GroundScope` (around each object's paint in `relit_stamp.cc`) finds the profile for the object being painted; `relit::PoseScope` (in `Shape_frame::paint_rle` and its two siblings) hands the map to `Image_buffer8`, whose sprite writer (`ibuf8.cc`) stamps it span by span; with no G-buffer, which is every frame with Relit off, both scopes return at once and the writer does nothing. `soil_relief` (cobbles, boards, carpets, joined ground) and `Roof_lighting::apply` (pitched roofs) run on the upload copy of the planes in `Light_renderer::upload`, on the CPU, before the planes go to the GPU. Roofs come from `relit_collect.cc`: four-tile roof pieces, not in Classic, not underground.
+**Data, not numbers (rule 3).** Upstream decides "this shape is a cask, that one a harp" in `switch` statements on shape numbers, about 450 of them, and in a few `if (shape == N)` lines. None is copied. A throwaway program that includes upstream's headers asked every function for shapes 0-1499 and frames 0-255 in each game, and the answers are the oracle `tools/sir/relit-sync/relief-dump-v032.txt`. `tools/sir/relit-sync/gen_relief_rows.py` compresses it into rows between BEGIN and END lines at the end of the `[bg]` and `[si]` sections of `data/hd_lights.txt` (`--check` regenerates and compares; no write). A row is `relief <family> <value> <shapes> <frames>`: shapes are numbers and ranges, frames `*` or a list, and `/32` after a list stands for the list with each rotation bit (32, 64 ... 224). `Relief_table` (`relief/table.h`) parses and looks up; the loader's `relief` command calls it.
+| Family | Answers | Values |
+|---|---|---|
+| `ground` | `profile_for`'s first half: which loose objects have a relief (furniture, props, weapons, armour, fires, remains, trees, ...) | a `Relief` name |
+| `late` | `profile_for`'s rest, after the engine's own body-shape test: prone bodies, stones | a `Relief` name |
+| `vehicle` | pieces of ships and wagons | a `Relief` name |
+| `fixture` | furniture that carries a light | `Fixture` |
+| `building` | walls, doors, windows, fences, pillars by shape; `None` means "listed, no relief" | a `Relief` name |
+| `decal`, `spectral`, `plank` | dust and soot; ghosts made of palette transforms; objects that are boarded floors | `yes` |
+| `floor` | the finish tag of a flat tile (cobbles, carpet, planks, the Black Gate pavers) | `cobble`, `carpet`, `plank`, `Slab` ... `CutSW` |
+| `roof` | the covering of a four-tile roof piece | `Plain`, `Clay`, `Slate`, `Wood`, `Thatch` |
+| `sign` | shop signs, street boards and posts | `Post`, `Thin_post`, `Board_east`, `Board_south` |
+A game's rows are the ones in its section, so a game with no rows (or a patch folder `hd_lights.txt` without them) has no relief at all, and stock rendering is unchanged. The oracle test (`relit_relief_test`) loads both sections and compares every family, shape and frame: 2 games x 10 families x 1,500 shapes x 256 frames. It also checks that the parser refuses a bad family, value, shape, frame or `/32`.
+**Round trip.** `relit_relief_test` fails if any row is wrong; the oracle came from upstream's own code. A different release is regenerated by running the dump again on that tag and replacing the oracle (the dump program is not in the repo; it is 60 lines that include `relief/creature-depth.h`, `paving.h` and the extracted `profile_for`/`building_profile` text, and print `family game shape value frames`).
+**Left out, with reasons.**
+- Creature poses (the alligator, the Wisp, the cyclops): shape-keyed art synthesis, and the cyclops needs creature motion, which is not ours. `actor_relief` and `actor_profile` are gone.
+- The giant tree (`giant-map.h`, `giant-tree.h`) and the gold scatter (`tree_gold`): one Black Gate tree and one map position hard-coded. The crown test in `Object_stamp` is `height > 1` without upstream's `|| shape == 643`.
+- Effect depth (`effect-depth.h`) and mountain depth (`mountain-depth.h`): they write the extra channels of the packed effects texture, which this tier does not have (`effects_tex` stays R8, FEAT-002). The upload block's packed-effects branches are not ported.
+- Wildlife (`rook-*.h`) and the roof perches (`Roof_lighting::birds` stays empty).
+- The RGB-D export (`rgbd_export.h`).
+- Fixture light placement (`Light_for`, `locate_light`: a lamp's light sits where the lamp is in the art). It needs the `fixture` rows (present) and a rewrite of our light collection, which is a later round.
+- Raised land under roofs (`land` in upstream's roof pieces): terrain raising is not ported, so it is 0.
+**Frame labels.** `furniture-depth.h`'s `food_height` switched on frame numbers of the one food sheet; the numbers are now `food_form()`, a table of 32 enumerators, so no `case N:` is left in `imagewin/relit`.
 ## Data formats and config keys
 | | |
 |---|---|
-| `hd_lights.txt` | New row command `shut_frames <shape> <frames>`. `snowcap` also gives a stone base. `patch` and `material <shape>:<frame> <kind>` already existed. New rows in `[si]` only. Documented in the file's header comment. |
+| `hd_lights.txt` | New row command `relief <family> <value> <shapes> <frames>` (see "Relief"; generated rows, do not edit by hand). New row command `shut_frames <shape> <frames>`. `snowcap` also gives a stone base. `patch` and `material <shape>:<frame> <kind>` already existed. New rows in `[si]` only. Documented in the file's header comment. |
 | Config keys | `config/video/hd_crt_ui` (yes) and `config/video/hd_crt_flat` (no), in `data/mui_config_keys.txt`; shown in the Advanced tab of the config editor. `hd_swing_motion` is not added. |
 | Registry | Section 39 of `docs/sir/registry.md`. No exultmsg ids (the card reserved four for two Options rows, but `hd_crt` has no Options row). |
 ## Stock unchanged (rule 3)
@@ -72,6 +98,14 @@ Mac build tree, Relit off (the GPU path is Windows/Vulkan only), at the renderer
 - `tools/sir/check-feature.sh` against `sir-integration`: build files, exultmsg ids and identity pass. Against `origin/master` (CI's base): clang-format clean on changed lines and identity pass; the build-files and exultmsg items fail only for files and ids of earlier features.
 - Stock unchanged: `imagewin/imagewin.cc` preprocessed (macOS flags) differs from `sir-integration`'s only in the guarded CRT hooks and the new struct members.
 
+Relief step (FEAT-003), Mac build tree, Relit off:
+- `make -j6` and `make check`: 42 suites pass (39 plus `relit_relief_test`, `relit_relief_depth_test`, `relit_rooflighting_test`).
+- `relit_relief_test`: the rows equal the oracle for both games, all ten families, shapes 0-1499, frames 0-255; the parser refuses bad rows and a refused row changes nothing. A mutated row (`relief ground Altar 898 0-30`) makes it fail, as it should.
+- `python3 tools/sir/relit-sync/gen_relief_rows.py --check`: the committed rows are what the oracle gives.
+- `tools/mui/tests/run.sh`: 94 scripts, 93 with 0 fail at the first run; `smooth-walk.mui` failed one timing check (`gliding no got yes`) while the headless and text-input runs shared the machine, and passed twice alone (5 pass, 0 fail). `textinput-run.sh`: 50 pass, 0 fail, 0 rule breaks. `tools/test/run-headless.sh -e <build tree>/exult 0x1E01`: 191 self-test lines, 0 FAIL (as before the step).
+- `python3 -m pytest tools/sir/relit-si/tests`: 25 passed. `scan_config_keys.py --check`: ok (no new keys).
+- `tools/sir/check-feature.sh` against `sir-integration`: build files, exultmsg ids and identity pass. Clang-format flags 31 lines of `relit_frame.cc`'s `fill_rect` lambda (as before) and the `crt3[3]` line of `lightrender.cc`, where range mode and whole-file mode disagree; both files are whole-file clean, which is what CI checks for files upstream does not have.
+- No new shape or frame number in C++: the `git grep` over `imagewin/relit` and `relit_*.cc` finds only `relit_data_test.cc`'s existing `star_shape` check.
 ## Timings against the budgets
 To be measured on the PC by the checks step (rule 9b: presented-frame interval, no slower than Britannia Relit's own v0.3.2 build on the mean, p50 and p95; no frame over 500 ms; flat memory).
 ## Known problems and limits
@@ -80,7 +114,11 @@ To be measured on the PC by the checks step (rule 9b: presented-frame interval, 
 3. **Our `fix/relit-rain-upper-floors` branch is superseded** and can be deleted once this branch is merged.
 4. **`hd_crt_flat` and `hd_crt_ui` have no Options row,** only the Advanced tab entry, like `hd_crt`.
 5. **The `star` count for the ether light is ours,** not upstream's rewritten one, which needs a number of the SI void frames (it counts every void frame except frame 30 of shape 63 as stars). Only `void_view` is new.
+6. **Relief was not seen running.** The depth passes are upstream's own, with their tests; the rows match upstream for every shape and frame; but the G-buffer path runs only on the PC, so how furniture, signs, roofs and floors look is for the PC check.
+7. **A small per-span cost with Relit off.** Every RLE and fill span in `ibuf8.cc` now goes through the sprite writer, which returns at once without a G-buffer, and every RLE frame paint opens a `PoseScope` that returns at once. Pixels are unchanged; the cost is a branch or two per span. The rule 9 "0% without its data" check belongs to the batch's benchmark.
+8. **Left out of the relief:** creature poses, the giant tree and gold scatter, effect and mountain depth, wildlife perches, the RGB-D export and fixture light placement (see "Relief").
 ## What's next
-- The relief step: furniture, props, trees, roofs, creatures and effects take light by their form, with every shape-keyed `switch` converted to data rows.
+- A visible check of the relief on the PC: furniture, signs, roofs and boarded floors by day and by lamp light, with the `relief` rows on and removed (a patch folder file without them).
+- Fixture light placement, effect and mountain depth once an RGB-D or packed effects texture exists, and the creature poses, if James wants them: each is a card of its own.
 - The PC capture comparison and the rule 9b run.
 - A visible check of the CRT with the interface, and of the dragon jet, on James's PC.
