@@ -226,25 +226,25 @@ private:
 	std::vector<std::pair<int, int>>      solid_shades;        // (shape, frame or -1).
 	std::vector<std::pair<int, int>>      daylight_frames;     // (shape, frame).
 	std::vector<std::pair<int, int>>      shut_frames;
-	std::vector<bool>                     hidden;              // By shape.
-	std::vector<bool>                     swarm;               // By shape.
-	std::vector<bool>                     sway;                // By shape.
-	std::vector<uint8>                    dragon;              // By shape: the kind (0 none).
-	std::vector<bool>                     sunlit;              // By shape.
-	std::vector<bool>                     fountain;            // By shape.
-	std::vector<bool>                     dusty;               // By shape.
-	std::vector<bool>                     bare;                // By shape.
-	std::vector<bool>                     joined;              // By shape.
-	std::vector<bool>                     snowy;               // By shape.
-	std::vector<bool>                     patch;               // By shape.
-	std::vector<bool>                     snowcap;             // By shape.
-	std::set<std::pair<int, int>>         patch_frames;        // By shape and frame.
-	std::map<std::pair<int, int>, uint8>  slopes;              // By shape and frame.
-	std::vector<bool>                     flat;                // By shape.
-	std::vector<bool>                     dunes;               // By shape.
-	std::vector<bool>                     paved;               // By shape.
-	std::vector<int>                      lit_heights;         // By shape (-1: its box's).
-	std::vector<bool>                     surf;                // By shape.
+	std::vector<bool>                     hidden;          // By shape.
+	std::vector<bool>                     swarm;           // By shape.
+	std::vector<bool>                     sway;            // By shape.
+	std::vector<uint8>                    dragon;          // By shape: the kind (0 none).
+	std::vector<bool>                     sunlit;          // By shape.
+	std::vector<bool>                     fountain;        // By shape.
+	std::vector<bool>                     dusty;           // By shape.
+	std::vector<bool>                     bare;            // By shape.
+	std::vector<bool>                     joined;          // By shape.
+	std::vector<bool>                     snowy;           // By shape.
+	std::vector<bool>                     patch;           // By shape.
+	std::vector<bool>                     snowcap;         // By shape.
+	std::set<std::pair<int, int>>         patch_frames;    // By shape and frame.
+	std::map<std::pair<int, int>, uint8>  slopes;          // By shape and frame.
+	std::vector<bool>                     flat;            // By shape.
+	std::vector<bool>                     dunes;           // By shape.
+	std::vector<bool>                     paved;           // By shape.
+	std::vector<int>                      lit_heights;     // By shape (-1: its box's).
+	std::vector<bool>                     surf;            // By shape.
 	std::vector<Hd_river>                 rivers;
 	std::vector<bool>                     dusted;    // By shape.
 	std::vector<bool>                     laden;     // By shape.

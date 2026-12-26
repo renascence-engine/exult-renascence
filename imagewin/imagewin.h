@@ -469,6 +469,9 @@ protected:
 	bool draw_lit(bool& layers_drawn);
 	void cover_borders();
 
+	// The CRT's barrel when the layers are drawn inside it (screen_to_game); 0 otherwise.
+	float crt_input_curve = 0;
+
 	// The full-colour light overlay (shaded light): a multiply texture and
 	// an additive texture drawn over the scene after the scaler, so the
 	// light can be any colour instead of a palette entry.
@@ -476,7 +479,6 @@ protected:
 	struct SDL_Texture*   light_texture = nullptr;    // result = 2 * scene * texel / 255.
 	struct SDL_Texture*   glow_texture  = nullptr;    // Added on top.
 	bool                  light_on      = false;
-	float                 crt_input_curve = 0;    // The CRT's barrel when the layers are drawn inside it (screen_to_game).
 	bool                  glow_on       = false;
 	bool                  light_mul2    = false;         // The doubling blend mode works.
 	int                   light_w = 0, light_h = 0;      // Overlay size in game pixels.

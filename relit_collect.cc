@@ -682,6 +682,7 @@ static const Dragon_head& Dragon_head_of(const ShapeID& id, int kind) {
 namespace {
 	constexpr unsigned int jet_feed_ms = 420;
 	constexpr unsigned int jet_fade_ms = 160;
+
 	struct Dragon_state {
 		Uint64 flare_ms = 0;    // When it last struck (0: never).
 		Uint64 seen_ms  = 0;
@@ -750,6 +751,7 @@ static void Dragon_jet(const Dragon_state& st, unsigned int elapsed, Dragon_fire
 		lights.push_back(p);
 	}
 }
+
 static void Dragon_fire_of(
 		const Actor* act, const Gbuf_stamp& box, int x, int y, std::vector<Point_light>& lights, Light_frame& frame_out) {
 	auto&        states = dragon_states;
@@ -764,11 +766,11 @@ static void Dragon_fire_of(
 		st.seed  = float((states.size() * 7919 + now) % 1000) / 1000.0f;
 		st.phase = st.seed * 6.2832f;
 	}
-	const float dt      = st.seen_ms ? std::min(float(now - st.seen_ms) / 1000.0f, 0.25f) : 0.0f;
-	st.seen_ms          = now;
-	const int  pose     = act->get_framenum() & 15;
-	const bool asleep   = pose == Actor::sleep_frame;
-	const unsigned int elapsed  = Game::get_ticks() - st.fired;
+	const float dt             = st.seen_ms ? std::min(float(now - st.seen_ms) / 1000.0f, 0.25f) : 0.0f;
+	st.seen_ms                 = now;
+	const int          pose    = act->get_framenum() & 15;
+	const bool         asleep  = pose == Actor::sleep_frame;
+	const unsigned int elapsed = Game::get_ticks() - st.fired;
 	if (st.travel_ms && (asleep || elapsed >= st.travel_ms + jet_feed_ms + jet_fade_ms || st.source.expired())) {
 		st.travel_ms = 0;
 	}
@@ -865,12 +867,12 @@ static void Dragon_fire_of(
 namespace {
 	// How each person near the view has been moving.
 	struct Walk_track {
-		float  x = 0, y = 0;      // World pixels.
-		float  vx = 0, vy = 0;    // Smoothed, per second.
-		float  print_x = 0, print_y = 0;
-		float  side        = 1;
-		Uint64 seen        = 0;
-		Uint64 next_breath = 0;    // When they next breathe out (in the cold).
+		float      x = 0, y = 0;      // World pixels.
+		float      vx = 0, vy = 0;    // Smoothed, per second.
+		float      print_x = 0, print_y = 0;
+		float      side        = 1;
+		Uint64     seen        = 0;
+		Uint64     next_breath = 0;    // When they next breathe out (in the cold).
 		int        mist_map    = -1;
 		Mist_trail mist{};
 	};

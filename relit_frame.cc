@@ -231,15 +231,15 @@ void Game_window::update_lighting() {
                     Map_chunk* chunk = map->get_chunk(cx, cy);
                     int        r0    = 255;
                     int        r1    = 255;
-					if (chunk && chunk->has_dungeon() && chunk->is_dungeon(ix, iy)) {
-						// (Caves have their own ceiling.)  From an adjoining house we
-						// see under the hill; outdoors the exposed rock still gets rain.
-						// changed from v0.3.2: the decision is Relit_dungeon_roof().
-						if (inside_now && !in_dungeon) {
-							r0 = r1 = Relit_dungeon_roof(chunk->get_lowest_blocked(skip_lift, ix, iy));
-						}
-					} else if (chunk) {
-						r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
+                    if (chunk && chunk->has_dungeon() && chunk->is_dungeon(ix, iy)) {
+                        // (Caves have their own ceiling.)  From an adjoining house we
+                        // see under the hill; outdoors the exposed rock still gets rain.
+                        // changed from v0.3.2: the decision is Relit_dungeon_roof().
+                        if (inside_now && !in_dungeon) {
+                            r0 = r1 = Relit_dungeon_roof(chunk->get_lowest_blocked(skip_lift, ix, iy));
+                        }
+                    } else if (chunk) {
+                        r0 = std::min(chunk->is_roof(ix, iy, 0), 255);
                         // (The roof over the Avatar's own floor: asked for only
                         // while it's inside, upstairs, where the floor it stands
                         // on would be taken for the roof.  Outside, on a bridge's
@@ -248,18 +248,18 @@ void Game_window::update_lighting() {
                         // from the rain, and dried and wetted again as the Avatar
                         // went up.)
                         r1 = lift > 0 && inside_now ? std::min(chunk->is_roof(ix, iy, lift), 255) : r0;
-						// In a tall hall the first obstruction can be a visible upper
-						// floor or the body of a wall: the hidden roof shelters both,
-						// wall tops upstairs included.  (Britannia Relit #16 and #19,
-						// vandrioni; changed from v0.3.2: the rule is the pure
-						// Relit_roof_above_shown() in relit_collect_core.cc.)
-						if (inside_now && r0 < skip_lift) {
-							const int hidden = chunk->get_lowest_blocked(skip_lift, ix, iy);
-							const int above  = hidden >= 0 ? 255 : std::min(chunk->is_roof(ix, iy, r0), 255);
-							r0               = Relit_roof_above_shown(r0, skip_lift, hidden, above);
-							r1               = Relit_roof_above_shown(r1, skip_lift, hidden, lift == 0 ? above : 255);
-						}
-						// (A mountain's slope is no roof over its own ground:
+                        // In a tall hall the first obstruction can be a visible upper
+                        // floor or the body of a wall: the hidden roof shelters both,
+                        // wall tops upstairs included.  (Britannia Relit #16 and #19,
+                        // vandrioni; changed from v0.3.2: the rule is the pure
+                        // Relit_roof_above_shown() in relit_collect_core.cc.)
+                        if (inside_now && r0 < skip_lift) {
+                            const int hidden = chunk->get_lowest_blocked(skip_lift, ix, iy);
+                            const int above  = hidden >= 0 ? 255 : std::min(chunk->is_roof(ix, iy, r0), 255);
+                            r0               = Relit_roof_above_shown(r0, skip_lift, hidden, above);
+                            r1               = Relit_roof_above_shown(r1, skip_lift, hidden, lift == 0 ? above : 255);
+                        }
+                        // (A mountain's slope is no roof over its own ground:
                         // the game's test finds its body, four lifts up.  With
                         // the range's top hidden, the Avatar in a cave's mouth,
                         // the slopes round the opening were lit as indoors, a
@@ -275,16 +275,16 @@ void Game_window::update_lighting() {
                                 r1              = r1 < top ? above : r1;
                             }
                         }
-					}
-					// (Over raised land, the roof's raised with what it's on: lifts
-					// above the land there, as what's drawn is.  Hidden rock too.)
-					if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
-						const int up = int(std::lround(
-								terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
-						r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
-						r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
-					}
-					if (cy * c_num_chunks + cx != sol_key) {
+                    }
+                    // (Over raised land, the roof's raised with what it's on: lifts
+                    // above the land there, as what's drawn is.  Hidden rock too.)
+                    if (Terrain& terrain = Terrain::get(); terrain.active() && (r0 != 255 || r1 != 255)) {
+                        const int up = int(std::lround(
+                                terrain.at_px((float(tx) + 0.5f) * c_tilesize, (float(ty) + 0.5f) * c_tilesize) / 4.0f));
+                        r0           = r0 == 255 ? r0 : std::min(r0 + up, 254);
+                        r1           = r1 == 255 ? r1 : std::min(r1 + up, 63);
+                    }
+                    if (cy * c_num_chunks + cx != sol_key) {
                         sol_key = cy * c_num_chunks + cx;
                         sol     = &Solids_of(map, cx, cy, now, skip_lift);
                     }
@@ -750,9 +750,9 @@ void Game_window::update_lighting() {
 		// boundary. Let puddles and settled snow recede more slowly than
 		// the weather overhead, even when crossing back and forth.  The
 		// ground as the days' weather has left it, eased, for going somewhere else.
-		const float k       = 1.0f - std::exp(-dt / 1.5f);
-		const float drying  = 1.0f - std::exp(-dt / 12.0f);
-		auto        ground  = [k, drying](float& current, float target) {
+		const float k      = 1.0f - std::exp(-dt / 1.5f);
+		const float drying = 1.0f - std::exp(-dt / 12.0f);
+		auto        ground = [k, drying](float& current, float target) {
             current += (target - current) * (target < current ? drying : k);
             if (target == 0 && current < 0.001f) {
                 current = 0;

@@ -2338,7 +2338,7 @@ bool Light_renderer::prepare(
 		u.crt3[0]                      = t.brightness;
 		u.crt3[1]                      = t.softness;
 		u.crt3[2] = std::max(3.0f, std::round(t.triad * screen / 3.0f) * 3.0f);    // (Whole pixels a phosphor.)
-		u.crt3[3]                      = frame.crt_flat ? 0.0f : t.corners;
+		u.crt3[3] = frame.crt_flat ? 0.0f : t.corners;
 	}
 	// (Part of the hills, as strong as they are: Light_frame::depth_tuned.)
 	const bool hills = !frame.terrain_map.empty();    // (Filled while the hills are on: gamerend.cc.)
@@ -2647,8 +2647,8 @@ bool Light_renderer::prepare(
 		b[0]     = d.dx;
 		b[1]     = d.dy;
 		// (Asleep: 1 + the seed; awake: the seed alone.)
-		b[2] = (d.asleep ? 1.0f : 0.0f) + std::clamp(d.seed, 0.0f, 0.999f);
-		b[3] = d.phase;
+		b[2]          = (d.asleep ? 1.0f : 0.0f) + std::clamp(d.seed, 0.0f, 0.999f);
+		b[3]          = d.phase;
 		float* jet    = u.dragon_jets[2 * n];
 		jet[0]        = d.jet_dx;
 		jet[1]        = d.jet_dy;
