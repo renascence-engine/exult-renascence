@@ -82,7 +82,7 @@ A game's rows are the ones in its section, so a game with no rows (or a patch fo
 ## Data formats and config keys
 | | |
 |---|---|
-| `hd_lights.txt` | New row command `relief <family> <value> <shapes> <frames>` (see "Relief"; generated rows, do not edit by hand). New row command `shut_frames <shape> <frames>`. `snowcap` also gives a stone base. `patch` and `material <shape>:<frame> <kind>` already existed. New rows in `[si]` only. Documented in the file's header comment. |
+| `hd_lights.txt` | New row command `relief <family> <value> <shapes> <frames>` (see "Relief"; generated rows, do not edit by hand). New row command `shut_frames <shape> <frames>`. New row command `flagstone <shape> ...` (polished stone floors that take the floor relief; `flagstone 21 1014 1016` in both sections). `snowcap` also gives a stone base. `patch` and `material <shape>:<frame> <kind>` already existed. New rows in `[si]` only. Documented in the file's header comment. |
 | Config keys | `config/video/hd_crt_ui` (yes) and `config/video/hd_crt_flat` (no), in `data/mui_config_keys.txt`; shown in the Advanced tab of the config editor. `hd_swing_motion` is not added. |
 | Registry | Section 39 of `docs/sir/registry.md`. No exultmsg ids (the card reserved four for two Options rows, but `hd_crt` has no Options row). |
 ## Stock unchanged (rule 3)
@@ -106,19 +106,51 @@ Relief step (FEAT-003), Mac build tree, Relit off:
 - `python3 -m pytest tools/sir/relit-si/tests`: 25 passed. `scan_config_keys.py --check`: ok (no new keys).
 - `tools/sir/check-feature.sh` against `sir-integration`: build files, exultmsg ids and identity pass. Clang-format flags 31 lines of `relit_frame.cc`'s `fill_rect` lambda (as before) and the `crt3[3]` line of `lightrender.cc`, where range mode and whole-file mode disagree; both files are whole-file clean, which is what CI checks for files upstream does not have.
 - No new shape or frame number in C++: the `git grep` over `imagewin/relit` and `relit_*.cc` finds only `relit_data_test.cc`'s existing `star_shape` check.
+## Checks step (PC, 27 Dec)
+Builds on SINGULARITY (RTX 5080, Vulkan), code from GitHub only: `br032-shim` (v0.3.2 + `tools/sir/relit-ref/relit-capture-shim-v032.patch`, the goldens), `br032-hidden` (v0.3.2 + the hidden-window line, the speed reference), `br032-clean`, ours with the shim at each tip, and the base `ba1879cfe` with the shim.
+**Reference against reference** (`manifest-compare.sh`, v0.3.2 goldens against v0.2.2's, run by run): every run differs (noterrain 208 of 208, walk 16 of 16, p2 133 of 133, p4 95 of 95, SI 58 of 58 runs that both have). Expected: 0.3.x changed the G-buffer (relief), the shaders and the uniform blocks everywhere, and it draws people differently (creature motion), which changes the index plane wherever an actor stands.
+**Ours against the v0.3.2 goldens.** `relit_compare.py` with the earlier thresholds fails every run at L1, because the index plane differs at every actor (creature motion and party drawing are not ported, by decision). So the G-buffer was compared with `tools/sir/relit-scenes/plane_masked_diff.py`, which counts only pixels where the three index planes agree (minus a 6-pixel margin), and splits each difference into "kept" (ours equals v0.2.2: a part of 0.3.x we do not have) and "changed" (we differ from both). At 960x600, all times:
+| set | runs | surface plane | normal plane |
+|---|---|---|---|
+| noterrain (BG) | 52 | 100.000% match | 100.000% match |
+| SI | 50 | 98.784% match, 0.000% kept, 1.216% changed | 99.887% match, 0.000% kept, 0.113% changed |
+| new scenes (cave mist, inn in rain, CRT; 960x600 and 1080p) | 10 | 99.714% match | 99.804% match |
+The SI "changed" pixels are our own `@overlay` rows (`dusted` reeds, rocks, trunks; the base differs from v0.2.2 in the same way). The cave scene keeps 4,676 pixels (960x600) where ours stamps an art relief on one large object and v0.3.2 does not; not found yet.
+The first comparison found four hooks of the v0.3.0 relief and the v0.3.2 #14 fix that the earlier steps had missed. Each is fixed in its own commit: the Ground flag on a ground patch (`5049e726a`), the floor finish tag on flat tiles (`a5f6dccfa`), the `flagstone` rows (`9d7a86269`), and the plank tag on boarded floor objects plus the cave-wall joins (`61fcf159c`). Before them, BG noterrain matched 95.7% (surface) and 87.6% (normals).
+**Stock unchanged, Windows, Relit off** (`relit-port-scenarios.ps1 -Cases stock -Deterministic`, base `ba1879cfe`): trinsic-day, trinsic-night-still, britain-bakery, 3 runs of each build, 18 of 18 screenshots identical, at `5049e726a` and again at `61fcf159c`.
+**Sanitisers (WSL, Ubuntu 24.04, clang, `-fsanitize=address,undefined`, at `5049e726a`):** `make check` 42 pass, no ASan or UBSan report. LeakSanitizer is off for the build: the `ucc` tool leaks at exit while it compiles the bundled usecode (12,838 bytes in 259 allocations), which is upstream code and not this change. The headless 0x1E01 scenario was not run in WSL: `run-headless.sh` needs zsh and the mod's tools, which the WSL tree lacks.
 ## Timings against the budgets
-To be measured on the PC by the checks step (rule 9b: presented-frame interval, no slower than Britannia Relit's own v0.3.2 build on the mean, p50 and p95; no frame over 500 ms; flat memory).
+Rule 9b, as amended on 24 and 25 Dec: presented-frame interval, frames 121-720, vsync off, hidden window, Vulkan, `hd_terrain=0,hd_seasons=no`, mode p4 (air on, sea off), two repeats each, ours (`61fcf159c`, shim build with the shim variables unset) against `br032-hidden`. Mean interval in ms (repeat 1 / repeat 2):
+| Scene | Res | v0.3.2 | ours | ours / theirs | longest frame theirs / ours (ms) | gate |
+|---|---|---|---|---|---|---|
+| day-street | 1920x1080 | 28.8 / 27.4 | 16.7 / 16.7 | 0.59 | 59 / 23 | pass |
+| day-street | 2560x1440 | 79.6 / 83.0 | 32.9 / 32.8 | 0.40 | 92 / 78 | pass |
+| fight-night | 1920x1080 | 16.9 / 15.2 | 16.8 / 16.7 | 1.04 | 28 / 24 | **slower** |
+| fight-night | 2560x1440 | 34.6 / 33.9 | 33.9 / 32.7 | 0.97 | 42 / 111 | pass |
+| night-still | 1920x1080 | 15.6 / 15.6 | 16.4 / 16.6 | 1.06 | 25 / 22 | **slower** |
+| night-still | 2560x1440 | 41.5 / 40.2 | 33.1 / 32.8 | 0.81 | 99 / 44 | pass |
+| night-walk | 1920x1080 | 15.8 / 15.7 | 16.6 / 16.7 | 1.06 | 49 / 141 | **slower** |
+| night-walk | 2560x1440 | 41.4 / 40.6 | 34.1 / 35.1 | 0.84 | 94 / 246 | pass |
+| si-bull-inn-rain | 1920x1080 | 17.9 / 18.0 | 16.4 / 16.4 | 0.92 | 168 / 120 | pass |
+| si-bull-inn-rain | 2560x1440 | 30.7 / 30.3 | 27.8 / 27.5 | 0.91 | 330 / 207 | pass |
+| si-cave-mist | 1920x1080 | 10.6 / 10.5 | 13.4 / 13.4 | 1.27 | 16 / 19 | **slower** |
+| si-cave-mist | 2560x1440 | 20.9 / 20.7 | 24.3 / 24.3 | 1.17 | 63 / 33 | **slower** |
+7 of 12 pairs pass on the mean. No frame is over 500 ms (the longest is 246 ms, night-walk 1440p, as on the base). Memory-stall test: 1080p peak 705 MB, longest frame 25 ms; 1440p peak 1,147 MB, longest frame 78 ms; both pass (bound 3,072 MB and 500 ms).
+**The five slower pairs.** In every one the time is in the `present` timer (GPU work and the upload), not in paint or lights. In the cave, the gap is the same with the air pass or the air and water passes left out (modes p2 and p1), and the same without the `relief` rows. The base `ba1879cfe` ran the cave at 10.2 ms (1080p) and 13.6 ms (1440p), the same as or faster than Britannia Relit 0.2.2 (10.2 and 15.1). Upstream's own cost of 0.3.x there is +0.4 and +5.8 ms; ours is +3.2 and +10.7. The 1080p town scenes went from equal to about 0.8 ms slower when the floor relief started working (`a5f6dccfa`), and the CPU `soil_relief` pass runs inside the timed upload. The cause is not found. Per-pass GPU timers are the next step. Rule 9b's gate is not met, and the branch is not ready to integrate until the Relit stream finds the cause or James decides.
 ## Known problems and limits
 1. **The GPU path cannot run on the Mac.** The shader, uniform and CRT changes have only been compiled here; the parity captures and a visible check are on the PC.
-2. **The roof rule and the crystal ball were not seen running.** The rules are pure and tested; the render check is on the PC.
+2. **The roof rule and the crystal ball were not seen in a visible window.** The rules are pure and tested, and the captures match v0.3.2's G-buffer; a visible check on James's PC is still to do.
 3. **Our `fix/relit-rain-upper-floors` branch is superseded** and can be deleted once this branch is merged.
 4. **`hd_crt_flat` and `hd_crt_ui` have no Options row,** only the Advanced tab entry, like `hd_crt`.
 5. **The `star` count for the ether light is ours,** not upstream's rewritten one, which needs a number of the SI void frames (it counts every void frame except frame 30 of shape 63 as stars). Only `void_view` is new.
-6. **Relief was not seen running.** The depth passes are upstream's own, with their tests; the rows match upstream for every shape and frame; but the G-buffer path runs only on the PC, so how furniture, signs, roofs and floors look is for the PC check.
+6. **Relief was not seen in a visible window.** The G-buffer matches v0.3.2's in every Black Gate capture (above); how furniture, signs, roofs and floors look is for a visible check on James's PC.
 7. **A small per-span cost with Relit off.** Every RLE and fill span in `ibuf8.cc` now goes through the sprite writer, which returns at once without a G-buffer, and every RLE frame paint opens a `PoseScope` that returns at once. Pixels are unchanged; the cost is a branch or two per span. The rule 9 "0% without its data" check belongs to the batch's benchmark.
+9. **Rule 9b not met in five of twelve pairs** (see "Timings"): the cave scene is 17-27% slower than Britannia Relit's own build on the mean, and three 1080p town scenes 4-6%.
+10. **The cave scene keeps 4,676 G-buffer pixels** (960x600) that differ from v0.3.2 on one large object (an art relief and the Mapped bit that upstream does not stamp there).
 8. **Left out of the relief:** creature poses, the giant tree and gold scatter, effect and mountain depth, wildlife perches, the RGB-D export and fixture light placement (see "Relief").
 ## What's next
 - A visible check of the relief on the PC: furniture, signs, roofs and boarded floors by day and by lamp light, with the `relief` rows on and removed (a patch folder file without them).
 - Fixture light placement, effect and mountain depth once an RGB-D or packed effects texture exists, and the creature poses, if James wants them: each is a card of its own.
-- The PC capture comparison and the rule 9b run.
+- Find the cost in the cave scene and the 1080p town scenes (per-pass GPU timers in the shim), then re-run the rule 9b matrix.
+- Find the one cave object in item 10.
 - A visible check of the CRT with the interface, and of the dragon jet, on James's PC.
