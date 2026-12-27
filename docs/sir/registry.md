@@ -262,6 +262,7 @@ relit-port | feature/relit-port | 0x13C0-0x13CF | gpu-scaler-device,relit-harnes
 clip-pack | feature/clip-pack-r2 | 0x13D0-0x13DF | 
 journal-no-data | fix/journal-no-data | 0x13E0-0x13EF | quest-journal
 relit-weather | feature/relit-weather | 0x13F0-0x13FF | relit-port
+studio-undo | feature/studio-undo | 0x1410-0x141F | studio
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
