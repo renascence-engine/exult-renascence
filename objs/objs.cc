@@ -32,8 +32,9 @@
 #include "actors.h"
 #include "ammoinf.h"
 #include "animate.h"
-#include "chunkter.h"
+#include "cheat.h"
 #include "chunks.h"
+#include "chunkter.h"
 #include "databuf.h"
 #include "dir.h"
 #include "effects.h"
@@ -54,8 +55,6 @@
 #include "ucmachine.h"
 #include "usefuns.h"
 #include "weaponinf.h"
-
-#include "cheat.h"
 #ifdef USE_EXULTSTUDIO
 #	include "objserial.h"
 #	include "servemsg.h"
@@ -1717,6 +1716,7 @@ static Chunk_terrain* Terrain_to_edit(Map_chunk* chunk) {
 	}
 	return chunk->get_terrain();
 }
+
 /*
  *  Take this object's tile out of the template of the chunk it is leaving.
  */
@@ -1729,6 +1729,7 @@ void Terrain_game_object::leave_template(Map_chunk* from) {
 	}
 	Game_map::set_chunk_terrains_modified();
 }
+
 /*
  *  Put this object's tile in the template of the chunk it has entered.
  */
@@ -1738,6 +1739,7 @@ void Terrain_game_object::enter_template(Map_chunk* to) {
 	ter->set_flat(get_tx(), get_ty(), *this);
 	Game_map::set_chunk_terrains_modified();
 }
+
 /*
  *  Move to a new absolute location.  This should work even if the old
  *  location is invalid (chunk = nullptr).
@@ -1755,6 +1757,7 @@ void Terrain_game_object::move(int newtx, int newty, int newlift, int newmap) {
 		enter_template(chunk);
 	}
 }
+
 /*
  *  Remove an object from the world.
  *  The object is deleted.

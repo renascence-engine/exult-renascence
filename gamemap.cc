@@ -33,8 +33,8 @@
 #include "animate.h"
 #include "barge.h"
 #include "cheat.h"
-#include "chunkter.h"
 #include "chunks.h"
+#include "chunkter.h"
 #include "databuf.h"
 #include "effects.h"
 #include "egg.h"
@@ -415,9 +415,9 @@ Chunk_terrain* Game_map::unshare_chunk_terrain(Map_chunk* chunk) {
 		return ter;    // Only ours.
 	}
 	get_all_terrain();    // Need all of 'u7chunks' read in before it is written.
-	const int newnum    = Template_to_edit(*chunk_terrains, tnum, users);
-	Chunk_terrain* copy = (*chunk_terrains)[newnum];
-	terrain_map[cx][cy] = static_cast<short>(newnum);
+	const int      newnum = Template_to_edit(*chunk_terrains, tnum, users);
+	Chunk_terrain* copy   = (*chunk_terrains)[newnum];
+	terrain_map[cx][cy]   = static_cast<short>(newnum);
 	chunk->swap_terrain(copy);
 	chunk_terrains_modified = true;
 	map_modified            = true;

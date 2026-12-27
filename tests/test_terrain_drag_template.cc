@@ -82,7 +82,7 @@ int main() {
 		expect(m.templates[m.cell[0]]->tiles[9 * 16 + 9] == 0, "the other chunk has no wall at the drop tile");
 		expect(m.templates[m.cell[0]]->tiles[tile] == 0, "the other chunk's tile stays removed");
 		// The chunks have their own templates now: more edits make no more copies.
-		const size_t n = m.templates.size();
+		const size_t n      = m.templates.size();
 		m.edit(0)->tiles[1] = wall;
 		m.edit(1)->tiles[1] = wall;
 		expect(m.templates.size() == n, "no copies of templates that are not shared");
@@ -92,7 +92,7 @@ int main() {
 		Fake_map m;
 		m.templates.push_back(new Fake_template);
 		m.templates.push_back(new Fake_template);
-		m.cell[1] = 1;
+		m.cell[1]              = 1;
 		m.edit(0)->tiles[tile] = wall;
 		expect(m.templates.size() == 2 && m.cell[0] == 0, "single user: edited in place");
 	}

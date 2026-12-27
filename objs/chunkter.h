@@ -123,6 +123,7 @@ int Template_to_edit(std::vector<Terrain*>& templates, int tnum, int users) {
 	templates.push_back(new Terrain(*templates[tnum]));
 	return static_cast<int>(templates.size()) - 1;
 }
+
 /*
  *  Does a terrain object's tile leave the chunk's template when it is removed from the chunk?
  *  Deleting it always does.  Taking it out to drag it (kept) does only when map-editing, since the
