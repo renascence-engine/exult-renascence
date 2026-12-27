@@ -189,6 +189,9 @@ public:
 
 	// Map-editing: give a chunk its own copy of a template that other chunks share.
 	Chunk_terrain* unshare_chunk_terrain(Map_chunk* chunk);
+	// Map-editing undo: add a template at the end, or drop the templates from 'count' on.
+	static void append_terrain(Chunk_terrain* ter);
+	static void truncate_terrains(int count);
 	// Set new terrain chunk.
 	void  set_chunk_terrain(int cx, int cy, int chunknum);
 	char* get_mapped_name(const char* from, char* to);

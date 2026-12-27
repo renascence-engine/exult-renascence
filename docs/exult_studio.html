@@ -615,6 +615,16 @@
 <td>Paste selected object</td>
 </tr>
 <tr>
+<td><span class="highlight">Ctrl-z</span></td>
+<td class="blank-column"></td>
+<td>Undo the last map edit</td>
+</tr>
+<tr>
+<td><span class="highlight">Ctrl-Shift-z, Ctrl-y</span></td>
+<td class="blank-column"></td>
+<td>Redo the last undone map edit</td>
+</tr>
+<tr>
 <td><span class="highlight">Shift-F3</span></td>
 <td class="blank-column"></td>
 <td>write Minimap</td>
@@ -1012,6 +1022,19 @@
 <tr><td><strong><a id="edit_menu">4.3. Edit</a></strong></td></tr>
 <tr><td>
 				<ul>
+					<li>
+<strong>Undo  </strong>'<span class="highlight">Ctrl-Z</span>'<br>
+						Undoes the last map edit: moving, creating or deleting objects (one or a selection), cut and
+						paste, dropping or painting chunks, and painting terrain. The menu item names the edit, for
+						example "Undo move". Exult keeps the last 50 edits (<em>config/mapedit/undo_depth</em>, 0 turns
+						undo off). Save Map keeps them, so an edit can be undone after saving and the map saved again.
+						Reading the map again, loading a game or closing <em>Exult Studio</em> forgets them. Moving,
+						inserting or deleting a terrain template in the chunk list can't be undone and forgets them too
+						(<em>Exult Studio</em> asks first). The Undo button next to <em>Edit terrain</em> does the same, and
+						so does Ctrl-Z in the game window while map editing.</li>
+					<li>
+<strong>Redo  </strong>'<span class="highlight">Ctrl-Shift-Z</span>' or '<span class="highlight">Ctrl-Y</span>'<br>
+						Does the last undone edit again. A new edit forgets the edits that could be redone.</li>
 					<li>
 <strong>Cut  </strong>'<span class="highlight">Ctrl-X</span>'<br>
 						Removes the selected object(s) and puts it into memory.</li>

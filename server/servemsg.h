@@ -102,6 +102,9 @@ namespace Exult_server {
 		locate_egg         = 54,    // Locate egg by quality/path number.
 		locate_intermap    = 55,    // Locate intermap destination (x,y,z,map).
 		show_egg_areas     = 56,    // Set egg area display mode.
+		undo               = 57,    // Undo the last map edit.
+		redo               = 58,    // Redo the last undone map edit.
+		undo_status        = 59,    // Can undo, can redo, and their labels.
 		usecode_debugging  = 128
 	};
 

@@ -70,6 +70,7 @@
 #include "items.h"
 #include "keyactions.h"
 #include "keys.h"
+#include "map_edit_undo.h"
 #include "mappatch.h"
 #include "monsters.h"
 #include "monstinf.h"
@@ -998,6 +999,7 @@ void Game_window::set_game_area(int w, int h) {
  */
 
 void Game_window::clear_world(bool restoremapedit) {
+	Map_edit_undo::clear();    // Its objects are going away.
 	const bool edit = cheat.in_map_editor();
 	cheat.set_map_editor(false);
 	Combat::resume();

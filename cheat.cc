@@ -41,6 +41,7 @@
 #include "gamewin.h"
 #include "istring.h"
 #include "items.h"
+#include "map_edit_undo.h"
 #include "miscinf.h"
 #include "mouse.h"
 #include "objiter.h"
@@ -952,6 +953,7 @@ void Cheat::delete_selected() {
 	if (selected.empty()) {
 		return;
 	}
+	const Map_edit_undo::Step undo_step("delete");
 	while (!selected.empty()) {
 		const Game_object_shared obj = selected.back();
 		selected.pop_back();
@@ -960,6 +962,8 @@ void Cheat::delete_selected() {
 		} else {    // In a gump?
 			gwin->set_all_dirty();
 		}
+		Map_edit_undo::note_object(obj.get());
+		Map_edit_undo::note_contents(obj.get());    // Deleting spills them out.
 		obj->remove_this();
 	}
 	send_select_status();
@@ -976,10 +980,12 @@ void Cheat::move_selected_objs(int dx, int dy, int dz) {
 	std::map<Game_object*, Tile_coord> tiles;    // Store locations here.
 	int                                lowz  = 1000;
 	int                                highz = -1000;    // Get min/max lift.
+	const Map_edit_undo::Step          undo_step("move");
 	// Remove & store old locations.
 	for (auto& it : selected) {
 		Game_object* obj   = it.get();
 		Game_object* owner = obj->get_outermost();
+		Map_edit_undo::note_object(obj);
 		// Get location.  Use owner if inside.
 		const Tile_coord tile = owner->get_tile();
 		tiles[obj]            = tile;
@@ -1017,6 +1023,7 @@ void Cheat::move_selected_objs(int dx, int dy, int dz) {
 /*  Move selected objects/chunks. */
 void Cheat::move_selected(int dx, int dy, int dz) {
 	if (edit_mode == select_chunks) {
+		Map_edit_undo::clear(true);    // Moving chunks can't be undone.
 		move_selected_chunks(dx, dy);
 	} else {
 		move_selected_objs(dx, dy, dz);
@@ -1030,11 +1037,13 @@ void Cheat::cycle_selected_frame(int direction) {
 	if (selected.empty()) {
 		return;
 	}
+	const Map_edit_undo::Step undo_step("frame");
 	for (auto& it : selected) {
 		Game_object* obj          = it.get();
 		int          maxFrames    = obj->get_num_frames();
 		int          currentFrame = obj->get_framenum();
 		int          newFrame     = currentFrame + direction;
+		Map_edit_undo::note_object(obj);
 
 		if (newFrame >= maxFrames) {
 			newFrame = 0;
@@ -1055,8 +1064,10 @@ void Cheat::rotate_selected_frame() {
 	if (selected.empty()) {
 		return;
 	}
+	const Map_edit_undo::Step undo_step("frame");
 	for (auto& it : selected) {
 		Game_object* obj = it.get();
+		Map_edit_undo::note_object(obj);
 		obj->change_frame(obj->get_rotated_frame(1));
 		gwin->add_dirty(obj);
 	}
@@ -1104,6 +1115,7 @@ void Cheat::cut(bool copy) {
 	if (!copy) {    // Removing?  Force repaint.
 		gwin->set_all_dirty();
 	}
+	const Map_edit_undo::Step undo_step("cut");
 	// Go through selected objects.
 	for (auto& it : selected) {
 		Game_object_shared newobj;
@@ -1122,6 +1134,7 @@ void Cheat::cut(bool copy) {
 			}
 		} else {    // Cut:  Remove but don't delete.
 			newobj = obj->shared_from_this();
+			Map_edit_undo::note_object(obj);
 			obj->remove_this(&keep);
 		}
 		// Set pos. & add to list.
@@ -1170,6 +1183,7 @@ void Cheat::paste(
 	// Use lowest/south/east for position.
 	const Tile_coord hot = clipboard[0]->get_tile();
 	clear_selected();    // Remove old selected.
+	const Map_edit_undo::Step undo_step("paste");
 	for (const auto& obj : clipboard) {
 		const Tile_coord t = obj->get_tile();
 		// Figure spot rel. to hot-spot.
@@ -1187,6 +1201,7 @@ void Cheat::paste(
 			newobj = Create_object(gwin, obj->get_shapenum(), obj->get_framenum());
 		}
 
+		Map_edit_undo::note_object(newobj.get());
 		Dragging_info drag(newobj);
 		if (drag.drop(x, y, true)) {    // (Dels if it fails.)
 			append_selected(newobj.get());

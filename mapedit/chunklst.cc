@@ -1064,6 +1064,9 @@ void Chunk_chooser::insert(bool dup) {
 	if (dup && selected < 0) {
 		return;    // Shouldn't happen.
 	}
+	if (!ExultStudio::get_instance()->okay_to_clear_undo("Inserting a terrain template")) {
+		return;
+	}
 	unsigned char  data[Exult_server::maxlength];
 	unsigned char* ptr = &data[0];
 	// Send special value -2 to indicate "append duplicate to end"
@@ -1079,7 +1082,7 @@ void Chunk_chooser::insert(bool dup) {
  */
 
 void Chunk_chooser::del() {
-	if (selected < 0) {
+	if (selected < 0 || !ExultStudio::get_instance()->okay_to_clear_undo("Deleting a terrain template")) {
 		return;
 	}
 	to_del = info[selected].num;
@@ -1157,6 +1160,9 @@ void Chunk_chooser::move(bool upwards) {
 	unsigned char* ptr  = &data[0];
 	int            tnum = info[selected].num;
 	if ((tnum == 0 && upwards) || (tnum == num_chunks - 1 && !upwards)) {
+		return;
+	}
+	if (!ExultStudio::get_instance()->okay_to_clear_undo("Moving a terrain template")) {
 		return;
 	}
 	if (upwards) {    // Going to swap tnum & tnum+1.

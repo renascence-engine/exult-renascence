@@ -51,6 +51,9 @@ Ctrl-Shift-a	clear_selected
 Ctrl-C		copy
 Ctrl-x		cut
 Ctrl-v		paste
+Ctrl-z		undo
+Ctrl-Shift-z	redo
+Ctrl-y		redo
 Ctrl-KP+	cycle_frames_next	 1
 Ctrl-KP-	cycle_frames_prev	-1
 CTRL-KP*	rotate_frames

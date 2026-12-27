@@ -44,6 +44,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #	include "gamemap.h"
 #	include "gamewin.h"
 #	include "items.h"
+#	include "map_edit_undo.h"
 #	include "objiter.h"
 #	include "objserial.h"
 #	include "servemsg.h"
@@ -248,6 +249,9 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 	Exult_server::Msg_type id;
 	const int              datalen = Exult_server::Receive_data(fd, id, data, sizeof(data));
 	if (datalen < 0) {
+		if (fd < 0) {    // Exult Studio closed: its undo history goes too.
+			Map_edit_undo::clear();
+		}
 		return;
 	}
 	const unsigned char* ptr               = &data[0];
@@ -278,6 +282,7 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		Game_info_out(
 				client_socket, Exult_server::version, cheat.get_edit_lift(), gwin->skip_lift, cheat.in_map_editor(),
 				cheat.show_tile_grid(), gwin->was_map_modified(), static_cast<int>(cheat.get_edit_mode()));
+		Map_edit_undo::send_status();
 		break;
 	case Exult_server::write_map:
 		gwin->write_map();    // Send feedback?+++++
@@ -323,6 +328,7 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	}
 	case Exult_server::swap_terrain: {
+		Map_edit_undo::clear(true);    // Template swap, insert and delete can't be undone.
 		const int      tnum = little_endian::Read2(ptr);
 		const bool     okay = Game_map::swap_terrains(tnum);
 		unsigned char* wptr = &data[2];
@@ -331,6 +337,7 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	}
 	case Exult_server::insert_terrain: {
+		Map_edit_undo::clear(true);
 		const int      tnum = little_endian::Read2s(ptr);
 		const bool     dup  = Read1(ptr) != 0;
 		const bool     okay = Game_map::insert_terrain(tnum, dup);
@@ -340,6 +347,7 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	}
 	case Exult_server::delete_terrain: {
+		Map_edit_undo::clear(true);
 		const int      tnum = little_endian::Read2s(ptr);
 		const bool     okay = Game_map::delete_terrain(tnum);
 		unsigned char* wptr = &data[2];
@@ -369,6 +377,7 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 			Game_map::commit_terrain_edits();
 		} else if (onoff == -1) {
 			Game_map::abort_terrain_edits();
+			Map_edit_undo::clear();    // The undone strokes are gone.
 		}
 		if (onoff >= -1 && onoff <= 1) {
 			gwin->get_effects()->center_text(msgs[onoff + 1]);
@@ -482,6 +491,16 @@ static void Handle_client_message(int& fd    // Socket to client.  May be closed
 		break;
 	case Exult_server::paste:
 		cheat.paste();
+		break;
+	case Exult_server::undo:
+		if (cheat.in_map_editor()) {
+			Map_edit_undo::undo();
+		}
+		break;
+	case Exult_server::redo:
+		if (cheat.in_map_editor()) {
+			Map_edit_undo::redo();
+		}
 		break;
 	case Exult_server::npc_unused: {
 		unsigned char* wptr = &data[0];

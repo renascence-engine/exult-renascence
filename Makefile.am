@@ -94,6 +94,10 @@ EXULTSOURCES =	\
 	keys.h		\
 	keyactions.cc	\
 	keyactions.h	\
+	map_edit_undo.cc	\
+	map_edit_undo.h	\
+	map_undo.cc	\
+	map_undo.h	\
 	menulist.cc	\
 	menulist.h	\
 	monsters.cc	\
@@ -305,8 +309,13 @@ test_outline_flat_frame_LDADD = $(EXULTLIBADD)
 # Regression test: moving a terrain object when map-editing must not change a template other chunks share.
 check_PROGRAMS += test_terrain_drag_template
 TESTS += test_terrain_drag_template
+check_PROGRAMS += test_map_undo
+TESTS += test_map_undo
 test_terrain_drag_template_SOURCES = tests/test_terrain_drag_template.cc
 test_terrain_drag_template_CPPFLAGS = $(AM_CPPFLAGS)
+# Map-editing undo stack (map_undo.cc): steps, grouping, depth, redo.
+test_map_undo_SOURCES = tests/test_map_undo.cc map_undo.cc
+test_map_undo_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 	\
 	README \
 	FAQ \

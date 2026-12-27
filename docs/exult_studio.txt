@@ -362,6 +362,8 @@ Ctrl-Page keys : move selection (z coordinates)
 Ctrl-c : Copy selected object
 Ctrl-x : Cut selected object
 Ctrl-v : Paste selected object
+Ctrl-z : Undo the last map edit
+Ctrl-Shift-z, Ctrl-y : Redo the last undone map edit
 Shift-F3 : write Minimap
 Shift-h : List map edit keys
 Alt-l : Decrement skiplift
@@ -576,6 +578,10 @@ Note that the default location for saving and creation of new files is the PATCH
 
 4.3. Edit
 
+* Undo 'Ctrl-Z'
+ Undoes the last map edit: moving, creating or deleting objects (one or a selection), cut and paste, dropping or painting chunks, and painting terrain. The menu item names the edit, for example "Undo move". Exult keeps the last 50 edits (config/mapedit/undo_depth, 0 turns undo off). Save Map keeps them, so an edit can be undone after saving and the map saved again. Reading the map again, loading a game or closing Exult Studio forgets them. Moving, inserting or deleting a terrain template in the chunk list can't be undone and forgets them too (Exult Studio asks first). The Undo button next to Edit terrain does the same, and so does Ctrl-Z in the game window while map editing.
+* Redo 'Ctrl-Shift-Z' or 'Ctrl-Y'
+ Does the last undone edit again. A new edit forgets the edits that could be redone.
 * Cut 'Ctrl-X'
  Removes the selected object(s) and puts it into memory.
 * Copy 'Ctrl-C'

@@ -2298,3 +2298,13 @@
 0x13F6:Sets the ground at once and holds it: wet, covered in snow, or puddles frozen over. Weather decides lets the weather and the season set it again. Needs Relit light.
 0x13F7:Ground set
 0x13F8:Ground not changed (needs Relit light)
+# Map-editing undo (studio-undo), block 0x1410-0x141F.
+#UNDO
+0x1410:Undo the last map edit
+#REDO
+0x1411:Redo the last undone map edit
+0x1412:Undone:
+0x1413:Redone:
+0x1414:Nothing to undo
+0x1415:Nothing to redo
+0x1416:That edit can't be undone, so the undo history is cleared

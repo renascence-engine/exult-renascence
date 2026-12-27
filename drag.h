@@ -62,6 +62,7 @@ class Dragging_info : public Game_singletons {
 	int  item_layer_h = 0;
 	bool dropping     = false;    // Drop started: stop using the overlay layer
 								  //   (so a quantity slider paints above it).
+	bool undo_step = false;       // Map-editing: this drag is an undo step.
 	void paint_obj_to_layer();    // Render dragged object into item_layer.
 	void free_item_layer();       // Destroy item_layer if present.
 

@@ -197,6 +197,8 @@ const struct Action {
 		{       "WRITE_MINIMAP",       ActionWriteMiniMap,           nullptr, 0x854, Action::mapedit_keys,         NONE, false,  true,  true, false},
 		{             "REPAINT",            ActionRepaint,           nullptr, 0x855,    Action::dont_show,         NONE,  true,  true,  true, false},
 		{       "TOGGLE_BBOXES",       ActionToggleBBoxes,           nullptr, 0x856, Action::mapedit_keys,         NONE, false,  true,  true, false},
+		{                "UNDO",               ActionUndo,           nullptr, 0x1410, Action::mapedit_keys,         NONE,  true,  true,  true, false},
+		{                "REDO",               ActionRedo,           nullptr, 0x1411, Action::mapedit_keys,         NONE,  true,  true,  true, false},
 		{       "PERF_METRICS",         ActionPerfMetrics,           nullptr, 0x856, Action::dont_show,            NONE, false,  true,  true, false},
 		{          "MENU_STYLE",          ActionMenuStyle,           nullptr, 0xC03,  Action::normal_keys,         NONE,  true,  true,  true, false},
 		{    "INVENTORY_SCREEN",    ActionInventoryScreen,           nullptr, 0xE50,  Action::normal_keys,         NONE, false,  true,  true, false},
