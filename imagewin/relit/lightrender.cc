@@ -2374,7 +2374,7 @@ bool Light_renderer::prepare(
 		u.crt3[0]                      = t.brightness;
 		u.crt3[1]                      = t.softness;
 		u.crt3[2] = std::max(3.0f, std::round(t.triad * screen / 3.0f) * 3.0f);    // (Whole pixels a phosphor.)
-		u.crt3[3]                      = frame.crt_flat ? 0.0f : t.corners;
+		u.crt3[3] = frame.crt_flat ? 0.0f : t.corners;
 	}
 	// (Part of the hills, as strong as they are: Light_frame::depth_tuned.)
 	const bool hills = !frame.terrain_map.empty();    // (Filled while the hills are on: gamerend.cc.)

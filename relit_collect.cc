@@ -732,13 +732,13 @@ static void Dragon_jet(const Dragon_state& st, unsigned int elapsed, Dragon_fire
 	// continues out towards the impact and breaks up there.
 	// Sample the middle of each 12 fps animation frame, including the
 	// first one. Keep the attachment to the moving jaw at full game rate.
-	constexpr unsigned int fps = 12;
+	constexpr unsigned int fps    = 12;
 	const unsigned int     frames = elapsed * fps / 1000;
 	const float            ms     = (float(frames) + 0.5f) * (1000.0f / fps);
-	d.age                      = ms * 0.001f;
-	d.front                    = std::min(1.0f, ms / st.travel_ms);
-	d.tail                     = std::clamp((ms - jet_feed_ms) / (st.travel_ms + jet_fade_ms), 0.0f, 1.0f);
-	d.intensity                = std::min(1.0f, ms / 55.0f) * (1.0f - d.tail * d.tail);
+	d.age                         = ms * 0.001f;
+	d.front                       = std::min(1.0f, ms / st.travel_ms);
+	d.tail                        = std::clamp((ms - jet_feed_ms) / (st.travel_ms + jet_fade_ms), 0.0f, 1.0f);
+	d.intensity                   = std::min(1.0f, ms / 55.0f) * (1.0f - d.tail * d.tail);
 	const Hd_light fire{3, 1.0f, 0.30f, 0.045f, 0.0f};
 	for (float t : {0.4f, 0.9f}) {
 		const float k = d.tail + t * (d.front - d.tail);
