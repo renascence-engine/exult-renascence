@@ -35,6 +35,7 @@
 #include "objiter.h"
 #include "relit/hdlights.h"
 #include "relit/lightrender.h"
+#include "relit/relief/paving.h"
 #include "relit/relief/table.h"
 #include "relit_data.h"
 #include "relit_shim.h"
@@ -928,6 +929,15 @@ void Game_render::relit_paint_chunk_flats(
 					const Gbuf::Material m  = Hd_object_table::get().material(flat.get_shapenum(), flat.get_framenum());
 					const int            px = xoff + tx * c_tilesize;
 					const int            py = yoff + ty * c_tilesize;
+					// (Britannia Relit v0.3.2: a paved, cobbled, boarded or carpeted tile carries its finish tag in its
+					// normals, for the relief passes of the upload. changed from v0.3.2: the tag is a 'relief floor' row.)
+					if (m == Gbuf::Solid) {
+						if (const auto tag = relit::floor_tag(flat.get_shapenum(), flat.get_framenum())) {
+							ib->set_gstamp(Gbuf_stamp::constant(Gbuf::ground_pixel, Gbuf::up_normal | tag));
+							ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
+							continue;
+						}
+					}
 					if (m == Gbuf::Swamp || m == Gbuf::Water || flat.get_info().is_water()) {
 						ib->set_gstamp(m == Gbuf::Swamp ? swamp : water);
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
