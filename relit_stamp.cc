@@ -132,10 +132,10 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 				} else if (!Is_floor_piece(info)) {
 					continue;
 				}
-				const int ex    = dx * c_tiles_per_chunk + obj->get_tx();
-				const int ey    = dy * c_tiles_per_chunk + obj->get_ty();
-				const int sx    = ex - info.get_3d_xtiles(frame) + 1;
-				const int sy    = ey - info.get_3d_ytiles(frame) + 1;
+				const int ex = dx * c_tiles_per_chunk + obj->get_tx();
+				const int ey = dy * c_tiles_per_chunk + obj->get_ty();
+				const int sx = ex - info.get_3d_xtiles(frame) + 1;
+				const int sy = ey - info.get_3d_ytiles(frame) + 1;
 				for (int ty = std::max(sy, 0); ty <= std::min(ey, c_tiles_per_chunk - 1); ty++) {
 					for (int tx = std::max(sx, 0); tx <= std::min(ex, c_tiles_per_chunk - 1); tx++) {
 						f.tops[size_t(ty) * c_tiles_per_chunk + tx] |= uint16(1u << top);
@@ -149,8 +149,8 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 
 // Is a floor piece's top at lift 'top' on the tile (absolute)?
 static bool Floor_top_at(int tx, int ty, int top, Uint64 now, bool cave) {
-	tx                    = (tx + c_num_tiles) % c_num_tiles;
-	ty                    = (ty + c_num_tiles) % c_num_tiles;
+	tx                     = (tx + c_num_tiles) % c_num_tiles;
+	ty                     = (ty + c_num_tiles) % c_num_tiles;
 	const int           cx = tx / c_tiles_per_chunk, cy = ty / c_tiles_per_chunk;
 	const Chunk_floors& f = cave ? Floors_of<true>(cx, cy, now) : Floors_of<false>(cx, cy, now);
 	return f.tops[size_t(ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk] & (1u << top);

@@ -248,10 +248,10 @@ private:
 	std::vector<int>                      lit_heights;     // By shape (-1: its box's).
 	std::vector<bool>                     surf;            // By shape.
 	std::vector<Hd_river>                 rivers;
-	std::vector<bool>                     dusted;    // By shape.
+	std::vector<bool>                     dusted;       // By shape.
 	std::vector<bool>                     flagstone;    // By shape.
-	std::vector<bool>                     laden;     // By shape.
-	std::vector<bool>                     glass;     // By shape.
+	std::vector<bool>                     laden;        // By shape.
+	std::vector<bool>                     glass;        // By shape.
 	std::vector<Finish>                   finishes;
 	std::vector<bool>                     gold;         // By shape.
 	std::vector<bool>                     daylight;     // By shape.

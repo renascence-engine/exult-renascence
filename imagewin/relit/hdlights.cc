@@ -785,6 +785,7 @@ bool Hd_object_table::is_flagstone(int shape) {
 	}
 	return shape >= 0 && size_t(shape) < flagstone.size() && flagstone[shape];
 }
+
 bool Hd_object_table::is_dusted(int shape) {
 	if (loaded_game != Game::get_game_type()) {
 		load();
