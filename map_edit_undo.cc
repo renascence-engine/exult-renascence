@@ -311,7 +311,7 @@ namespace {
 		}
 
 		static Flats snapshot(int tnum) {
-			std::array<unsigned char, 16 * 16 * 3> buf{};
+			std::array<unsigned char, std::size_t{16} * 16 * 3> buf{};
 			const int len = Game_map::get_terrain(tnum)->write_flats(buf.data(), Game_map::is_v2_chunks());
 			return Flats(buf.begin(), buf.begin() + len);
 		}

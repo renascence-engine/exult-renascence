@@ -725,15 +725,16 @@ bool Game_render::note_dragon_breath(Game_object* source, const Tile_coord& dst,
 static void Dragon_jet(const Dragon_state& st, unsigned int elapsed, Dragon_fire& d, std::vector<Point_light>& lights) {
 	int tx, ty;
 	Game_window::get_instance()->get_shape_location(st.target, tx, ty);
-	d.jet_dx = tx - c_tilesize / 2 + d.z - d.x;
-	d.jet_dy = ty - c_tilesize / 2 + d.z - d.y;
+	d.jet_dx = float(tx - c_tilesize / 2 + d.z - d.x);
+	d.jet_dy = float(ty - c_tilesize / 2 + d.z - d.y);
 	d.jet_z  = st.target.tz * 4.0f + Terrain::get().at_px((st.target.tx + 0.5f) * c_tilesize, (st.target.ty + 0.5f) * c_tilesize);
 	// Stop feeding the jet at the jaws first. The last of the fire
 	// continues out towards the impact and breaks up there.
 	// Sample the middle of each 12 fps animation frame, including the
 	// first one. Keep the attachment to the moving jaw at full game rate.
 	constexpr unsigned int fps = 12;
-	const float            ms  = (float(elapsed * fps / 1000) + 0.5f) * (1000.0f / fps);
+	const unsigned int     frames = elapsed * fps / 1000;
+	const float            ms     = (float(frames) + 0.5f) * (1000.0f / fps);
 	d.age                      = ms * 0.001f;
 	d.front                    = std::min(1.0f, ms / st.travel_ms);
 	d.tail                     = std::clamp((ms - jet_feed_ms) / (st.travel_ms + jet_fade_ms), 0.0f, 1.0f);

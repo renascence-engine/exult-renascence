@@ -528,10 +528,6 @@ int main() {
 	}
 
 	// Weapon IDs overlap with other items and even actors in SI.
-	for (int f = 1; f < 24; ++f) {
-		for (int shape : {592, 593, 594, 605, 722, 723}) {
-		}
-	}
 	{
 		// A narrow blade and broad guard. Preserve the silhouette,
 		// the reflected pose, tabletop lift and magic glow.
@@ -699,8 +695,6 @@ int main() {
 
 	// A barge rotates its individual frames. Depth must turn with
 	// the artwork, including the offset of the hot spot.
-	for (int shape : {301, 436, 437, 652, 660, 665, 757, 773, 774, 796, 975, 976, 977, 978, 979}) {
-	}
 	{
 		uint8 art[64 * 64] = {};
 		for (int shape : {199, 251, 405, 665, 775, 791, 781, 1017, 437, 773, 774, 796, 976, 979}) {

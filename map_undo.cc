@@ -49,7 +49,11 @@ void Map_undo_stack::begin(const char* label) {
 }
 
 bool Map_undo_stack::end() {
-	if (open == 0 || --open > 0) {
+	if (open == 0) {
+		return false;
+	}
+	--open;
+	if (open > 0) {
 		return false;
 	}
 	Step step = std::move(pending);
