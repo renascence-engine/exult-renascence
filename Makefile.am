@@ -302,6 +302,11 @@ test_outline_flat_frame_SOURCES = tests/test_outline_flat_frame.cc
 test_outline_flat_frame_CPPFLAGS = $(AM_CPPFLAGS)
 test_outline_flat_frame_LDADD = $(EXULTLIBADD)
 
+# Regression test: moving a terrain object when map-editing must not change a template other chunks share.
+check_PROGRAMS += test_terrain_drag_template
+TESTS += test_terrain_drag_template
+test_terrain_drag_template_SOURCES = tests/test_terrain_drag_template.cc
+test_terrain_drag_template_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 	\
 	README \
 	FAQ \
