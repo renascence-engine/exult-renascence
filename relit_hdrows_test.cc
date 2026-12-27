@@ -169,6 +169,21 @@ int main() {
 		}
 	}
 	CHECK(bg_shut_all);
+	// Stone floors (v0.3.2 keys them on shapes 21, 1014 and 1016 in both games): one 'flagstone' row each, polished too.
+	for (const auto* rows : {&si, &bg}) {
+		std::set<int> stones, polished;
+		for (const auto& r : *rows) {
+			if (r[0] == "flagstone") {
+				for (size_t i = 1; i < r.size(); i++) {
+					stones.insert(std::stoi(r[i]));
+				}
+			} else if (r[0] == "material" && r.size() == 3 && r[2] == "polished") {
+				polished.insert(std::stoi(r[1]));
+			}
+		}
+		CHECK(stones == std::set<int>({21, 1014, 1016}));
+		CHECK(polished.count(1014) == 1 && polished.count(1016) == 1);
+	}
 	if (failures != 0) {
 		std::cerr << failures << " failure(s)\n";
 		return 1;

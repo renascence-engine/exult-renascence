@@ -194,6 +194,8 @@ public:
 	const std::vector<Hd_river>& river_paths();
 	// Is this shape only dusted with snow (weeds, stones, small things)?
 	bool is_dusted(int shape);
+	// Is this polished shape a stone floor (flagstones) for the floor relief?
+	bool is_flagstone(int shape);
 	// Does snow lie thick on this shape (pines)?
 	bool is_laden(int shape);
 	// Is this shape a fountain (with a jet of water in the middle)?
@@ -247,6 +249,7 @@ private:
 	std::vector<bool>                     surf;            // By shape.
 	std::vector<Hd_river>                 rivers;
 	std::vector<bool>                     dusted;    // By shape.
+	std::vector<bool>                     flagstone;    // By shape.
 	std::vector<bool>                     laden;     // By shape.
 	std::vector<bool>                     glass;     // By shape.
 	std::vector<Finish>                   finishes;

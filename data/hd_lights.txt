@@ -145,6 +145,10 @@
 # dusted <shape> ...    Snow only dusts these (small things on the ground,
 #                       and ground tiles with stones in): they still show.
 #
+# flagstone <shape> ...  Polished stone floors (flat tiles and raised
+#                       flagstones): their art gives the floor relief its
+#                       stones, so the shader skips its second bump.
+#
 # laden <shape> ...     Snow lies thick on these (pines): on every tier of
 #                       their branches.
 #
@@ -460,6 +464,7 @@ material 369 polished
 material 370 polished
 material 1014 polished
 material 1016 polished
+flagstone 21 1014 1016
 
 # Swamp: boggy ground with pools of murky water (no surf), wet and dark,
 # with a greenish haze over it.
@@ -1236,6 +1241,7 @@ material 369 polished
 material 370 polished
 material 1014 polished
 material 1016 polished
+flagstone 21 1014 1016
 
 # Swamp: boggy ground with pools of murky water (no surf), wet and dark,
 # with a greenish haze over it.  (The game calls Gorlab Swamp's green

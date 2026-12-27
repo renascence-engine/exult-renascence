@@ -145,6 +145,7 @@ void Hd_object_table::load() {
 	surf.assign(num, false);
 	rivers.clear();
 	dusted.assign(num, false);
+	flagstone.assign(num, false);
 	laden.assign(num, false);
 	glass.assign(num, false);
 	gold.assign(num, false);
@@ -400,6 +401,15 @@ void Hd_object_table::load() {
 					ok = ok && shape >= 0 && shape < num;
 					if (ok) {
 						dusted[shape] = true;
+					}
+				}
+			} else if (cmd == "flagstone") {
+				// flagstone <shape> ...  (Britannia Relit v0.3.2 keys these on shape numbers in gamerend.cc.)
+				int shape;
+				while (ls >> shape) {
+					ok = ok && shape >= 0 && shape < num;
+					if (ok) {
+						flagstone[shape] = true;
 					}
 				}
 			} else if (cmd == "laden") {
@@ -769,6 +779,12 @@ bool Hd_object_table::is_surf(int shape) {
 	return shape >= 0 && size_t(shape) < surf.size() && surf[shape];
 }
 
+bool Hd_object_table::is_flagstone(int shape) {
+	if (loaded_game != Game::get_game_type()) {
+		load();
+	}
+	return shape >= 0 && size_t(shape) < flagstone.size() && flagstone[shape];
+}
 bool Hd_object_table::is_dusted(int shape) {
 	if (loaded_game != Game::get_game_type()) {
 		load();

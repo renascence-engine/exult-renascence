@@ -375,6 +375,12 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	Gbuf_stamp s      = Gbuf_stamp::object_box(
             x, y, obj->get_lift(), info.get_3d_xtiles(frame), info.get_3d_ytiles(frame), height, actor ? Gbuf::Actor : 0);
 	s.material = actor ? Gbuf::Person : Hd_object_table::get().material(obj->get_shapenum(), obj->get_framenum());
+	// The raised flagstones share the polished material with wooden
+	// floors. Only their top faces join the stone floor relief pass.
+	// (Britannia Relit v0.3.2; changed from it: 'flagstone' rows, not shape numbers.)
+	if (!actor && s.material == Gbuf::Polished && Hd_object_table::get().is_flagstone(obj->get_shapenum())) {
+		s.material |= Gbuf::Mapped;
+	}
 	// (Lit as lower than its box: its art is lower and more open.)
 	if (const int lifts = actor ? -1 : Hd_object_table::get().lit_height(obj->get_shapenum()); lifts >= 0) {
 		s.zb = std::min(s.zb, s.za + 4 * lifts);
@@ -915,6 +921,8 @@ void Game_render::relit_paint_chunk_flats(
 			const Gbuf_stamp sand  = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Sand));
 			const Gbuf_stamp track = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Track));
 			const Gbuf_stamp shiny = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Polished));
+			// (Britannia Relit v0.3.2: stone floor tiles take the floor relief. changed from it: 'flagstone' rows.)
+			const Gbuf_stamp stone = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Ground, Gbuf::Polished | Gbuf::Mapped));
 			const Gbuf_stamp dusty
 					= Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Solid | Gbuf::Dusted));
 			const Gbuf_stamp snow   = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Snow));
@@ -947,11 +955,12 @@ void Game_render::relit_paint_chunk_flats(
 						}
 					} else if (m == Gbuf::Grass || m == Gbuf::Sand || m == Gbuf::Track || m == Gbuf::Void || m == Gbuf::Polished) {
 						ib->set_gstamp(
-								m == Gbuf::Grass   ? grass
-								: m == Gbuf::Sand  ? sand
-								: m == Gbuf::Track ? track
-								: m == Gbuf::Void  ? space
-												   : shiny);
+								m == Gbuf::Grass                                           ? grass
+								: m == Gbuf::Sand                                          ? sand
+								: m == Gbuf::Track                                         ? track
+								: m == Gbuf::Void                                          ? space
+								: Hd_object_table::get().is_flagstone(flat.get_shapenum()) ? stone
+																						   : shiny);
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
 						if (m == Gbuf::Grass) {
 							ib->gmaterial_where(px, py, c_tilesize, c_tilesize, sandy, Gbuf::Grass, Gbuf::Sand);
