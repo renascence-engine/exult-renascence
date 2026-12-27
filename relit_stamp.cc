@@ -91,6 +91,9 @@ struct Chunk_floors {
 	Uint64                                                            made = 0;
 };
 
+// Cave walls only join other cave walls. A platform or doorway at the
+// same lift must not close off a cave mouth. (Britannia Relit v0.3.2.)
+template <bool cave>
 static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 	static std::map<int, Chunk_floors> cache;
 	const int                          key = cy * c_num_chunks + cx;
@@ -118,10 +121,17 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 			while ((obj = next.get_next()) != nullptr) {
 				const Shape_info& info = obj->get_info();
 				const int         top  = obj->get_lift() + info.get_3d_height();
-				if (obj->as_actor() || top > 15 || !Is_floor_piece(info)) {
+				if (obj->as_actor() || top > 15) {
 					continue;
 				}
 				const int frame = obj->get_framenum();
+				if constexpr (cave) {
+					if (info.is_door() || Hd_object_table::get().material(obj->get_shapenum(), frame) != Gbuf::Cave) {
+						continue;
+					}
+				} else if (!Is_floor_piece(info)) {
+					continue;
+				}
 				const int ex    = dx * c_tiles_per_chunk + obj->get_tx();
 				const int ey    = dy * c_tiles_per_chunk + obj->get_ty();
 				const int sx    = ex - info.get_3d_xtiles(frame) + 1;
@@ -138,10 +148,11 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 }
 
 // Is a floor piece's top at lift 'top' on the tile (absolute)?
-static bool Floor_top_at(int tx, int ty, int top, Uint64 now) {
+static bool Floor_top_at(int tx, int ty, int top, Uint64 now, bool cave) {
 	tx                    = (tx + c_num_tiles) % c_num_tiles;
 	ty                    = (ty + c_num_tiles) % c_num_tiles;
-	const Chunk_floors& f = Floors_of(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk, now);
+	const int           cx = tx / c_tiles_per_chunk, cy = ty / c_tiles_per_chunk;
+	const Chunk_floors& f = cave ? Floors_of<true>(cx, cy, now) : Floors_of<false>(cx, cy, now);
 	return f.tops[size_t(ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk] & (1u << top);
 }
 
@@ -588,7 +599,8 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	// Floors and carpets: where the next piece carries the floor on at the
 	// same level, there's no edge to round off (the bevel showed as a line
 	// at every join).  Ones with no thickness lie flush all round.
-	if (!actor && Is_floor_piece(info)) {
+	const bool cave = (s.material & 15) == Gbuf::Cave && !info.is_door() && height > 0;
+	if (!actor && (Is_floor_piece(info) || cave)) {
 		const int height = info.get_3d_height();
 		const int top    = obj->get_lift() + height;
 		if (height == 0) {
@@ -598,10 +610,14 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 			const Uint64     now = SDL_GetTicks();
 			s.joined_east = s.joined_south = true;
 			for (int i = 0; i < info.get_3d_ytiles(frame) && s.joined_east; i++) {
-				s.joined_east = Floor_top_at(t.tx + 1, t.ty - i, top, now);
+				s.joined_east = Floor_top_at(t.tx + 1, t.ty - i, top, now, cave);
 			}
 			for (int i = 0; i < info.get_3d_xtiles(frame) && s.joined_south; i++) {
-				s.joined_south = Floor_top_at(t.tx - i, t.ty + 1, top, now);
+				s.joined_south = Floor_top_at(t.tx - i, t.ty + 1, top, now, cave);
+			}
+			// Leave silhouettes used to mask the interior at their original depth.
+			if (cave && (s.joined_east || s.joined_south) && !relit::ground_map(obj, s)) {
+				s.joined_east = s.joined_south = false;
 			}
 		}
 	}
@@ -640,6 +656,11 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	if (!actor && s.glow == 0 && s.glow_kind == 0
 		&& Hd_object_table::get().is_solid_shade(obj->get_shapenum(), obj->get_framenum())) {
 		s.glow_kind = 12;
+	}
+	// Boarded floor sheets carry the plank tag for the floor relief of the upload.
+	// (Britannia Relit v0.3.2; changed from it: the 'relief plank' rows, not shape numbers.)
+	if (!actor && s.glow == 0 && s.glow_kind == 0 && relit::plank_object(obj->get_shapenum(), frame)) {
+		s.glow_kind = relit::plank_tag;
 	}
 	if (!actor && s.glow == 0 && s.glow_kind == 0 && (s.material & 15) == Gbuf::Solid) {
 		const auto finish = Hd_object_table::get().finish(obj->get_shapenum());
