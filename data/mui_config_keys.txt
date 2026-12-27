@@ -367,3 +367,4 @@ config/video/hd_quality|enum|high|low,medium,high,custom|restart|Relit light: qu
 config/video/hd_effects/*|bool|yes||restart|Relit light: one extra effect switch (grass, wind, mist, wildlife, smoke, footsteps, wet, indoor, rim, detail or moons), read when hd_quality is custom.
 config/video/palette_rules/enabled|bool|yes||restart|Palette rules: use palette_rules.txt (bundled, or the mod's) to set palette dimming rules. Off: the original palettes.
 config/video/palette_rules/dim/max|int|100|0..100|restart|Palette rules: the most the rules may dim a palette, percent.
+config/mapedit/undo_depth|int|50|0..1000|restart|Exult Studio map editing: how many edits Undo remembers. 0 turns undo off.
