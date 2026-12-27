@@ -21,3 +21,6 @@ si-air-monitor-snow	975	2551	0	12:00,18:30,23:00	Monitor in snow, the drops	si	4
 si-air-gorlab-fog	1560	1480	0	12:00,18:30,23:00	The Gorlab swamp in fog	si	4	fixed
 si-air-fawn-rain	1061	1881	0	12:00,18:30,23:00	Fawn in rain, the drops	si	4	fixed
 si-air-ice-plains-blizzard	1503	928	0	12:00,18:30,23:00	The Ice Plains in a blizzard	si	4	fixed
+si-air-cave-mist	3004	1352	0	12:00,23:00	Cave with mist and drip pools	si	4	n032
+si-air-bull-inn-rain	1292	2230	0	12:00,23:00	Sleeping Bull inn in rain	si	4	n032
+si-air-crt-ui	1061	1881	0	12:00	Fawn with the CRT look and hd_crt_ui	si	4	n032

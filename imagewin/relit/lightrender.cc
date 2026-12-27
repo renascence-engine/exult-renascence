@@ -31,6 +31,7 @@
 #include "gbuffer.h"
 #include "lightrender.h"
 #include "listfiles.h"
+#include "relief/soil.h"
 #include "relit_data.h"
 #include "shaders/air.frag.spv.h"
 #include "shaders/ao.frag.spv.h"
@@ -122,6 +123,7 @@ namespace {
 	constexpr int max_carpets     = 2;
 	constexpr int max_dragons     = 4;
 	constexpr int max_wakes       = 96;
+	constexpr int max_mist_trails = 9;    // Avatar and companions.
 
 	// Matches the uniform blocks in frame.glsl (std140), one after another:
 	// SDL's Vulkan backend lets a shader see only the first 4 KiB of each,
@@ -181,6 +183,9 @@ namespace {
 		float carpets[max_carpets * 2][4];
 		float dragons[max_dragons * 2][4];
 		float wakes[max_wakes][4];
+		float mist_info[4];
+		float mist_trails[max_mist_trails][4];
+		float dragon_jets[max_dragons * 2][4];
 		// Block 3.
 		float prints[max_prints][4];
 		float openings[max_openings * 2][4];
@@ -197,6 +202,23 @@ namespace {
 			block_starts[1] <= 4096 && block_starts[2] - block_starts[1] <= 4096 && block_starts[3] - block_starts[2] <= 4096
 					&& block_starts[4] - block_starts[3] <= 4096,
 			"Each uniform block must fit in 4 KiB");
+	// Block 2 is only vec4 arrays, so std140 offsets are 16 bytes per vec4 in
+	// the order of frame.glsl's Scene block (leaves 48, walkers 48, drips 32,
+	// carpets 4, dragons 8, wakes 96, then the air pass's mist and dragon jets).
+	// A mismatch renders wrong or black on the GPU and cannot be seen on a Mac.
+	constexpr size_t scene_vec4_before_mist
+			= 2 * max_leaves + 2 * max_walkers + max_drips + 2 * max_carpets + 2 * max_dragons + max_wakes;
+	static_assert(
+			offsetof(Frame_uniforms, mist_info) - block_starts[2] == 16 * scene_vec4_before_mist, "mist_info: Scene block offset");
+	static_assert(
+			offsetof(Frame_uniforms, mist_trails) - block_starts[2] == 16 * (scene_vec4_before_mist + 1),
+			"mist_trails: Scene block offset");
+	static_assert(
+			offsetof(Frame_uniforms, dragon_jets) - block_starts[2] == 16 * (scene_vec4_before_mist + 1 + max_mist_trails),
+			"dragon_jets: Scene block offset");
+	static_assert(
+			block_starts[3] - block_starts[2] == 16 * (scene_vec4_before_mist + 1 + max_mist_trails + 2 * max_dragons),
+			"Scene block size");
 
 	// How dark contact shadows get (pass[1]); 1 = fully dark in a corner.
 	constexpr float contact_strength = 1.1f;
@@ -275,6 +297,9 @@ namespace {
 	}
 
 	float clear_sky(const Light_frame& f) {
+		if (f.void_view) {
+			return 1.0f;
+		}
 		return (1.0f - smoothstep(0.10f, 0.96f, f.overcast)) * (1.0f - 0.85f * std::clamp(f.fog, 0.0f, 1.0f))
 			   * (1.0f - 0.8f * std::clamp(f.rain, 0.0f, 1.0f));
 	}
@@ -327,7 +352,7 @@ namespace {
 			shadow2   = 0;
 			sky       = {0.05f, 0.058f, 0.075f};
 			bounce    = {0.025f, 0.024f, 0.024f};
-		} else {
+		} else if (!f.void_view) {
 			if (f.overcast > 0) {
 				const float grey = (sky.r + sky.g + sky.b) / 3 * 1.15f;
 				key_color        = scale(key_color, 1.0f - 0.8f * f.overcast);
@@ -341,7 +366,7 @@ namespace {
 				haze_amount = 0.35f * f.fog;
 			}
 		}
-		if (f.rain > 0) {    // Grey, with a little haze in the distance.
+		if (f.rain > 0 && !f.void_view) {    // Grey, with a little haze in the distance.
 			const float grey = (sky.r + sky.g + sky.b) / 3;
 			sky              = mix(sky, {grey, grey, grey * 1.08f}, 0.5f * f.rain);
 			haze             = mix(haze, scale(sky, 0.9f), haze_amount > 0 ? 0.5f : 1.0f);
@@ -352,7 +377,7 @@ namespace {
 			bounce = {std::max(bounce.r, 0.12f), std::max(bounce.g, 0.11f), std::max(bounce.b, 0.10f)};
 		}
 		// Lightning (palette 10): a blinding blue-white light from high up.
-		const float flash = f.palette == Relit_data::get().palettes.lightning ? 1.0f : f.flash;
+		const float flash = f.void_view ? 0.0f : f.palette == Relit_data::get().palettes.lightning ? 1.0f : f.flash;
 		if (flash > 0) {
 			sky       = {sky.r + 0.5f * flash, sky.g + 0.55f * flash, sky.b + 0.7f * flash};
 			key_color = {2.6f * flash, 2.8f * flash, 3.4f * flash};
@@ -376,7 +401,7 @@ namespace {
 		// waxing, the west, where it set; waning, the east, where it'll
 		// rise; west is to the left, and a little up the screen), their
 		// colour (dimmed by the clouds and rain) and phase.
-		const float seen = f.dungeon || !f.on(Light_frame::Fx_moons)
+		const float seen = f.dungeon || f.void_view || !f.on(Light_frame::Fx_moons)
 								   ? 0.0f
 								   : keys.night * (1.0f - f.overcast) * (1.0f - f.overcast) * (1.0f - 0.8f * std::min(f.rain, 1.0f))
 											 * (1.0f - 0.7f * f.fog);
@@ -620,6 +645,10 @@ void Light_frame::load_settings(Configuration* config) {
 			set_crt(i);
 		}
 	}
+	config->value("config/video/hd_crt_ui", value, "yes");
+	crt_ui = value != "no";
+	config->value("config/video/hd_crt_flat", value, "no");
+	crt_flat = value == "yes";
 	config->value("config/video/hd_water", value, "yes");
 	hd_water = value == "yes";
 	config->value("config/video/hd_weather", value, "yes");
@@ -750,6 +779,8 @@ void Light_frame::save_settings(Configuration* config) const {
 	config->set("config/video/hd_lut", lut.empty() ? std::string("none") : lut, false);
 	config->set("config/video/hd_lut_strength", int(std::lround(std::clamp(lut_strength, 0.0f, 1.0f) * 100.0f)), false);
 	config->set("config/video/hd_crt", crt_names[std::clamp(crt_kind, 0, crt_count() - 1)], false);
+	config->set("config/video/hd_crt_ui", crt_ui ? "yes" : "no", false);
+	config->set("config/video/hd_crt_flat", crt_flat ? "yes" : "no", false);
 	config->set("config/video/hd_water", hd_water ? "yes" : "no", false);
 	config->set("config/video/hd_weather", hd_weather ? "yes" : "no", false);
 	config->set("config/video/hd_seasons", seasons ? "yes" : "no", false);
@@ -915,7 +946,7 @@ bool Light_renderer::init() {
 	glow_shader      = make_shader(device, SHADER(glow), 7);
 	bloom_shader     = make_shader(device, SHADER(bloom), 2);
 	depth_shader     = make_shader(device, SHADER(depth), 2);
-	post_shader      = make_shader(device, SHADER(post), 7);
+	post_shader      = make_shader(device, SHADER(post), 11);
 	crt_shader       = make_shader(device, SHADER(crt), 1);
 	water_shader     = make_shader(device, SHADER(water), 13);
 	ocean_shader     = make_shader(device, SHADER(ocean), 1);
@@ -1413,16 +1444,16 @@ bool Light_renderer::resize_output(int w, int h) {
 		air_state = make_state(
 				renderer, air_shader,
 				{
-						{                 scene_surface, sampler},
-						{                   effects_tex, sampler},
-						{                   palette_tex, sampler},
-						{gpu_texture_of(blur[0].target), sampler},
-						{gpu_texture_of(blur[1].target), sampler},
-						{gpu_texture_of(blur[2].target), sampler},
-						{gpu_texture_of(blur[3].target), sampler},
-						{                   scene_index, sampler},
-						{   gpu_texture_of(mask.target), sampler},
-						{                      roof_tex, sampler}
+						{                 scene_surface,        sampler},
+						{                   effects_tex,        sampler},
+						{                   palette_tex,        sampler},
+						{gpu_texture_of(blur[0].target), linear_sampler},
+						{gpu_texture_of(blur[1].target), linear_sampler},
+						{gpu_texture_of(blur[2].target), linear_sampler},
+						{gpu_texture_of(blur[3].target), linear_sampler},
+						{                   scene_index,        sampler},
+						{   gpu_texture_of(mask.target),        sampler},
+						{                      roof_tex,        sampler}
         });
 		post_state = make_post_state();
 	}
@@ -1450,7 +1481,11 @@ SDL_GPURenderState* Light_renderer::make_post_state() {
 					{                  scene_surface,                                sampler},
 					{						lut_tex, lut_nearest ? sampler : linear_sampler},
 					{					   roof_tex,                         linear_sampler},
-					{   gpu_texture_of(depth.target),                         linear_sampler}
+					{   gpu_texture_of(depth.target),                         linear_sampler},
+					{       gpu_texture_of(scene[0]),                                sampler},
+					{                    effects_tex,                                sampler},
+					{                    palette_tex,                                sampler},
+					{    gpu_texture_of(mask.target),                                sampler}
     });
 }
 
@@ -1550,7 +1585,8 @@ bool Light_renderer::upload(
 		const SDL_Surface* surface, const uint32* surface_plane, const uint32* normal_plane, const uint32* ceiling_plane,
 		const unsigned char* effects, const unsigned char* glass, const unsigned char* albedo, const unsigned char* live,
 		const unsigned char* roofs, const unsigned char* heights, const unsigned char* desert, bool raised, const uint16* leaves,
-		const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers) {
+		const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers,
+		const Roof_lighting& roof_lighting, int origin_x, int origin_y) {
 	const size_t index_size = align16(size_t(width) * height);
 	const size_t plane_size = align16(size_t(width) * height * 4);
 	auto*        dst        = static_cast<uint8*>(SDL_MapGPUTransferBuffer(device, transfer, true));
@@ -1567,10 +1603,43 @@ bool Light_renderer::upload(
 		std::memcpy(plane_dst[0] + size_t(y) * width * 4, surface_plane + size_t(y) * surface->pitch, size_t(width) * 4);
 		std::memcpy(plane_dst[1] + size_t(y) * width * 4, normal_plane + size_t(y) * surface->pitch, size_t(width) * 4);
 	}
+	// Strip temporary floor tags only from the upload copy. The soil pass still reads the originals, including their
+	// neighbouring tiles. (Britannia Relit v0.3.2, GPL-2.0-or-later; changed from it: with no packed effects texture
+	// here, the cobbles always take the shader's bump and the mountains' depth, which it writes there, is not made.)
+	const auto& terrain = Light_frame::get();
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			const int i = y * surface->pitch + x;
+			// In 2D the soil normal alone picks out the cobbles.
+			const bool cobbles = relit::cobble_ink(normal_plane[i]);
+			if (cobbles || relit::plank_ink(normal_plane[i]) || relit::carpet_ink(normal_plane[i])) {
+				const int dst_byte     = 4 * (y * width + x) + 3;
+				plane_dst[1][dst_byte] = 0;
+				if (cobbles || relit::plank_top(surface_plane[i])) {
+					plane_dst[0][dst_byte] |= Gbuf::Mapped;
+				}
+				continue;
+			}
+			const auto stone = relit::paving_profile(surface_plane[i], normal_plane[i]);
+			if (stone == relit::Paver::None) {
+				continue;
+			}
+			const int dst_byte     = 4 * (y * width + x) + 3;
+			plane_dst[1][dst_byte] = 0;
+			if (relit::curb_grass(stone, pixels[i])) {
+				plane_dst[0][dst_byte] = Gbuf::Grass;
+			}
+		}
+	}
 	uint8* fdst = dst + index_size + 2 * plane_size;
 	for (int y = 0; y < height; y++) {
 		std::memcpy(fdst + size_t(y) * width, effects + size_t(y) * surface->pitch, width);
 	}
+	relit::soil_relief(
+			nullptr, plane_dst[1], surface_plane, normal_plane, pixels, albedo, surface->pitch, width, height,
+			int(terrain.world_x) - origin_x, int(terrain.world_y) - origin_y, terrain.on(Light_frame::Fx_detail));
+	roof_lighting.apply(
+			plane_dst[0], plane_dst[1], width, height, origin_x, origin_y, surface_plane, surface->pitch, pixels, albedo);
 	uint8* cdst = fdst + index_size;
 	for (int y = 0; y < height; y++) {
 		std::memcpy(cdst + size_t(y) * width * 4, ceiling_plane + size_t(y) * surface->pitch, size_t(width) * 4);
@@ -2262,7 +2331,8 @@ bool Light_renderer::prepare(
 																											: nullptr,
 				frame.river_map.size() == 4 * size_t(Light_frame::river_map_size) * Light_frame::river_map_size
 						? frame.river_map.data()
-						: nullptr)
+						: nullptr,
+				frame.roof_lighting, origin_x, origin_y)
 		|| !upload_trees(surface, tree_front, frame)) {
 		return false;
 	}
@@ -2295,7 +2365,7 @@ bool Light_renderer::prepare(
 		const float             screen = float(std::max(out_height, 1)) / 768.0f;
 		u.crt[0]                       = frame.crt_kind > 0 ? 1.0f : 0.0f;
 		u.crt[1]                       = float(t.mask);
-		u.crt[2]                       = t.curvature;
+		u.crt[2]                       = frame.crt_flat ? 0.0f : t.curvature;
 		u.crt[3]                       = t.mask_str;
 		u.crt2[0]                      = t.scanlines;
 		u.crt2[1]                      = t.beam_min;
@@ -2304,7 +2374,7 @@ bool Light_renderer::prepare(
 		u.crt3[0]                      = t.brightness;
 		u.crt3[1]                      = t.softness;
 		u.crt3[2] = std::max(3.0f, std::round(t.triad * screen / 3.0f) * 3.0f);    // (Whole pixels a phosphor.)
-		u.crt3[3] = t.corners;
+		u.crt3[3] = frame.crt_flat ? 0.0f : t.corners;
 	}
 	// (Part of the hills, as strong as they are: Light_frame::depth_tuned.)
 	const bool hills = !frame.terrain_map.empty();    // (Filled while the hills are on: gamerend.cc.)
@@ -2341,24 +2411,27 @@ bool Light_renderer::prepare(
 		u.depth_cue2[0] = mean_z;
 		u.depth_cue2[1] = frame.classic() || frame.terrain_map.empty() ? 0.0f : frame.parallax;
 	}
+	// Mask the view only. A crystal ball must not reset the storm front
+	// or dry out the ground where the party is standing.
+	const bool  weather = !frame.dungeon && !frame.void_view;
 	const auto& showers = frame.showers;
 	std::memcpy(u.showers, showers.grid, sizeof(u.showers));
 	u.rain_grid[0]   = showers.x;
 	u.rain_grid[1]   = showers.y;
 	u.rain_grid[2]   = showers.spacing;
-	u.rain_grid[3]   = showers.peak;
+	u.rain_grid[3]   = weather ? showers.peak : 0.0f;
 	u.rain_front[0]  = showers.front_x;
 	u.rain_front[1]  = showers.front_y;
 	u.rain_front[2]  = showers.age;
-	u.rain_front[3]  = showers.amount;
+	u.rain_front[3]  = weather ? showers.amount : 0.0f;
 	u.rain_ground[0] = frame.ground_held ? 1.0f : showers.initial_wetness;
-	u.weather[0]     = frame.rain;
-	u.weather[1]     = frame.snow;
+	u.weather[0]     = weather ? frame.rain : 0.0f;
+	u.weather[1]     = weather ? frame.snow : 0.0f;
 	// (The ground outside stays wet or snowy while the party is underground;
 	// a cave's floor doesn't.)
-	u.weather[2]   = frame.dungeon ? 0.0f : frame.wetness;
-	u.weather[3]   = frame.dungeon ? 0.0f : frame.snow_cover;
-	u.sky_extra[0] = frame.clouds;
+	u.weather[2]   = weather ? frame.wetness : 0.0f;
+	u.weather[3]   = weather ? frame.snow_cover : 0.0f;
+	u.sky_extra[0] = weather ? frame.clouds : 0.0f;
 	// The G-buffer already includes the scroll margin, floes and the
 	// ground under swaying trees. Check it without a GPU readback. Begin
 	// warming up the sea while the first water is still off screen.
@@ -2377,10 +2450,10 @@ bool Light_renderer::prepare(
 	u.river_info[1]   = float(frame.river_ty);
 	u.river_info[2]   = float(Light_frame::river_map_size * 2);
 	u.river_info[3]   = frame.hd_water && !frame.dungeon && !frame.river_map.empty() ? 1.0f : 0.0f;
-	u.winter[0]       = frame.dungeon ? 0.0f : frame.gale;
+	u.winter[0]       = weather ? frame.gale : 0.0f;
 	u.winter[1]       = frame.gale_drift;
-	u.winter[2]       = frame.dungeon ? 0.0f : frame.ice;
-	u.winter[3]       = frame.dungeon ? 0.0f : frame.overcast;
+	u.winter[2]       = weather ? frame.ice : 0.0f;
+	u.winter[3]       = weather ? frame.overcast : 0.0f;
 	const bool sea_on = frame.sea_sim && has_water && frame.hd_water && !frame.dungeon && !frame.classic();
 	u.sea_info[0]     = sea_on ? 1.0f : 0.0f;
 	u.sea_info[1]     = frame.sea_swell;
@@ -2388,7 +2461,7 @@ bool Light_renderer::prepare(
 	u.sea_info[3]     = frame.wake_alpha;
 	// Lights glow in the air: a lot in caves, a little in fog and at night.
 	u.env[0]    = frame.dungeon ? 1.0f : 0.0f;
-	u.env[1]    = frame.dungeon ? 1.0f : std::max(0.6f * frame.fog, 0.25f + 0.2f * frame.rain);
+	u.env[1]    = frame.dungeon ? 1.0f : frame.void_view ? 0.0f : std::max(0.6f * frame.fog, 0.25f + 0.2f * frame.rain);
 	u.env[2]    = frame.dungeon ? 0.35f : 0.0f;
 	u.env[3]    = frame.ceiling;
 	view_src[0] = view.x;
@@ -2580,7 +2653,7 @@ bool Light_renderer::prepare(
 		u.drips[n][3] = d.phase;
 		n++;
 	}
-	u.extra[1] = float(n);
+	u.extra[1] = frame.void_view ? 0.0f : float(n);
 	n          = 0;
 	for (const Carpet& c : frame.carpets) {    // (Thickness 0: none.)
 		if (n == max_carpets) {
@@ -2610,8 +2683,17 @@ bool Light_renderer::prepare(
 		b[0]     = d.dx;
 		b[1]     = d.dy;
 		// (Asleep: 1 + the seed; awake: the seed alone.)
-		b[2] = (d.asleep ? 1.0f : 0.0f) + std::clamp(d.seed, 0.0f, 0.999f);
-		b[3] = d.phase;
+		b[2]          = (d.asleep ? 1.0f : 0.0f) + std::clamp(d.seed, 0.0f, 0.999f);
+		b[3]          = d.phase;
+		float* jet    = u.dragon_jets[2 * n];
+		jet[0]        = d.jet_dx;
+		jet[1]        = d.jet_dy;
+		jet[2]        = d.jet_z;
+		jet[3]        = d.intensity;
+		float* timing = u.dragon_jets[2 * n + 1];
+		timing[0]     = d.front;
+		timing[1]     = d.tail;
+		timing[2]     = d.age;
 		n++;
 	}
 	u.breath_info[1] = float(n);
@@ -2674,6 +2756,18 @@ bool Light_renderer::prepare(
 	}
 	u.counts[2] = float(n);
 	n           = 0;
+	for (const Mist_trail& trail : frame.mist_trails) {
+		if (n == max_mist_trails) {
+			break;
+		}
+		float* a = u.mist_trails[n++];
+		a[0]     = trail.x;
+		a[1]     = trail.y;
+		a[2]     = trail.tail_x;
+		a[3]     = trail.tail_y;
+	}
+	u.mist_info[0] = float(n);
+	n              = 0;
 	for (const Wake_point& w : frame.wakes) {
 		if (n == max_wakes) {
 			break;
@@ -2903,7 +2997,12 @@ void Light_renderer::step_sea(const Light_frame& frame, int origin_x, int origin
 	}
 }
 
-bool Light_renderer::draw(const SDL_FRect* dst) {
+bool Light_renderer::draw(const SDL_FRect* dst, bool* encoded_depth, const std::function<void()>& paint_ui) {
+	// changed from v0.3.2: no RGB-D depth feed (relief is not ported), so
+	// 'encoded_depth' is only ever reported as false.
+	if (encoded_depth) {
+		*encoded_depth = false;
+	}
 	if (!lighting_state) {
 		return false;
 	}
@@ -2956,15 +3055,32 @@ bool Light_renderer::draw(const SDL_FRect* dst) {
 	}
 	SDL_SetRenderTarget(renderer, window);
 
+	// With the interface inside the tube, use the otherwise unused
+	// alpha channel of crt_src for coverage of the higher-resolution UI.
+	const bool crt    = Light_frame::get().crt_kind > 0 && crt_src && crt_state;
+	const bool crt_ui = crt && paint_ui && Light_frame::get().crt_ui;
+	if (crt_ui && !(skip & 4)) {
+		u.crt[0] = 2.0f;
+	}
 	set_uniforms(post_state);
 	SDL_SetGPURenderState(renderer, skip & 4 ? nullptr : post_state);
-	if (Light_frame::get().crt_kind > 0 && crt_src && crt_state) {
+	if (crt) {
 		// The finished picture on a cathode-ray tube (crt.frag).
 		SDL_SetRenderTarget(renderer, crt_src);
 		SDL_RenderTexture(renderer, lit, nullptr, nullptr);
-		SDL_SetRenderTarget(renderer, window);
 		auto& cu = *reinterpret_cast<Frame_uniforms*>(uniforms.data());
-		std::copy(game_area, game_area + 4, cu.crt4);
+		// UI layers are already in display colours. Draw them after the
+		// world post pass and before the beam samples this same texture.
+		if (crt_ui) {
+			SDL_SetGPURenderState(renderer, nullptr);
+			paint_ui();
+			// A scaled UI can extend into the borders around the game.
+			cu.crt4[0] = cu.crt4[1] = 0.0f;
+			cu.crt4[2] = cu.crt4[3] = 1.0f;
+		} else {
+			std::copy(game_area, game_area + 4, cu.crt4);
+		}
+		SDL_SetRenderTarget(renderer, window);
 		set_uniforms(crt_state);
 		SDL_SetGPURenderState(renderer, crt_state);
 		const bool ok = SDL_RenderTexture(renderer, crt_src, nullptr, dst);

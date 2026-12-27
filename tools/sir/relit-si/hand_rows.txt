@@ -7,8 +7,7 @@ window   438 *                  # draft, to tune: window. seen: Moonshade 18, Mo
 window   732 *                  # draft, to tune: window. seen: Moonshade 20, Monitor 9
 sunlit   438 732                # draft, to tune: windows the sun shines through
 daylight 438 732                # draft, to tune: windows. Fawn has its light through wall 158 (auto rows above)
-daylight 290 291 954            # draft, to tune: shutters, glass roof. seen: Monitor 53, Sleeping Bull 38, Moonshade 6, Fawn 6
-shut     290 291                # draft, to tune: shutters (open and closed frames not separated yet)
+daylight 954                    # draft, to tune: glass roof. (Shutters 290 and 291: Britannia Relit's daylight_frames and shut_frames rows.)
 daylight 833 841                # draft, to tune: glass walls. seen: Moonshade 35, Fawn 2
 # The Ice Plains have no windows (none seen in the box).
 #

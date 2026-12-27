@@ -520,13 +520,6 @@ vec2 art_slope(ivec2 t, vec4 g) {
 }
 
 /*
- *  Is floor point P under a roof hidden while the Avatar's inside?
- */
-bool under_roof(vec3 P) {
-	return roof_above(P) > P.z + 2.0 && roof_over(P);
-}
-
-/*
  *  People wading: rings of ripples spreading from where they've been (one
  *  every half second or so as they walk, slowly when they stand), and a
  *  lap of foam round their legs.  And where a fish broke the water, a few
@@ -679,7 +672,9 @@ vec3 reflection(
 		float reach, out float found) {
 	vec3 r     = reflect(-V, N);
 	vec2 start = gp + N.xy * 3.0;
-	vec3 refl  = reflected_sky(r);
+	// Even a partial miss in a cave must not mix in daylight. The
+	// pool pass supplies the torchlit ceiling for the missing rays.
+	vec3 refl  = env.x > 0.5 ? vec3(0.0) : reflected_sky(r);
 	found      = 0.0;
 	for (int i = 1; i <= steps; i++) {
 		float t = (float(i) - phase) * stride;    // Height of the ray above the surface, world units.
@@ -688,14 +683,15 @@ vec3 reflection(
 			break;
 		}
 		vec4 gs = texelFetch(u_gbuf, ivec2(floor(s)), 0);
-		// (Not people on rippling water: their reflections only smear.)
-		if ((flags_of(gs) & (actors ? UNLIT : (UNLIT | ACTOR))) != 0 || watery(ivec2(floor(s)))) {
-			continue;
-		}
 		float zf = gs.r * 255.0;
 		float zb = gs.g * 255.0;
 		float h  = z0 + t;    // Where the ray is, in the world.
 		if (zf > min_z && h <= zf + 0.75 && h >= max(zb - 3.0, zf - band)) {
+			// Only a candidate hit needs the water mask. Most of a street
+			// ray passes above the pavement without hitting anything.
+			if ((flags_of(gs) & (actors ? UNLIT : (UNLIT | ACTOR))) != 0 || watery(ivec2(floor(s)))) {
+				continue;
+			}
 			// (The sea's image is taken softly, and its brights eased: the lit
 			// image is in the light's own range, several times white where the
 			// sun is on stone or wood, and the ripples scattered such pixels into
@@ -1093,6 +1089,14 @@ vec3 tidal_bed(vec3 sand, vec3 light, vec2 p, float time) {
 	return sand;
 }
 
+// Smaller ripples on ponds and rivers. Height and its two derivatives
+// travel with the same current as the reflected light and the foam.
+vec3 inland_ripple(vec2 p, float t) {
+    const vec2 a = vec2(.15, .09), b = vec2(-.12, .23);
+    float u = dot(a,p) - t*1.1, v = dot(b,p) - t*1.55;
+    return vec3(1.25*sin(u) + .6*sin(v), 1.25*cos(u)*a + .6*cos(v)*b);
+}
+
 void main() {
 	vec2  gp       = view_rect.xy + v_uv * view_rect.zw;    // Game texels.
 	// (The scene's texel drawn here: a swaying tree's is a part of a texel off.)
@@ -1327,15 +1331,19 @@ void main() {
 				lit = mix(lit, c, clear_);
 			}
 		}
-		if ((flags_of(g) & GROUND) != 0 && above_terrain(g, gt) < 3.0 && (weather.z > 0.15 || cave) && fx_wet()
-			&& (mat == MAT_SOLID || mat == MAT_POLISHED || mat == MAT_TRACK) && ice_cover < 1.0
-			&& (cave ? !under_roof(floor_point) : !sheltered(floor_point))) {
+		// Cave pools come from the rock and drips, including under a ceiling.
+		// Match lighting.frag so the roof grid cannot cut a pool into squares.
+		if ((weather.z > 0.15 || cave) && fx_wet() && (flags_of(g) & GROUND) != 0 && ice_cover < 1.0
+			&& pool_floor(mat, cave) && above_terrain(g, gt) < 3.0
+			&& (cave || !sheltered(floor_point))) {
 			float level = cave ? cave_pool_level(street) : street_level(street, ground_wetness(street), mat);
 			float stone = stone_height(gt);
 			if (!cave) {
 				stone = street_stone(stone);
 			}
-			float pz = puddle_water(stone, level) * (1.0 - ice_cover);
+			// A shallow film over rough cave stone. Feather the waterline
+			// and keep individual game texels from punching square holes.
+			float pz = cave ? cave_water(stone, level) : puddle_water(stone, level) * (1.0 - ice_cover);
 			if (pz > 0.0) {
 				puddle_cover = pz;
 				float depth = clamp((level - stone) / 0.18, 0.0, 1.0);
@@ -1365,9 +1373,9 @@ void main() {
 				for (int k = 0; k < 2; ++k) {
 					vec2 offset = vec2(k == 0 ? -1.0 : 1.0, k == 0 ? 0.45 : -0.45) * rough * 2.0;
 					float hit;
-					// Both street rays must start above the 0.75-texel
+					// Both floor rays must start above the 0.75-texel
 					// intersection tolerance or one reflects the floor itself.
-					float phase = float(k) * 0.5 + (cave ? 0.25 : 0.13);
+					float phase = float(k) * 0.5 + 0.13;
 					refl += floor_reflection(gp + offset, floor_z, N, drift, phase, 24, 2.5, hit) * 0.5;
 					found += hit * 0.5;
 				}
@@ -1375,9 +1383,9 @@ void main() {
 				float reflectance;
 				vec3 bed;
 				if (cave) {
-					refl = mix(cave_roof(gp, N), refl * 0.88, found);
-					reflectance = clamp(0.35 + fresnel * 1.4 + 0.23 * depth + 0.08 * found * pool, 0.35, 0.7);
-					bed = lit * mix(0.7, 0.3, depth);
+					refl = refl * 0.88 + cave_roof(gp, N) * (1.0 - found);
+					reflectance = clamp(0.22 + fresnel * 1.4 + 0.14 * depth + 0.06 * found * pool, 0.22, 0.52);
+					bed = lit * mix(0.90, 0.68, depth);
 				} else {
 					// The same clouds that cast shadows cross the reflected
 					// sky. Only the rays that missed scenery see them.
@@ -1401,6 +1409,12 @@ void main() {
 					bed = lit * mix(0.78, 0.85, depth) * (1.0 + 1.55 * stone);
 				}
 				bed *= mix(0.94, 1.03, noise(street * 0.18 + 11.0));
+				if (!cave) {
+					bed *= mix(vec3(.74), vec3(.38,.47,.54), pool);
+					float ripple = clamp(dot(N.xy,vec2(4.,3.)), -.24,.24);
+					refl *= vec3(.85,.96,1.08) * (1. + ripple);
+					reflectance = min(.74, reflectance + .18*pool);
+				}
 				vec3 c = mix(bed, refl, reflectance);
 				if (!cave) {
 					c *= 1.0 + stone * 1.18 * (1.0 - found) * pool;
@@ -1498,7 +1512,7 @@ void main() {
 			vec2  wq = wp + z0;    // In the world (lighting.frag's Pw).
 			// (Dry under a roof, and under snow; wetter in patches, as
 			// the colour is.  In caves, the floor's wet round the pools.)
-			float wetness = cave ? (z0 < 3.0 ? 0.7 * smoothstep(-0.3, 0.0, cave_pool_level(wq)) : 0.0)
+			float wetness = cave ? ((wflags & GROUND) != 0 && above_terrain(g, gt) < 3.0 ? 0.7 * smoothstep(-0.3, 0.0, cave_pool_level(wq)) : 0.0)
 						  : sheltered(vec3(gp + z0, z0)) ? 0.0 : ground_wetness(wq) * (1.0 - snow_on_ground(wq));
 			// (Not on a narrow top, a wall's or a rail's: a strip a few
 			// texels wide mirrors nothing one can make out, and what was
@@ -1631,14 +1645,14 @@ void main() {
 		bool  jet  = false;
 		for (int i = 0; i < int(sky_extra.z + 0.5); i++) {
 			float dd = length(P.xy - fountains[i].xy);
-			if (dd < fountains[i].w * 1.4 + 2.0 && dd < d) {
+			if (dd < abs(fountains[i].w) * 1.4 + 2.0 && dd < d) {
 				d   = dd;
 				F   = fountains[i];
 				jet = true;
 			}
 		}
 		vec2  slope = 0.25 * chop_slope((P.xy + env2.zw) * 1.3, time * 0.9);
-		float land  = F.w * 0.62;    // Where the spray falls.
+		float land  = abs(F.w) * 0.62;    // Where the spray falls.
 		float froth = 0.0;
 		if (jet) {
 			vec2  out_ = (P.xy - F.xy) / max(d, 0.01);
@@ -1698,6 +1712,14 @@ void main() {
 			  + moon2_color.rgb * pow(max(dot(Nr, glint_half(moon2_dir.xyz, 0.6)), 0.0), 50.0))
 			 * 0.12;
 		c = mix(c, (sky.rgb + bounce.rgb + key_light_up() * 0.8) * 0.85, clamp(froth, 0.0, 0.8));
+		if (F.w < 0.0) {
+			// Light rises through the water. Keep the grout, ripples and
+			// refracted caustics visible, with brighter foam under the spray.
+			float pool = 1.0 - smoothstep(0.0, abs(F.w) * 1.18, d);
+			float glow = (0.24 + 0.48 * pool) * (0.90 + 0.10 * sin(time * 1.6));
+			c += vec3(0.10, 0.88, 0.82) * glow * stone * (1.0 + 0.85 * caustic);
+			c += vec3(0.40, 0.94, 1.0) * (0.7 * froth + 0.35 * length(Nr.xy));
+		}
 		o_color = vec4(c, 1.0);
 		return;
 	}
@@ -1759,6 +1781,14 @@ void main() {
 		chop = chop_slope(wp - wind_travel() * 0.3 * open_, time * mix(1.0, 0.65, open_))
 			 * mix(0.6, 1.0, depth_n) * rough * mix(0.7, 0.95, open_);
 		chop *= 1.0 - 0.8 * in_wake;
+	}
+
+	float bank_fade = smoothstep(.5, 5., sd);
+	vec3 inland = vec3(0.);
+	if (open_ < 1.) {
+		inland = mix(inland_ripple(river_p0,time), inland_ripple(river_p1,time), flow_blend);
+		inland *= (1. - open_) * rough;
+		slope += .32 * bank_fade * inland.yz;
 	}
 	slope += mix(chop, detail.xy * rough, river) + WK.gb;
 	// Each impact tilts the surface radially. The wave can cross a

@@ -40,6 +40,8 @@
 #include <utility>
 #include <vector>
 
+#include "relit/relief/creature-frame.h"
+
 using std::cerr;
 using std::cout;
 using std::endl;
@@ -549,6 +551,7 @@ void Shape_frame::paint_rle(
 		}
 	}
 
+	relit::PoseScope pose(this, win, xoff, yoff);    // (Britannia Relit v0.3.2: nothing unless the G-buffer is on.)
 	win->paint_rle(xoff, yoff, data.get());
 }
 
@@ -570,6 +573,7 @@ void Shape_frame::paint_rle_remapped(
 		}
 	}
 
+	relit::PoseScope pose(this, win, xoff, yoff);
 	win->paint_rle_remapped(xoff, yoff, data.get(), trans);
 }
 
@@ -607,6 +611,7 @@ void Shape_frame::paint_rle_translucent(
 			return;
 		}
 	}
+	relit::PoseScope pose(this, win, xoff, yoff);
 	// First pix. value to transform.
 	const int    xfstart = 0xff - xfcnt;
 	const uint8* in      = data.get();

@@ -106,6 +106,8 @@ public:
 			const Game_object* actor, int kind, const Game_object* from = nullptr, bool heavy = false, int delay_ms = 0);
 	// An explosion scorched the ground round tile 't' ('radius' in tiles).
 	static void note_scorch(const Tile_coord& t, float radius);
+	// True if the lighting renderer takes over drawing this breath projectile (Relit only).
+	static bool note_dragon_breath(Game_object* source, const Tile_coord& dst, int travel_ms);
 	// The game's hit points went down: what kind of blow that was and whether it was a heavy one (the Tactical::struck of
 	// v0.2.1, which this engine has no use for beyond its sparks and blood), a blow glancing off armour, a body falling.
 	static void note_struck(Actor* target, Game_object* attacker, int damage, int type, int old_hp, int new_hp);

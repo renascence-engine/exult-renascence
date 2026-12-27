@@ -105,6 +105,27 @@ int main() {
 		Relit_sort_lights(again, 0, 0);
 		CHECK(again[0].r == 2 && again[1].r == 3);
 	}
+	{    // The roof over a shown upper floor or wall top is the hidden roof above it (Britannia Relit #16, #19, vandrioni).
+		CHECK(Relit_roof_above_shown(4, 8, 8, 255) == 8);       // A wall's body: the hidden roof at the skip lift.
+		CHECK(Relit_roof_above_shown(4, 8, 12, 255) == 12);     // Hidden roof higher up.
+		CHECK(Relit_roof_above_shown(4, 8, -1, 12) == 12);      // None hidden: the next roof above the one found.
+		CHECK(Relit_roof_above_shown(4, 8, -1, 255) == 4);      // Nothing above: unchanged.
+		CHECK(Relit_roof_above_shown(8, 8, 12, 12) == 8);       // Already a hidden roof: unchanged.
+		CHECK(Relit_roof_above_shown(255, 8, 8, 12) == 255);    // Open sky: unchanged.
+		// The Avatar's own floor upstairs (r1, lift > 0): the hidden roof covers the wall tops, but no 'next roof' is taken.
+		CHECK(Relit_roof_above_shown(4, 8, 8, 255) == 8);     // (As r0 with no next roof given.)
+		CHECK(Relit_roof_above_shown(4, 8, -1, 255) == 4);    // Not sheltered by a roof it can't see: kept.
+		// A cave tile seen from an adjoining house (#19): the hidden roof, else none.
+		CHECK(Relit_dungeon_roof(8) == 8);
+		CHECK(Relit_dungeon_roof(0) == 0);    // (A blocked lift 0 is a roof at 0.)
+		CHECK(Relit_dungeon_roof(-1) == 255);
+		// The roof map is rebuilt when the first hidden lift changes (#16: a different floor shown), or a cave is entered.
+		CHECK(!Relit_roof_map_stale(0, true, 8, false, 0, true, 8, false));
+		CHECK(Relit_roof_map_stale(0, true, 12, false, 0, true, 8, false));    // skip_lift only.
+		CHECK(Relit_roof_map_stale(0, true, 8, true, 0, true, 8, false));      // Cave only.
+		CHECK(Relit_roof_map_stale(1, true, 8, false, 0, true, 8, false));     // Lift only.
+		CHECK(Relit_roof_map_stale(0, false, 8, false, 0, true, 8, false));    // Inside only.
+	}
 	if (failures != 0) {
 		std::cerr << failures << " failure(s)\n";
 		return 1;

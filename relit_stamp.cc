@@ -35,6 +35,8 @@
 #include "objiter.h"
 #include "relit/hdlights.h"
 #include "relit/lightrender.h"
+#include "relit/relief/paving.h"
+#include "relit/relief/table.h"
 #include "relit_data.h"
 #include "relit_shim.h"
 #include "relit_terrain.h"
@@ -48,6 +50,8 @@
 #include <cmath>
 #include <map>
 #include <tuple>
+
+#include "relit/relief/ground-relief.h"
 #ifdef RELIT_CAPTURE_SHIM
 #	define SDL_GetTicks Relit_shim::ticks    // (Test build: the lighting reads a held clock.)
 #endif
@@ -87,6 +91,9 @@ struct Chunk_floors {
 	Uint64                                                            made = 0;
 };
 
+// Cave walls only join other cave walls. A platform or doorway at the
+// same lift must not close off a cave mouth. (Britannia Relit v0.3.2.)
+template <bool cave>
 static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 	static std::map<int, Chunk_floors> cache;
 	const int                          key = cy * c_num_chunks + cx;
@@ -114,14 +121,21 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 			while ((obj = next.get_next()) != nullptr) {
 				const Shape_info& info = obj->get_info();
 				const int         top  = obj->get_lift() + info.get_3d_height();
-				if (obj->as_actor() || top > 15 || !Is_floor_piece(info)) {
+				if (obj->as_actor() || top > 15) {
 					continue;
 				}
 				const int frame = obj->get_framenum();
-				const int ex    = dx * c_tiles_per_chunk + obj->get_tx();
-				const int ey    = dy * c_tiles_per_chunk + obj->get_ty();
-				const int sx    = ex - info.get_3d_xtiles(frame) + 1;
-				const int sy    = ey - info.get_3d_ytiles(frame) + 1;
+				if constexpr (cave) {
+					if (info.is_door() || Hd_object_table::get().material(obj->get_shapenum(), frame) != Gbuf::Cave) {
+						continue;
+					}
+				} else if (!Is_floor_piece(info)) {
+					continue;
+				}
+				const int ex = dx * c_tiles_per_chunk + obj->get_tx();
+				const int ey = dy * c_tiles_per_chunk + obj->get_ty();
+				const int sx = ex - info.get_3d_xtiles(frame) + 1;
+				const int sy = ey - info.get_3d_ytiles(frame) + 1;
 				for (int ty = std::max(sy, 0); ty <= std::min(ey, c_tiles_per_chunk - 1); ty++) {
 					for (int tx = std::max(sx, 0); tx <= std::min(ex, c_tiles_per_chunk - 1); tx++) {
 						f.tops[size_t(ty) * c_tiles_per_chunk + tx] |= uint16(1u << top);
@@ -134,10 +148,11 @@ static const Chunk_floors& Floors_of(int cx, int cy, Uint64 now) {
 }
 
 // Is a floor piece's top at lift 'top' on the tile (absolute)?
-static bool Floor_top_at(int tx, int ty, int top, Uint64 now) {
-	tx                    = (tx + c_num_tiles) % c_num_tiles;
-	ty                    = (ty + c_num_tiles) % c_num_tiles;
-	const Chunk_floors& f = Floors_of(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk, now);
+static bool Floor_top_at(int tx, int ty, int top, Uint64 now, bool cave) {
+	tx                     = (tx + c_num_tiles) % c_num_tiles;
+	ty                     = (ty + c_num_tiles) % c_num_tiles;
+	const int           cx = tx / c_tiles_per_chunk, cy = ty / c_tiles_per_chunk;
+	const Chunk_floors& f = cave ? Floors_of<true>(cx, cy, now) : Floors_of<false>(cx, cy, now);
 	return f.tops[size_t(ty % c_tiles_per_chunk) * c_tiles_per_chunk + tx % c_tiles_per_chunk] & (1u << top);
 }
 
@@ -371,6 +386,12 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	Gbuf_stamp s      = Gbuf_stamp::object_box(
             x, y, obj->get_lift(), info.get_3d_xtiles(frame), info.get_3d_ytiles(frame), height, actor ? Gbuf::Actor : 0);
 	s.material = actor ? Gbuf::Person : Hd_object_table::get().material(obj->get_shapenum(), obj->get_framenum());
+	// The raised flagstones share the polished material with wooden
+	// floors. Only their top faces join the stone floor relief pass.
+	// (Britannia Relit v0.3.2; changed from it: 'flagstone' rows, not shape numbers.)
+	if (!actor && s.material == Gbuf::Polished && Hd_object_table::get().is_flagstone(obj->get_shapenum())) {
+		s.material |= Gbuf::Mapped;
+	}
 	// (Lit as lower than its box: its art is lower and more open.)
 	if (const int lifts = actor ? -1 : Hd_object_table::get().lit_height(obj->get_shapenum()); lifts >= 0) {
 		s.zb = std::min(s.zb, s.za + 4 * lifts);
@@ -385,7 +406,8 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	}
 	if (flat && info.is_water() && s.material != Gbuf::Swamp) {
 		s.material = Gbuf::Water;
-	} else if (flat && (s.material == Gbuf::Swamp || s.material == Gbuf::Snow)) {
+	} else if (flat && (patch || s.material == Gbuf::Swamp || s.material == Gbuf::Snow)) {
+		// (Britannia Relit v0.3.2, #14: a patch is the ground, so the cave mist and pools run on across it.)
 		s.flags |= Gbuf::Ground;
 	} else if (!actor && (info.is_water() || obj->as_barge() || Game_window::get_instance()->get_render()->is_ship_part(obj))) {
 		s.flags |= Gbuf::Floating;    // A ship (they float).
@@ -454,6 +476,30 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 			}
 		}
 		break;
+	}
+	// The crown extends well beyond the tree's footprint. Measure its
+	// reach from the frame, so it curves the same way on the wind sheet
+	// and when painted directly. Leave flat forest tiles alone.
+	// (Britannia Relit v0.3.2; changed from it: the giant tree's boughs, which it named by shape number, are not
+	// ported, and the shop signs, street boards and posts are the 'relief sign' rows of hd_lights.txt.)
+	if (s.material == Gbuf::Forest && height > 1) {
+		if (const Shape_frame* art = obj->get_shape()) {
+			s.profile = Gbuf_stamp::Crown;
+			s.bevel   = std::max(4.0f, 0.5f * (art->get_xleft() + art->get_yabove()));
+		}
+	} else if (s.material == Gbuf::Solid) {
+		// Both games use the same shop signs, street boards and posts: a post is a thin cylinder, a board a vertical
+		// plane even where it sticks out beyond the post's tile.
+		const auto profile = relit::relief_rows().value(relit::Relief_family::Sign, obj->get_shapenum(), frame);
+		if (profile == Gbuf_stamp::Post || profile == Gbuf_stamp::Thin_post) {
+			s.profile = Gbuf_stamp::Profile(profile);
+		} else if (profile == Gbuf_stamp::Board_east || profile == Gbuf_stamp::Board_south) {
+			if (const Shape_frame* art = obj->get_shape()) {
+				s.profile = Gbuf_stamp::Profile(profile);
+				s.board_height
+						= uint8(std::clamp(profile == Gbuf_stamp::Board_east ? art->get_xleft() : art->get_yabove(), 1, 255));
+			}
+		}
 	}
 	// Mountain ranges include tall, narrow pieces as well as flat ones.
 	// Their box sides are joins, not exposed edges: let the art's relief
@@ -553,7 +599,8 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	// Floors and carpets: where the next piece carries the floor on at the
 	// same level, there's no edge to round off (the bevel showed as a line
 	// at every join).  Ones with no thickness lie flush all round.
-	if (!actor && Is_floor_piece(info)) {
+	const bool cave = (s.material & 15) == Gbuf::Cave && !info.is_door() && height > 0;
+	if (!actor && (Is_floor_piece(info) || cave)) {
 		const int height = info.get_3d_height();
 		const int top    = obj->get_lift() + height;
 		if (height == 0) {
@@ -563,10 +610,14 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 			const Uint64     now = SDL_GetTicks();
 			s.joined_east = s.joined_south = true;
 			for (int i = 0; i < info.get_3d_ytiles(frame) && s.joined_east; i++) {
-				s.joined_east = Floor_top_at(t.tx + 1, t.ty - i, top, now);
+				s.joined_east = Floor_top_at(t.tx + 1, t.ty - i, top, now, cave);
 			}
 			for (int i = 0; i < info.get_3d_xtiles(frame) && s.joined_south; i++) {
-				s.joined_south = Floor_top_at(t.tx - i, t.ty + 1, top, now);
+				s.joined_south = Floor_top_at(t.tx - i, t.ty + 1, top, now, cave);
+			}
+			// Leave silhouettes used to mask the interior at their original depth.
+			if (cave && (s.joined_east || s.joined_south) && !relit::ground_map(obj, s)) {
+				s.joined_east = s.joined_south = false;
 			}
 		}
 	}
@@ -605,6 +656,11 @@ Gbuf_stamp Object_stamp(const Game_object* obj, int x, int y, bool on_land) {
 	if (!actor && s.glow == 0 && s.glow_kind == 0
 		&& Hd_object_table::get().is_solid_shade(obj->get_shapenum(), obj->get_framenum())) {
 		s.glow_kind = 12;
+	}
+	// Boarded floor sheets carry the plank tag for the floor relief of the upload.
+	// (Britannia Relit v0.3.2; changed from it: the 'relief plank' rows, not shape numbers.)
+	if (!actor && s.glow == 0 && s.glow_kind == 0 && relit::plank_object(obj->get_shapenum(), frame)) {
+		s.glow_kind = relit::plank_tag;
 	}
 	if (!actor && s.glow == 0 && s.glow_kind == 0 && (s.material & 15) == Gbuf::Solid) {
 		const auto finish = Hd_object_table::get().finish(obj->get_shapenum());
@@ -886,6 +942,8 @@ void Game_render::relit_paint_chunk_flats(
 			const Gbuf_stamp sand  = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Sand));
 			const Gbuf_stamp track = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Track));
 			const Gbuf_stamp shiny = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Polished));
+			// (Britannia Relit v0.3.2: stone floor tiles take the floor relief. changed from it: 'flagstone' rows.)
+			const Gbuf_stamp stone = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Ground, Gbuf::Polished | Gbuf::Mapped));
 			const Gbuf_stamp dusty
 					= Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Solid | Gbuf::Dusted));
 			const Gbuf_stamp snow   = Gbuf_stamp::constant(Gbuf::pack(0, 0, Gbuf::Face_top | Gbuf::Ground, Gbuf::Snow));
@@ -900,6 +958,15 @@ void Game_render::relit_paint_chunk_flats(
 					const Gbuf::Material m  = Hd_object_table::get().material(flat.get_shapenum(), flat.get_framenum());
 					const int            px = xoff + tx * c_tilesize;
 					const int            py = yoff + ty * c_tilesize;
+					// (Britannia Relit v0.3.2: a paved, cobbled, boarded or carpeted tile carries its finish tag in its
+					// normals, for the relief passes of the upload. changed from v0.3.2: the tag is a 'relief floor' row.)
+					if (m == Gbuf::Solid) {
+						if (const auto tag = relit::floor_tag(flat.get_shapenum(), flat.get_framenum())) {
+							ib->set_gstamp(Gbuf_stamp::constant(Gbuf::ground_pixel, Gbuf::up_normal | tag));
+							ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
+							continue;
+						}
+					}
 					if (m == Gbuf::Swamp || m == Gbuf::Water || flat.get_info().is_water()) {
 						ib->set_gstamp(m == Gbuf::Swamp ? swamp : water);
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
@@ -909,11 +976,12 @@ void Game_render::relit_paint_chunk_flats(
 						}
 					} else if (m == Gbuf::Grass || m == Gbuf::Sand || m == Gbuf::Track || m == Gbuf::Void || m == Gbuf::Polished) {
 						ib->set_gstamp(
-								m == Gbuf::Grass   ? grass
-								: m == Gbuf::Sand  ? sand
-								: m == Gbuf::Track ? track
-								: m == Gbuf::Void  ? space
-												   : shiny);
+								m == Gbuf::Grass                                           ? grass
+								: m == Gbuf::Sand                                          ? sand
+								: m == Gbuf::Track                                         ? track
+								: m == Gbuf::Void                                          ? space
+								: Hd_object_table::get().is_flagstone(flat.get_shapenum()) ? stone
+																						   : shiny);
 						ib->gstamp_rect(px, py, c_tilesize, c_tilesize);
 						if (m == Gbuf::Grass) {
 							ib->gmaterial_where(px, py, c_tilesize, c_tilesize, sandy, Gbuf::Grass, Gbuf::Sand);
@@ -968,7 +1036,10 @@ void Game_render::relit_paint_chunk_flat_rles(
 			ib->set_gstamp(prev);
 			continue;
 		}
-		obj->paint();
+		{
+			relit::GroundScope relief(obj, ib->get_gstamp(), x, y, ib->get_gbuffer() != nullptr);
+			obj->paint();
+		}
 		if (ib->get_gstamp().material == Gbuf::Water && ib->get_gbuffer()) {    // (A shore: its sand and grass.)
 			const TileRect r = gwin->get_shape_rect(obj);
 			ib->gmaterial_where(r.x, r.y, r.w, r.h, Sandy_colours(), Gbuf::Water, Gbuf::Sand, Gbuf::Ground);
@@ -1364,9 +1435,22 @@ void Game_render::relit_paint_one(Game_object* obj) {
 		int          ch;
 		gwin->get_win()->get_ib8()->get_clip(cx, cy, cw, ch);
 		glass->set_clip(cx, cy, cw, ch);
+		// The separate colour layer preserves the scene seen through the glass. Share only the depth and normal planes
+		// during this draw. (Britannia Relit v0.3.2.)
+		auto*              world = gwin->get_win()->get_ib8();
+		const auto         stamp = Object_stamp(obj, bbox_x, bbox_y);
+		relit::GroundScope relief(obj, stamp, bbox_x, bbox_y, world->get_gbuffer() != nullptr);
+		const auto         old_stamp   = glass->set_gstamp(stamp);
+		auto*              old_surface = glass->get_gbuffer();
+		auto*              old_normals = glass->get_gnormals();
+		if (relit::ground_pose.map) {
+			glass->set_gbuffer(world->get_gbuffer(), world->get_gnormals());
+		}
 		Image_buffer8* prev = gwin->push_render_target(glass);
 		obj->paint();
 		gwin->pop_render_target(prev);
+		glass->set_gbuffer(old_surface, old_normals);
+		glass->set_gstamp(old_stamp);
 		return;
 	}
 	Image_buffer8*   ib    = Game_window::get_instance()->get_win()->get_ib8();
@@ -1375,7 +1459,10 @@ void Game_render::relit_paint_one(Game_object* obj) {
 	// (treelayer.h), leaving what's behind them in the picture.
 	if (stamp.mode == Gbuf_stamp::Box && (stamp.flags & Gbuf::Actor) == 0
 		&& ((stamp.material & 15) == Gbuf::Forest || Hd_object_table::get().finish(obj->get_shapenum()) == Hd_object_table::Brush)
-		&& Tree_layer::get().paint(Game_window::get_instance(), obj, bbox_x, bbox_y, stamp)) {
+		&& [&] {
+			   relit::GroundScope relief(obj, stamp, bbox_x, bbox_y);
+			   return Tree_layer::get().paint(Game_window::get_instance(), obj, bbox_x, bbox_y, stamp);
+		   }()) {
 		obj->keep_animating();
 		if (bbox_palindex != -1) {
 			obj->get_info().paint_bbox(bbox_x, bbox_y, obj->get_framenum(), ib, bbox_palindex, 1);
@@ -1386,6 +1473,7 @@ void Game_render::relit_paint_one(Game_object* obj) {
 	if (Paint_hd_surf(obj, bbox_x, bbox_y)) {
 		// (Drawn.)
 	} else {
+		relit::GroundScope relief(obj, stamp, bbox_x, bbox_y, ib->get_gbuffer() != nullptr);
 		obj->paint();
 	}
 	// (A mountain's top with snow on it: the snow in its art is snow.)

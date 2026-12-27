@@ -25,10 +25,44 @@
 #include "common_types.h"
 #include "gbuffer.h"
 
+#include <algorithm>
 #include <map>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
+
+/*
+ *  The frame lists of 'daylight_frames' and 'shut_frames' rows, as pure functions (tested without a game
+ *  loaded, relit_hdrows_test.cc).  (Britannia Relit v0.3.0 shut_frames; the helpers are ours.)
+ */
+namespace Hd_rows {
+	// "0,1,2,3" for 'shape' as (shape, frame) pairs, appended to 'out'; false (and nothing appended) if a
+	// frame isn't a whole number.
+	inline bool parse_frames(int shape, const std::string& frames, std::vector<std::pair<int, int>>& out) {
+		std::vector<std::pair<int, int>> found;
+		size_t                           from = 0;
+		while (from <= frames.size()) {
+			size_t to = frames.find(',', from);
+			if (to == std::string::npos) {
+				to = frames.size();
+			}
+			const std::string item = frames.substr(from, to - from);
+			if (item.empty() || item.find_first_not_of("0123456789") != std::string::npos || item.size() > 4) {
+				return false;
+			}
+			found.emplace_back(shape, std::stoi(item));
+			from = to + 1;
+		}
+		out.insert(out.end(), found.begin(), found.end());
+		return true;
+	}
+
+	// Is this frame of this shape in the list?  (The rotation bit, 32, is ignored: frames are 0-31.)
+	inline bool frame_listed(const std::vector<std::pair<int, int>>& list, int shape, int frame) {
+		return std::find(list.begin(), list.end(), std::make_pair(shape, frame & 31)) != list.end();
+	}
+}    // namespace Hd_rows
 
 /*
  *  How a magical object looks: its style, colour (or its own colours), and
@@ -110,8 +144,8 @@ public:
 	// Does this shape and frame let daylight in (open walls: lattices,
 	// rails)?  (As well as the shapes above, in all their frames.)
 	bool is_daylight(int shape, int frame);
-	// Is this shape shut (closed shutters), letting only a little daylight in?
-	bool is_shut(int shape);
+	// Is this frame shut (closed shutters), letting only a little daylight in?
+	bool is_shut(int shape, int frame);
 	// Is this shape glass (flasks, bottles): drawn see-through?
 	bool is_glass(int shape);
 	// Is this shape gold (coins, nuggets, bars): it shines and sparkles?
@@ -160,6 +194,8 @@ public:
 	const std::vector<Hd_river>& river_paths();
 	// Is this shape only dusted with snow (weeds, stones, small things)?
 	bool is_dusted(int shape);
+	// Is this polished shape a stone floor (flagstones) for the floor relief?
+	bool is_flagstone(int shape);
 	// Does snow lie thick on this shape (pines)?
 	bool is_laden(int shape);
 	// Is this shape a fountain (with a jet of water in the middle)?
@@ -191,29 +227,31 @@ private:
 	std::vector<std::pair<int, int>>      windows;             // (shape, frame or -1).
 	std::vector<std::pair<int, int>>      solid_shades;        // (shape, frame or -1).
 	std::vector<std::pair<int, int>>      daylight_frames;     // (shape, frame).
-	std::vector<bool>                     hidden;              // By shape.
-	std::vector<bool>                     swarm;               // By shape.
-	std::vector<bool>                     sway;                // By shape.
-	std::vector<uint8>                    dragon;              // By shape: the kind (0 none).
-	std::vector<bool>                     sunlit;              // By shape.
-	std::vector<bool>                     fountain;            // By shape.
-	std::vector<bool>                     dusty;               // By shape.
-	std::vector<bool>                     bare;                // By shape.
-	std::vector<bool>                     joined;              // By shape.
-	std::vector<bool>                     snowy;               // By shape.
-	std::vector<bool>                     patch;               // By shape.
-	std::vector<bool>                     snowcap;             // By shape.
-	std::set<std::pair<int, int>>         patch_frames;        // By shape and frame.
-	std::map<std::pair<int, int>, uint8>  slopes;              // By shape and frame.
-	std::vector<bool>                     flat;                // By shape.
-	std::vector<bool>                     dunes;               // By shape.
-	std::vector<bool>                     paved;               // By shape.
-	std::vector<int>                      lit_heights;         // By shape (-1: its box's).
-	std::vector<bool>                     surf;                // By shape.
+	std::vector<std::pair<int, int>>      shut_frames;
+	std::vector<bool>                     hidden;          // By shape.
+	std::vector<bool>                     swarm;           // By shape.
+	std::vector<bool>                     sway;            // By shape.
+	std::vector<uint8>                    dragon;          // By shape: the kind (0 none).
+	std::vector<bool>                     sunlit;          // By shape.
+	std::vector<bool>                     fountain;        // By shape.
+	std::vector<bool>                     dusty;           // By shape.
+	std::vector<bool>                     bare;            // By shape.
+	std::vector<bool>                     joined;          // By shape.
+	std::vector<bool>                     snowy;           // By shape.
+	std::vector<bool>                     patch;           // By shape.
+	std::vector<bool>                     snowcap;         // By shape.
+	std::set<std::pair<int, int>>         patch_frames;    // By shape and frame.
+	std::map<std::pair<int, int>, uint8>  slopes;          // By shape and frame.
+	std::vector<bool>                     flat;            // By shape.
+	std::vector<bool>                     dunes;           // By shape.
+	std::vector<bool>                     paved;           // By shape.
+	std::vector<int>                      lit_heights;     // By shape (-1: its box's).
+	std::vector<bool>                     surf;            // By shape.
 	std::vector<Hd_river>                 rivers;
-	std::vector<bool>                     dusted;    // By shape.
-	std::vector<bool>                     laden;     // By shape.
-	std::vector<bool>                     glass;     // By shape.
+	std::vector<bool>                     dusted;       // By shape.
+	std::vector<bool>                     flagstone;    // By shape.
+	std::vector<bool>                     laden;        // By shape.
+	std::vector<bool>                     glass;        // By shape.
 	std::vector<Finish>                   finishes;
 	std::vector<bool>                     gold;         // By shape.
 	std::vector<bool>                     daylight;     // By shape.

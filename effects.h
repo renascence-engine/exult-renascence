@@ -104,7 +104,7 @@ public:
 	void end_weather_restore();
 	int  get_weather();                  // Get # of last weather added.
 	bool has_weather_num(int num);       // Is a numbered weather (1, 2, 4, 5, 6) running?
-	bool has_active_sprites() const;     // Any sprite anims playing?
+	bool can_wait_for_sprites() const;    // Finite animations able to advance during dialogue.
 	void set_sprites_always(bool tf);    // Set/clear 'always' on sprites.
 	// Draw all sprites/proj./weather.  Explosions and the like go into 'layer' if given (the Relit lighting's
 	// effects layer).
@@ -178,7 +178,7 @@ public:
 		return false;
 	}
 
-	virtual bool is_sprite() const {
+	virtual bool is_finite_sprite() const {
 		return false;
 	}
 };
@@ -215,8 +215,8 @@ public:
 
 	bool get_sprite_location(ShapeID& spr, int& x, int& y, int& lift) const override;
 
-	bool is_sprite() const override {
-		return true;
+	bool is_finite_sprite() const override {
+		return reps != -2;    // -2 repeats forever.
 	}
 };
 

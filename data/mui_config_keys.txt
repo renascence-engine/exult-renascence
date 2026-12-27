@@ -357,6 +357,8 @@ config/video/hd_terrain|int|2|0..3|restart|Relit light: terrain raise level. Pha
 config/video/hd_lut|string|none||restart|Relit light: colour look, the name of a .cube file in the data luts folder without .cube. None: the original colours.
 config/video/hd_lut_strength|int|100|0..100|restart|Relit light: how far the colour look goes, percent.
 config/video/hd_crt|enum|off|off,tv,arcade,pvm|restart|Relit light: a CRT tube look (a home TV, an arcade monitor or a studio monitor). Off: none.
+config/video/hd_crt_ui|bool|yes||restart|Relit light: with a CRT look on, draw the menus, portraits and text through the tube too. No: the interface sits on top, flat and sharp.
+config/video/hd_crt_flat|bool|no||restart|Relit light: with a CRT look on, flat glass: the tube's mask, scanlines and glow, but no barrel curve or rounded corners.
 config/video/hd_water|bool|yes||restart|Relit light: water shading. Water passes are not ported in phase 1, so this has no effect yet.
 config/video/hd_weather|bool|yes||restart|Relit light: weather effects. Not ported in phase 1, so this has no effect yet.
 config/video/hd_seasons|bool|yes||restart|Relit light: season colours in the reference's climate. Not ported in phase 1; use no to match the reference.

@@ -32,6 +32,7 @@
 #include "Zombie.h"
 #include "actors.h"
 #include "ammoinf.h"
+#include "cheat.h"
 #include "chunks.h"
 #include "databuf.h"
 #include "dir.h"
@@ -400,23 +401,35 @@ void Effects_manager::end_weather_restore() {
 }
 
 /**
- *  Check if there are any active sprite effects (non-weather).
+ *  Can the conversation safely wait for a sprite to finish?
+ *  changed from v0.3.2: Britannia Relit's Effects_manager::can_wait_for_sprites().
  */
-
-bool Effects_manager::has_active_sprites() const {
-	return std::any_of(effects.cbegin(), effects.cend(), [](const auto& ef) {
-		return ef->is_sprite();
-	});
+bool Effects_manager::can_wait_for_sprites() const {
+	bool pending = false;
+	for (const auto& ef : effects) {
+		if (!ef->is_finite_sprite()) {
+			continue;
+		}
+		// The queue removes an event before dispatch. Explosion damage
+		// can start dialogue inside that dispatch, before the next frame
+		// is queued. Don't re-enter the queue or wait on our own caller.
+		if (!ef->in_queue()) {
+			return false;
+		}
+		pending = true;
+	}
+	// Map editing only advances the Avatar. A fade defers sprites.
+	return pending && !cheat.in_map_editor() && !gwin->get_pal()->is_faded_out();
 }
 
 /**
- *  Temporarily set/clear the 'always' flag on all active sprite effects.
+ *  Temporarily set/clear the 'always' flag on finite sprite effects.
  *  This allows sprites to animate when the time queue is paused.
  */
 
 void Effects_manager::set_sprites_always(bool tf) {
 	for (auto& ef : effects) {
-		if (ef->is_sprite()) {
+		if (ef->is_finite_sprite()) {
 			ef->set_always(tf);
 		}
 	}
@@ -804,6 +817,16 @@ void Projectile_effect::init(
 	}
 	const int sprite_shape = sprite.get_shapenum();
 	set_sprite_shape(sprite_shape);
+	// A dragon's breath is drawn as a jet of flame by the lighting, with Relit on
+	// (Britannia Relit v0.3.0).  It still travels and hits as the original missile.
+	// note_dragon_breath() is false for anything but a dragon of hd_lights.txt, and
+	// without Relit, so then nothing changes.  (changed from v0.3.2: no shape number.)
+	if (att_obj && speed > 0) {
+		const int travel_ms = (path->get_num_steps() / speed) * (gwin->get_std_delay() / 2);
+		if (Game_render::note_dragon_breath(att_obj.get(), dst, travel_ms)) {
+			skip_render = true;
+		}
+	}
 	// Start after a slight delay.
 	gwin->get_tqueue()->add(Game::get_ticks(), this, gwin->get_std_delay() / 2);
 }

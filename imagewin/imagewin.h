@@ -465,8 +465,12 @@ protected:
 	// shadows (before the window is cleared); draw_lit() then draws the lit
 	// picture.  (From f2fdb21.)
 	bool prepare_lit();
-	bool draw_lit();
+	// 'layers_drawn': the lit picture drew the overlay layers itself, inside the CRT (Relit's hd_crt_ui).
+	bool draw_lit(bool& layers_drawn);
 	void cover_borders();
+
+	// The CRT's barrel when the layers are drawn inside it (screen_to_game); 0 otherwise.
+	float crt_input_curve = 0;
 
 	// The full-colour light overlay (shaded light): a multiply texture and
 	// an additive texture drawn over the scene after the scaler, so the

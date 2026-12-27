@@ -1647,6 +1647,17 @@ void Image_window::set_title(const char* title) {
 }
 
 void Image_window::screen_to_game(int sx, int sy, bool fast, int& gx, int& gy) {
+	// Match crt.frag's output-to-source sampling for physical pointer events
+	// while the interface is drawn inside the tube (the cursor is composited on that
+	// same source canvas).  Zero (no change) otherwise.  (Britannia Relit v0.3.0.)
+	if (crt_input_curve != 0 && !scene_mode && !fast && display_width > 0 && display_height > 0) {
+		const float x = (sx + 0.5f) / display_width - 0.5f;
+		const float y = (sy + 0.5f) / display_height - 0.5f;
+		sx += int(std::lround(display_width * x * crt_input_curve * y * y * 1.6f));
+		sy += int(std::lround(display_height * y * crt_input_curve * x * x * 2.4f));
+		sx = std::clamp(sx, 0, display_width - 1);
+		sy = std::clamp(sy, 0, display_height - 1);
+	}
 	// While a full-screen scene layer owns the display, map through it so mouse
 	// hit-testing lines up with widgets drawn in the (scaled) scene.
 	if (scene_mode && active_scene_layer >= 0) {
@@ -2719,6 +2730,7 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 	Uint64 stall_t1         = SDL_GetPerformanceCounter();
 #endif
 
+	bool layers_drawn = false;
 	{
 		static SDL_FRect last_fullrect = {};
 		if (!for_screenshot) {
@@ -2753,8 +2765,8 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			SDL_ClearError();
 		}
 		SDL_RenderClear(screen_renderer);
-		const bool drawn_lit = lit && draw_lit();
-		if (drawn_lit && get_paint_margin()) {
+		const bool drawn_lit = lit && draw_lit(layers_drawn);
+		if (drawn_lit && !layers_drawn && get_paint_margin()) {
 			cover_borders();
 		}
 		SDL_FRect cropped;
@@ -2775,8 +2787,15 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 	}
 
 	render_light_overlay();
-	// Draw overlay layers on top of the main image, before presenting.
-	composite_layers();
+	// Draw overlay layers on top of the main image, before presenting.  (Not again if
+	// the lit picture drew them already, inside the CRT.)
+	if (!layers_drawn) {
+		composite_layers();
+	}
+	if (!for_screenshot) {
+		const auto& crt_frame = Light_frame::get();
+		crt_input_curve       = layers_drawn && !crt_frame.crt_flat ? crt_frame.crt.curvature : 0.0f;
+	}
 	if (!for_screenshot) {
 #ifdef RELIT_CAPTURE_SHIM
 		const int    stall_draw_us = Relit_shim::micros_since(stall_t1);
@@ -2872,7 +2891,7 @@ void Image_window::cover_borders() {
 	SDL_SetRenderDrawColor(screen_renderer, r, g, b, a);
 }
 
-bool Image_window::draw_lit() {
+bool Image_window::draw_lit(bool& layers_drawn) {
 	// Where the game's picture is in the window (as cover_borders has it).
 	const int fw = get_full_width();
 	const int fh = get_full_height();
@@ -2885,7 +2904,15 @@ bool Image_window::draw_lit() {
 	} else {
 		lighting->set_game_area(0, 0, 1, 1);
 	}
-	return lighting->draw(nullptr);
+	// With the CRT on and hd_crt_ui, the interface is painted before the tube's pass, so it
+	// shows through the glass; the callback draws the border cover and the layers.
+	return lighting->draw(nullptr, nullptr, [&]() {
+		if (get_paint_margin()) {
+			cover_borders();
+		}
+		composite_layers();
+		layers_drawn = true;
+	});
 }
 
 int Image_window::VideoModeOK(int width, int height, bool fullscreen, int bpp) {
