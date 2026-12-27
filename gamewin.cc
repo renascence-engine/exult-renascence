@@ -1003,6 +1003,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	Combat::resume();
 	tqueue->clear();    // Remove all entries.
 	Shaded_grid_world_cleared();
+	npc_prox->clear();
 	clear_dirty();
 	Usecode_script::clear();    // Clear out all scheduled usecode.
 	// Most NPCs were deleted when the map is cleared; we have to deal with some
