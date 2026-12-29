@@ -38,6 +38,9 @@ namespace Hires {
 		constexpr size_t   flex_table = 0x80;
 		constexpr uint32_t flex_magic = 0xffff1a00U;
 		constexpr int      max_dim    = 4096;
+		constexpr int      max_scale  = 8;     // Sources other than faces
+		constexpr int      max_faces  = 32;    // The faces source (hi-res portraits)
+		constexpr int      own_flag   = 0x8000;
 	}    // namespace
 
 	int nearest_scale(float ratio, const std::vector<int>& available) {
@@ -241,7 +244,8 @@ namespace Hires {
 				continue;    // blank or comment
 			}
 			const int source = source_from_name(src);
-			if (source < 0 || scale < 1 || scale > 8 || rec < 2 || rec >= r.size()) {
+			const int limit  = src == "faces" ? max_faces : max_scale;
+			if (source < 0 || scale < 1 || scale > limit || rec < 2 || rec >= r.size()) {
 				return false;
 			}
 			parsed[Key(source, shape, frame, scale)] = rec;
@@ -266,11 +270,35 @@ namespace Hires {
 		return out;
 	}
 
+	std::vector<int> Assets::scales(int source) const {
+		std::vector<int> out;
+		for (const auto& kv : rows) {
+			const int s = std::get<3>(kv.first);
+			if (std::get<0>(kv.first) == source && std::find(out.begin(), out.end(), s) == out.end()) {
+				out.push_back(s);
+			}
+		}
+		std::sort(out.begin(), out.end());
+		return out;
+	}
 	bool Assets::has(int source, int shape, int frame, int scale) const {
 		return rows.count(Key(source, shape, frame, scale)) != 0;
 	}
 
 	bool Assets::find(int source, int shape, int frame, int scale, Sprite& out) const {
+		uint32_t   unused[256];
+		const auto it = rows.find(Key(source, shape, frame, scale));
+		if (it == rows.end()) {
+			return false;
+		}
+		const auto [off, len] = recs[it->second];
+		if (len >= 2 && (blob[off + 1] & 0x80)) {
+			return false;    // An own-palette (face) record is not drawn with the set palette.
+		}
+		return find_own(source, shape, frame, scale, out, unused);
+	}
+
+	bool Assets::find_own(int source, int shape, int frame, int scale, Sprite& out, uint32_t* palette_out) const {
 		const auto it = rows.find(Key(source, shape, frame, scale));
 		if (it == rows.end()) {
 			return false;
@@ -279,19 +307,49 @@ namespace Hires {
 		if (len < 8) {
 			return false;
 		}
-		const uint8_t* p = &blob[off];
-		const int      w = p[0] | p[1] << 8;
-		const int      h = p[2] | p[3] << 8;
+		const uint8_t* p     = &blob[off];
+		const int      raw_w = p[0] | p[1] << 8;
+		const bool     own   = (raw_w & own_flag) != 0;
+		const int      w     = raw_w & ~own_flag;
+		const int      h     = p[2] | p[3] << 8;
 		if (w <= 0 || h <= 0 || w > max_dim || h > max_dim) {
 			return false;
+		}
+		size_t   head         = 8;
+		uint32_t own_pal[256] = {};
+		if (own) {
+			if (len < 9) {
+				return false;
+			}
+			const size_t n = p[8];
+			if (n < 1 || n > 254 || len < 9 + n * 4) {
+				return false;
+			}
+			for (size_t i = 0; i < n; ++i) {
+				const uint8_t* c = p + 9 + i * 4;
+				own_pal[i]       = uint32_t(c[3]) << 24 | uint32_t(c[0]) << 16 | uint32_t(c[1]) << 8 | uint32_t(c[2]);
+			}
+			head = 9 + n * 4;
 		}
 		Sprite s;
 		s.w    = w;
 		s.h    = h;
 		s.hotx = rd16s(p + 4);
 		s.hoty = rd16s(p + 6);
-		if (!unpack_bits(p + 8, len - 8, size_t(w) * size_t(h), s.px)) {
+		if (!unpack_bits(p + head, len - head, size_t(w) * size_t(h), s.px)) {
 			return false;
+		}
+		if (own) {
+			// An index past the table would be a colour that does not exist: refuse the record.
+			const size_t n = p[8];
+			for (const uint8_t v : s.px) {
+				if (v != 255 && v >= n) {
+					return false;
+				}
+			}
+		}
+		if (palette_out) {
+			std::copy(own ? own_pal : pal, (own ? own_pal : pal) + 256, palette_out);
 		}
 		out = std::move(s);
 		return true;

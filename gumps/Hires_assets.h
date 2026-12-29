@@ -31,6 +31,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  A sprite record is  u16 w, u16 h, s16 hotx, s16 hoty  (all little
  *  endian, in art pixels at the entry's scale), then w*h palette indices
  *  packed with PackBits.
+ *
+ *  Faces (hi-res conversation portraits, docs/hires_conversation_portraits.md) extend this: a sprite
+ *  record whose width has bit 15 set carries its own palette, u8 n (1-254) then n x R,G,B,A, between
+ *  the header and the PackBits data; its indices run 0..n-1 and 255 is transparent. The `faces`
+ *  source may use scales 1-32 (the other sources 1-8).
  */
 namespace Hires {
 	struct Sprite {
@@ -66,11 +71,15 @@ namespace Hires {
 			return pal;
 		}
 
-		// The scales that have at least one sprite, ascending.
+		// The scales that have at least one sprite, ascending; with a source, only that source's.
 		std::vector<int> scales() const;
+		std::vector<int> scales(int source) const;
 		bool             has(int source, int shape, int frame, int scale) const;
 		// Decode a sprite. False when there is no row or the record is damaged.
 		bool find(int source, int shape, int frame, int scale, Sprite& out) const;
+		// Like find, but also accepts a record with its own palette. `pal` gets the 256 ARGB words the
+		// sprite's indices refer to: its own, or the set's for a plain record.
+		bool find_own(int source, int shape, int frame, int scale, Sprite& out, uint32_t* pal) const;
 		// Source file name <-> number (the ShapeFile enum order); -1 when unknown.
 		static int         source_from_name(const std::string& name);
 		static const char* source_name(int source);
