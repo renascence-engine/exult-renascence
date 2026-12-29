@@ -261,6 +261,7 @@ class Text_effect : public Time_sensitive, public Game_singletons {
 	TileRect         pos{0, 0, 0, 0};
 	short            width, height;    // Dimensions of rectangle.
 	int              num_ticks;        // # ticks passed.
+	int              end_ticks = 10;    // Ticks to stay up (stock 10).
 	// Each text snippet is drawn onto its own layer so it can be scaled
 	// by the text-effect UI size while staying anchored over its object.
 	int      text_layer = -1;

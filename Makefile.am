@@ -117,6 +117,7 @@ EXULTSOURCES =	\
 	headers/span.h	\
 	touchui.cc	\
 	touchui.h	\
+	text_effect_ticks.h	\
 	tiles.h		\
 	tqueue.cc	\
 	tqueue.h	\
@@ -355,6 +356,11 @@ $(srcdir)/.git/index:
 $(srcdir)/.git/HEAD:
 $(srcdir)/.git/config:
 
+# Unit test for the floating text duration maths (header only).
+check_PROGRAMS = text_effect_ticks_test
+TESTS = text_effect_ticks_test
+text_effect_ticks_test_SOURCES = text_effect_ticks.h text_effect_ticks_test.cc
+text_effect_ticks_test_CPPFLAGS = $(AM_CPPFLAGS)
 BUILT_SOURCES=gitinfo.h
 
 CLEANFILES = gitinfo.h *~
