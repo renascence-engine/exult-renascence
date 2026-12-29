@@ -459,3 +459,13 @@ Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21;
 | `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
 | Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | |
+## 40. hires-conversation-portraits block (30 Dec 2026, Screens stream, edition T)
+Branch `feature/hires-conversation-portraits`, cut from `feature/hires-overlays` d080a608b (its one declared dependency). Card: `.agents/tasks/pm/cards/hires-conversation-portraits.md`. Doc: `docs/hires_conversation_portraits.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1480-0x148F | 0x1480 "Hi-res conversation faces", 0x1481 its help. 0x1482-0x148F free. |
+| Config keys | `config/video/hires_overlays/conversation_faces` | `no` by default. In `data/mui_config_keys.txt`. Manifest row `display/hires_conversation_faces`. |
+| Patch-folder data files | `hires_overlays.flx` (existing) | New `faces` rows (scale 1-32) and sprite records with their own palette (bit 15 of the width). Read for faces only while the key is on. |
+| `flx.in` entries | none | No faces are bundled. |
+| Environment | `EXULT_HIRES_FACES` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | |
