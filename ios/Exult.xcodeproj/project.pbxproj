@@ -1057,6 +1057,7 @@
 		E700DDEB1A6E3425006C8BE4 /* imagebuf.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = imagebuf.cc; path = ../imagewin/imagebuf.cc; sourceTree = "<group>"; };
 		E700DDEC1A6E3425006C8BE4 /* imagebuf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = imagebuf.h; path = ../imagewin/imagebuf.h; sourceTree = "<group>"; };
 		E700DDED1A6E3425006C8BE4 /* imagewin.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = imagewin.cc; path = ../imagewin/imagewin.cc; sourceTree = "<group>"; };
+		E7C1A55C0000000000A10001 /* classic_stale.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = classic_stale.h; path = ../imagewin/classic_stale.h; sourceTree = "<group>"; };
 		E700DDEE1A6E3425006C8BE4 /* imagewin.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = imagewin.h; path = ../imagewin/imagewin.h; sourceTree = "<group>"; };
 		E700DDEF1A6E3425006C8BE4 /* iwin8.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = iwin8.cc; path = ../imagewin/iwin8.cc; sourceTree = "<group>"; };
 		E700DDF01A6E3425006C8BE4 /* iwin8.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = iwin8.h; path = ../imagewin/iwin8.h; sourceTree = "<group>"; };
@@ -1965,6 +1966,7 @@
 				E700DDEB1A6E3425006C8BE4 /* imagebuf.cc */,
 				E700DDEC1A6E3425006C8BE4 /* imagebuf.h */,
 				E700DDED1A6E3425006C8BE4 /* imagewin.cc */,
+				E7C1A55C0000000000A10001 /* classic_stale.h */,
 				E700DDEE1A6E3425006C8BE4 /* imagewin.h */,
 				E700DDEF1A6E3425006C8BE4 /* iwin8.cc */,
 				E700DDF01A6E3425006C8BE4 /* iwin8.h */,

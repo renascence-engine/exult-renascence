@@ -8,6 +8,7 @@ noinst_LTLIBRARIES = libimagewin.la
 
 libimagewin_la_SOURCES = \
 	ibuf8.cc \
+	classic_stale.h \
 	ibuf8.h \
 	imagebuf.cc \
 	imagebuf.h \
