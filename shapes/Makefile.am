@@ -26,6 +26,8 @@ libshapes_la_SOURCES += \
 	font.h \
 	font_map.cc \
 	font_map.h \
+	font_map_runes.cc \
+	font_map_runes.h \
 	fontgen.cc \
 	fontgen.h \
 	fontvga.cc \

@@ -50,6 +50,7 @@
 		8A8340D11F897827000696C7 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A8340CD1F897826000696C7 /* AVFoundation.framework */; };
 		8A8340D51F8979D3000696C7 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD77A0840E26BDB800F39101 /* AudioToolbox.framework */; };
 		8A85D25E2FC8FDD20062BC4A /* ../shapes/font_map.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8A85D25D2FC8FDD20062BC4A /* ../shapes/font_map.cc */; };
+		8A85D2F62FC8FDD20062BC4A /* ../shapes/font_map_runes.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8A85D2E62FC8FDD20062BC4A /* ../shapes/font_map_runes.cc */; };
 		8A85D2F22FC8FDD20062BC4A /* ../shapes/text_linebreak.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8A85D2E22FC8FDD20062BC4A /* ../shapes/text_linebreak.cc */; };
 		8A85D2F42FC8FDD20062BC4A /* ../shapes/text_utf8.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8A85D2E42FC8FDD20062BC4A /* ../shapes/text_utf8.cc */; };
 		8A8728EA1DD8BAA3005AC3FC /* sha1.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8A8728E81DD8BAA3005AC3FC /* sha1.cpp */; };
@@ -403,6 +404,8 @@
 		8A8340CD1F897826000696C7 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		8A85D25C2FC8FDD20062BC4A /* ../shapes/font_map.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../shapes/font_map.h; sourceTree = "<group>"; };
 		8A85D25D2FC8FDD20062BC4A /* ../shapes/font_map.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ../shapes/font_map.cc; sourceTree = "<group>"; };
+		8A85D2E52FC8FDD20062BC4A /* ../shapes/font_map_runes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../shapes/font_map_runes.h; sourceTree = "<group>"; };
+		8A85D2E62FC8FDD20062BC4A /* ../shapes/font_map_runes.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ../shapes/font_map_runes.cc; sourceTree = "<group>"; };
 		8A85D2E12FC8FDD20062BC4A /* ../shapes/text_linebreak.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../shapes/text_linebreak.h; sourceTree = "<group>"; };
 		8A85D2E22FC8FDD20062BC4A /* ../shapes/text_linebreak.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ../shapes/text_linebreak.cc; sourceTree = "<group>"; };
 		8A85D2E32FC8FDD20062BC4A /* ../shapes/text_utf8.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ../shapes/text_utf8.h; sourceTree = "<group>"; };
@@ -1263,6 +1266,8 @@
 				E700DCE91A6E3121006C8BE4 /* data_utils.h */,
 				8A85D25C2FC8FDD20062BC4A /* ../shapes/font_map.h */,
 				8A85D25D2FC8FDD20062BC4A /* ../shapes/font_map.cc */,
+				8A85D2E52FC8FDD20062BC4A /* ../shapes/font_map_runes.h */,
+				8A85D2E62FC8FDD20062BC4A /* ../shapes/font_map_runes.cc */,
 				8A85D2E12FC8FDD20062BC4A /* ../shapes/text_linebreak.h */,
 				8A85D2E22FC8FDD20062BC4A /* ../shapes/text_linebreak.cc */,
 				8A85D2E32FC8FDD20062BC4A /* ../shapes/text_utf8.h */,
@@ -2032,6 +2037,7 @@
 				8A8728EA1DD8BAA3005AC3FC /* sha1.cpp in Sources */,
 				E700DE951A6E3497006C8BE4 /* Paperdoll_gump.cc in Sources */,
 				8A85D25E2FC8FDD20062BC4A /* ../shapes/font_map.cc in Sources */,
+				8A85D2F62FC8FDD20062BC4A /* ../shapes/font_map_runes.cc in Sources */,
 				8A85D2F22FC8FDD20062BC4A /* ../shapes/text_linebreak.cc in Sources */,
 				8A85D2F42FC8FDD20062BC4A /* ../shapes/text_utf8.cc in Sources */,
 				E700DD561A6E3121006C8BE4 /* frnameinf.cc in Sources */,
