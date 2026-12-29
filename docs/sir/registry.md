@@ -547,3 +547,13 @@ Branch `feature/relit-sync-032`, cut from `sir-integration` ba1879cfe (declared 
 | exultmsg ids | none | The card reserved four ids for two Options rows, but `hd_crt` has no Options row (the Relit keys are shown only in the Advanced tab of the config editor), so there is no label or help to put them in. |
 | Patch-folder data files (relief, FEAT-003) | `hd_lights.txt` row command `relief <family> <value> <shapes> <frames>` | New. Families `ground`, `late`, `vehicle`, `fixture`, `building`, `decal`, `spectral`, `plank`, `floor`, `roof`, `sign`. 459 generated rows in `[bg]` and `[si]` between BEGIN and END lines, made by `tools/sir/relit-sync/gen_relief_rows.py` from `tools/sir/relit-sync/relief-dump-v032.txt`. No `roofcover` command: the roof covering is the `roof` family. |
 | Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
+## 40. hires-conversation-portraits block (30 Dec 2026, Screens stream, edition T)
+Branch `feature/hires-conversation-portraits`, cut from `feature/hires-overlays` d080a608b (its one declared dependency). Card: `.agents/tasks/pm/cards/hires-conversation-portraits.md`. Doc: `docs/hires_conversation_portraits.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1480-0x148F | 0x1480 "Hi-res conversation faces", 0x1481 its help. 0x1482-0x148F free. |
+| Config keys | `config/video/hires_overlays/conversation_faces` | `no` by default. In `data/mui_config_keys.txt`. Manifest row `display/hires_conversation_faces`. |
+| Patch-folder data files | `hires_overlays.flx` (existing) | New `faces` rows (scale 1-32) and sprite records with their own palette (bit 15 of the width). Read for faces only while the key is on. |
+| `flx.in` entries | none | No faces are bundled. |
+| Environment | `EXULT_HIRES_FACES` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | |

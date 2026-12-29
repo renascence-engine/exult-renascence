@@ -209,6 +209,7 @@ namespace Mui_manifest {
 		{"display/season_strength", "graphics/colour", Cost::cpu, {}},
 		{"display/hires_overlays", "look/hud", Cost::free, {}},
 		{"display/relit", "graphics/light", Cost::gpu, {}},
+		{"display/hires_conversation_faces", "look/hud", Cost::free, {}},
 		{"display/shaded_sun", "graphics/sun", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/shaded_sun_shade", "graphics/sun", Cost::cpu, {}},
 		{"display/shaded_sun_indoor", "graphics/sun", Cost::cpu, {}},

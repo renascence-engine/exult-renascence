@@ -17,6 +17,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 #include "Hires_assets.h"
 #include "Hires_bars.h"
+#include "Hires_face_pass.h"
 
 #include <cstring>
 #include <iostream>
@@ -220,6 +221,101 @@ static void test_bars() {
 	CHECK(mix({0, 0, 0, 0}, {10, 10, 10, 10}, 9.0f).r == 10);
 }
 
+// An own-palette 2x2 record: palette of 3 colours, indices 0 1 / 2 255.
+static std::vector<uint8_t> face_2x2_own() {
+	return {2, 0x80, 2, 0, 0, 0, 0, 0, 3, 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 3, 0, 1, 2, 255};
+}
+
+static void test_faces_format() {
+	Assets a;
+	// scale 16 is allowed for faces only
+	CHECK(a.load(make_flex("faces 5 0 16 2\nfaces 5 0 2 3\n", {face_2x2_own(), sprite_2x2()})));
+	CHECK(a.scales(4) == (std::vector<int>{2, 16}) && a.scales(0).empty());
+	Assets b;
+	CHECK(!b.load(make_flex("shapes 5 0 16 2\n", {sprite_2x2()})));
+	CHECK(!b.load(make_flex("faces 5 0 33 2\n", {sprite_2x2()})));
+	Sprite   s;
+	uint32_t pal[256];
+	CHECK(!a.find(4, 5, 0, 16, s));    // the HUD reader refuses an own-palette record
+	CHECK(a.find_own(4, 5, 0, 16, s, pal));
+	CHECK(s.w == 2 && s.h == 2 && s.px.size() == 4 && s.px[0] == 0 && s.px[1] == 1 && s.px[2] == 2 && s.px[3] == 255);
+	CHECK(pal[0] == 0xffff0000u && pal[1] == 0xff00ff00u && pal[2] == 0xff0000ffu);
+	CHECK(a.find_own(4, 5, 0, 2, s, pal) && pal[1] == 0xff01fe07u);    // a plain record gets the set palette
+	CHECK(a.find(4, 5, 0, 2, s));
+	// Damaged own-palette records load but are refused: short palette, zero colours, index past the table.
+	Assets c;
+	CHECK(c.load(make_flex(
+			"faces 1 0 4 2\n", {
+									   {2, 0x80, 2, 0, 0, 0, 0, 0, 9, 1, 2}
+    })));
+	CHECK(!c.find_own(4, 1, 0, 4, s, pal));
+	CHECK(c.load(make_flex(
+			"faces 1 0 4 2\n", {
+									   {2, 0x80, 2, 0, 0, 0, 0, 0, 0, 3, 0, 1, 2, 3}
+    })));
+	CHECK(!c.find_own(4, 1, 0, 4, s, pal));
+	CHECK(c.load(make_flex(
+			"faces 1 0 4 2\n", {
+									   {2, 0x80, 2, 0, 0, 0, 0, 0, 1, 1, 2, 3, 255, 3, 0, 1, 2, 255}
+    })));
+	CHECK(!c.find_own(4, 1, 0, 4, s, pal));    // indices 1, 2 with a one-colour palette
+}
+
+static Sprite solid(int w, int h, uint8_t v) {
+	Sprite s;
+	s.w = w;
+	s.h = h;
+	s.px.assign(size_t(w) * size_t(h), v);
+	return s;
+}
+
+static void test_face_pass() {
+	int x, y, w, h;
+	CHECK(fit_box(100, 200, 50, 50, x, y, w, h) && w == 25 && h == 50 && x == 12 && y == 0);
+	CHECK(fit_box(200, 100, 50, 50, x, y, w, h) && w == 50 && h == 25 && x == 0 && y == 12);
+	CHECK(fit_box(1, 1000, 10, 10, x, y, w, h) && w == 1 && h == 10);
+	CHECK(!fit_box(0, 5, 10, 10, x, y, w, h) && !fit_box(5, 5, 0, 10, x, y, w, h));
+	CHECK(!fit_box(5, 5, 100000, 10, x, y, w, h) && !fit_box(99999, 5, 10, 10, x, y, w, h));
+	CHECK(resize_nearest(solid(4, 4, 7), 2, 8).px.size() == 16);
+	CHECK(resize_nearest(solid(4, 4, 7), 0, 8).px.empty() && resize_nearest(solid(0, 4, 7), 2, 8).px.empty());
+	// A game face 4x4 (index 9), a box of 12x12 display pixels: ratio 3, Scale3x, no set.
+	Game_face g;
+	g.px     = solid(4, 4, 9);
+	g.pal[9] = 0xff112233u;
+	Face_image img;
+	CHECK(compose_face(nullptr, 1, 0, 4, 4, &g, 12, 12, img));
+	CHECK(!img.from_set && img.scale == 3 && img.w == 12 && img.h == 12 && img.px[0] == 9 && img.pal[9] == 0xff112233u
+		  && img.pal[255] == 0);
+	// The same face in a tall box: proportions kept, centred.
+	CHECK(compose_face(nullptr, 1, 0, 4, 4, &g, 12, 24, img));
+	CHECK(img.w == 12 && img.h == 12 && img.x == 0 && img.y == 6);
+	// Ratio under 1.5: no scaler, resampled.
+	CHECK(compose_face(nullptr, 1, 0, 4, 4, &g, 4, 4, img) && img.scale == 1 && img.w == 4);
+	// Ratio 8: Scale2x twice (nearest of 2, 3, 4 is 4), then resampled up.
+	CHECK(compose_face(nullptr, 1, 0, 4, 4, &g, 32, 32, img) && img.scale == 4 && img.w == 32);
+	// Nothing to draw from.
+	CHECK(!compose_face(nullptr, 1, 0, 4, 4, nullptr, 12, 12, img));
+	CHECK(!compose_face(nullptr, 1, 0, 0, 4, &g, 12, 12, img) && !compose_face(nullptr, 1, 0, 4, 4, &g, 0, 12, img));
+	CHECK(!compose_face(nullptr, 1, 0, 4, 4, &g, 5000, 12, img));
+	// A set with the face at scale 4 and 16: ratio 16 picks the 16 entry, ratio 3 the 4 entry.
+	Assets set;
+	CHECK(set.load(make_flex("faces 5 0 16 2\nfaces 5 0 4 2\n", {face_2x2_own(), face_2x2_own()})));
+	CHECK(compose_face(&set, 5, 0, 1, 1, &g, 16, 16, img) && img.from_set && img.scale == 16 && img.w == 16);
+	CHECK(img.pal[0] == 0xffff0000u && img.pal[255] == 0 && img.px[0] == 0 && img.px[15] == 1);
+	CHECK(compose_face(&set, 5, 0, 1, 1, &g, 3, 3, img) && img.scale == 4);
+	// An entry-less face falls back to the game's pixels; a damaged entry does too.
+	CHECK(compose_face(&set, 6, 0, 4, 4, &g, 12, 12, img) && !img.from_set);
+	Assets bad;
+	CHECK(bad.load(make_flex(
+			"faces 5 0 4 2\n", {
+									   {2, 0x80, 2, 0, 0, 0, 0, 0, 9, 1}
+    })));
+	CHECK(compose_face(&bad, 5, 0, 4, 4, &g, 12, 12, img) && !img.from_set);
+	CHECK(!compose_face(&bad, 5, 0, 4, 4, nullptr, 12, 12, img));
+	Assets empty;
+	CHECK(compose_face(&empty, 5, 0, 4, 4, &g, 12, 12, img) && !img.from_set);
+}
+
 int main() {
 	test_scale();
 	test_packbits();
@@ -227,6 +323,8 @@ int main() {
 	test_resample();
 	test_pixel_scale();
 	test_bars();
+	test_faces_format();
+	test_face_pass();
 	if (failures) {
 		std::cerr << failures << " failures\n";
 		return 1;

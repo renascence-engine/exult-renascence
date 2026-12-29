@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump.h"
 #include "Hires_assets.h"
 #include "Hires_bars.h"
+#include "Hires_face.h"
 #include "Hires_sink.h"
 #include "Mui_font.h"
 #include "Mui_router.h"
@@ -652,6 +653,11 @@ namespace Hires_overlay {
 		}
 	}
 
+	const Hires::Assets* shared_assets() {
+		load_assets();
+		return assets.empty() ? nullptr : &assets;
+	}
+
 	void reset() {
 		assets       = Hires::Assets();
 		assets_tried = false;
@@ -661,6 +667,7 @@ namespace Hires_overlay {
 
 	void refresh_config() {
 		option_state = -1;
+		Hires_face::refresh_config();    // Shares the config prefix: the conversation faces' option.
 		if (Custom_bar* bar = Custom_bar::get()) {
 			bar->refresh();
 		}

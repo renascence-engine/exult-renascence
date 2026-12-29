@@ -2335,3 +2335,5 @@
 
 #Newfile_gump.cc
 0xB2B:No Screenshot
+0x1480:Hi-res conversation faces
+0x1481:Draw the face in a conversation sharp at the screen's resolution: a hi-res face from the mod when it has one, else the game's face smoothed. All three styles. Off: the original faces.

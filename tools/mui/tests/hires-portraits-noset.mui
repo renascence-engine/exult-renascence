@@ -1,0 +1,42 @@
+# timeout: 200
+# Hi-res conversation faces with the option on but no usable face set (no file, or a file that is not a FLEX):
+# every face is drawn from the game's art through Scale2x/3x, never blank, in Classic, Enhanced and Modern, and
+# the second speaker too. Run with hires-portraits.sh (it runs this twice: no file, then a damaged file).
+wait 1500
+inv-gump free-avatar
+pause-world on
+display 960 600
+wait 600
+set-config config/video/hires_overlays/conversation_faces yes
+style classic
+conv-hires clear
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 300
+conv-hires expect-layers 2
+conv-hires expect-source game
+conv-hires expect-inside 0 0 0 960 600
+conv-hires expect-inside 1 0 0 960 600
+shot ${SHOTS}/hires-portraits-noset-classic.png
+conv-end-faces
+style ultima
+conv-hires clear
+conv-show-face 0 168 0
+wait 300
+conv-hires expect-layers 1
+conv-hires expect-source game
+shot ${SHOTS}/hires-portraits-noset-ultima.png
+conv-end-faces
+style modern
+conv-hires clear
+talk Stefano
+wait 500
+conv-hires expect-layers 1
+conv-hires expect-source game
+shot ${SHOTS}/hires-portraits-noset-modern.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+set-config config/video/hires_overlays/conversation_faces no
+style classic
