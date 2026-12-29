@@ -58,6 +58,13 @@ conv-hires expect-slot 1 yes
 conv-hires expect-source game
 conv-hires expect-inside 1 0 0 960 600
 shot ${SHOTS}/hires-portraits-classic-on-two.png
+# one face leaves while the other stays: its native layer goes with it
+conv-remove-face 0
+wait 300
+conv-hires expect-slot 0 no
+conv-hires expect-slot 1 yes
+conv-show-face 0 168 0
+wait 300
 # repainting the same faces builds nothing again
 conv-hires clear
 conv-show-face 0 168 0

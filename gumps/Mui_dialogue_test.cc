@@ -663,6 +663,16 @@ bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
 		run_hires(rest);
 		return true;
 	}
+	if (cmd == "conv-remove-face") {
+		// conv-remove-face SLOT: remove one face, as UI_remove_npc_face0/1 does.
+		Conversation* conv = conversation();
+		if (!conv) {
+			Mui_selftest::report(false, cmd + " " + rest, "no conversation");
+			return true;
+		}
+		conv->remove_slot_face(std::atoi(rest.c_str()));
+		return true;
+	}
 	if (cmd == "conv-show-face" || cmd == "conv-end-faces") {
 		// conv-show-face SLOT SHAPE FRAME: put a face (a faces.vga shape) in a slot without usecode, to
 		// test the second speaker and faces with no hi-res entry. conv-end-faces clears the faces and the session.

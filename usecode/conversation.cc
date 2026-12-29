@@ -984,6 +984,9 @@ void Conversation::paint_faces(bool text) {
 	for (const Npc_face_info* finfo : face_info) {
 		++slot;
 		if (!finfo) {
+			if (native) {
+				Hires_face::hide(slot);    // An emptied slot must not keep its native face.
+			}
 			continue;
 		}
 		Shape_frame* face = finfo->face_num >= 0 ? finfo->shape.get_shape() : nullptr;
