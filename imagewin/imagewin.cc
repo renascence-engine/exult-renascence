@@ -1197,7 +1197,35 @@ void Image_window::show(int x, int y, int w, int h) {
 	if (h + y > buffer_h) {
 		h = buffer_h - y;
 	}
+	// Lit frames draw from draw_surface and never read the classic picture, so the 8-to-32-bit blit and
+	// upload are skipped while the lit picture is up (from Britannia Relit's update_frame / classic_stale).
+	// With lighting off, prepare_lit() is false and the classic path runs as in stock Exult.
+	if (!SDL_SetRenderTarget(screen_renderer, screen_texture_a)) {
+		SDL_ClearError();
+	}
+	lit_prepared    = prepare_lit() ? 1 : 0;
+	classic_skipped = classic.skip_classic(lit_prepared == 1);
+	if (classic_skipped) {
+		classic.classic_skipped();
+		UpdateRect(nullptr, nullptr, false, true);
+		const char* skip_err = SDL_GetError();
+		if (skip_err && *skip_err) {
+			std::cerr << "A SDL error occurred: " << skip_err << std::endl;
+		}
+		if (post_show) {
+			post_show();
+		}
+		return;
+	}
+	// The classic picture is behind: redraw all of it.
+	if (classic.stale) {
+		x = 0;
+		y = 0;
+		w = buffer_w;
+		h = buffer_h;
+	}
 	if (show_scaled_gpu(x, y, w, h)) {
+		classic.classic_done();
 		return;
 	}
 	if (scalefx_gpu) {
@@ -1374,6 +1402,7 @@ void Image_window::show(int x, int y, int w, int h) {
 	}
 	// Unlocking the texture destroys display_surface
 	SDL_UnlockTexture(screen_texture);
+	classic.classic_done();
 	UpdateRect(&dirtyrect, &fullrect, false);
 
 	const char* err = SDL_GetError();
@@ -2741,7 +2770,7 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 				SDL_ClearError();
 			}
 
-			if (!already_updated && !SDL_RenderTexture(screen_renderer, screen_texture, dirtyRect, dirtyRect)) {
+			if (!already_updated && !classic_skipped && !SDL_RenderTexture(screen_renderer, screen_texture, dirtyRect, dirtyRect)) {
 				const char* err = SDL_GetError();
 				std::cerr << "SDL_RenderTexture(screen_renderer, screen_texture, srcRect, srcRect) failed: " << (err ? err : "")
 						  << std::endl;
@@ -2754,7 +2783,9 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 #ifdef RELIT_CAPTURE_SHIM
 		const Uint64 stall_t0 = SDL_GetPerformanceCounter();    // (Test build: where a long present sits.)
 #endif
-		const bool lit = prepare_lit();    // (Relit: the lighting passes, before the window is cleared.)
+		// (Relit: the lighting passes, before the window is cleared; show() may have run them already.)
+		const bool lit = lit_prepared >= 0 ? lit_prepared == 1 : prepare_lit();
+		lit_prepared   = -1;
 #ifdef RELIT_CAPTURE_SHIM
 		stall_prepare_us = Relit_shim::micros_since(stall_t0);
 		stall_t1         = SDL_GetPerformanceCounter();
@@ -2766,6 +2797,8 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 		}
 		SDL_RenderClear(screen_renderer);
 		const bool drawn_lit = lit && draw_lit(layers_drawn);
+		classic.lit_result(classic_skipped, drawn_lit);
+		classic_skipped = false;
 		if (drawn_lit && !layers_drawn && get_paint_margin()) {
 			cover_borders();
 		}
@@ -2781,7 +2814,7 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 					  << std::endl;
 			SDL_ClearError();
 		}
-		if (!for_screenshot) {
+		if (!for_screenshot && fullRect) {
 			last_fullrect = *fullRect;
 		}
 	}
