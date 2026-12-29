@@ -32,6 +32,7 @@
 
 class Actor;
 class Mui_dialogue;
+
 /*
  *  Retail text has CR/LF followed by tabs inside sentences (a source-code line wrap).
  *  Replace each run of CR/LF followed by blanks with one space. A line break not

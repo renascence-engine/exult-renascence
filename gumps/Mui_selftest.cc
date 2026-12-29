@@ -3196,8 +3196,8 @@ namespace {
 			// conversation text turns the run into one space (fix/conversation-crlf-collapse).
 			std::string line = "We found evidence among the Goblins. Documents signed by\r\n\t\t\t\t\t\t\tthe traitor!";
 			Collapse_linebreak_indent(line);
-			expect(line == "We found evidence among the Goblins. Documents signed by the traitor!", "Caladin's line has no hard break",
-				   line);
+			expect(line == "We found evidence among the Goblins. Documents signed by the traitor!",
+				   "Caladin's line has no hard break", line);
 		} else if (cmd == "tip-item") {
 			// tip-item SHAPE FRAME QUALITY: what the rich tooltip says for a new item of that kind (one line each, "|" between).
 			int shape = 0;

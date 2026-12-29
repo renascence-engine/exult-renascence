@@ -312,7 +312,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 				r.config_values.push_back(std::to_string(v));
 			}
 			r.config_default = "100";
-			auto at          = std::find_if(rows.begin(), rows.end(), [](const R& x) { return std::string(x.id) == "sleep_length"; });
+			auto at          = std::find_if(rows.begin(), rows.end(), [](const R& x) {
+                return std::string(x.id) == "sleep_length";
+            });
 			rows.insert(at + 1, std::move(r));
 		}
 		break;
