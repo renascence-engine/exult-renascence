@@ -17,6 +17,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "rect.h"
 class Gump;
 
+namespace Hires {
+	class Assets;
+}
+
 /*
  *  Native-resolution painting of the party health display and the shortcut
  *  bar (docs/hires_overlays.md). With config/video/hires_overlays/enabled
@@ -56,6 +60,9 @@ namespace Hires_overlay {
 	int visible_layers(int part);
 	// Destroy a gump's native layers (the gump's layers are being freed).
 	void release(Gump* g);
+	// The loaded art set (the patch folder's, else the game's), or null when there is none. The hi-res
+	// conversation faces (Hires_face.h) read their `faces` rows from it.
+	const Hires::Assets* shared_assets();
 	// Forget the loaded art set (a game change).
 	void reset();
 	// Read config/video/hires_overlays/enabled again (the Options row) and repaint the HUD.

@@ -24,6 +24,7 @@
 
 #include "Face_stats.h"
 #include "Gump_manager.h"
+#include "Hires_face.h"
 #include "Mui_dialogue.h"
 #include "ShortcutBar_gump.h"
 #include "actors.h"
@@ -40,6 +41,7 @@
 #include "tqueue.h"
 #include "useval.h"
 
+#include <cmath>
 #include <fstream>
 
 using std::size_t;
@@ -212,6 +214,7 @@ void Conversation::init_faces() {
 		gwin->layer_set_visible(conv_layer, false);
 		gwin->layer_set_dirty(conv_layer);
 	}
+	Hires_face::hide_all();
 	if (conv_bg_layer >= 0) {
 		gwin->layer_set_visible(conv_bg_layer, false);
 		gwin->layer_set_dirty(conv_bg_layer);
@@ -575,6 +578,7 @@ void Conversation::remove_slot_face(int slot) {
 	if (num_faces > 0 || choices_active) {
 		repaint_conversation();
 	} else if (conv_layer >= 0) {
+		Hires_face::hide_all();
 		gwin->layer_set_visible(conv_layer, false);
 		gwin->layer_set_dirty(conv_layer);
 		if (conv_bg_layer >= 0) {
@@ -965,13 +969,37 @@ void Conversation::paint_faces(bool text) {
 	if (!num_faces) {
 		return;
 	}
+	// Hi-res faces (Hires_face.h): with the option on each face is drawn by its own native layer, in the
+	// display rectangle this layer gives its face rectangle.
+	const bool native = Hires_face::wanted();
+	SDL_FRect  dest{0, 0, 0, 0};
+	if (native) {
+		gwin->get_win()->compute_ui_layer_dest(conv_width, conv_height, dest, Image_window::UiLayerConversations);
+		dest.x = static_cast<float>(static_cast<int>(dest.x));    // The layer is placed at whole pixels (position_conv_layer).
+		dest.y = static_cast<float>(static_cast<int>(dest.y));
+		dest.w = static_cast<float>(static_cast<int>(dest.w));
+		dest.h = static_cast<float>(static_cast<int>(dest.h));
+	}
+	int slot = -1;
 	for (const Npc_face_info* finfo : face_info) {
+		++slot;
 		if (!finfo) {
 			continue;
 		}
 		Shape_frame* face = finfo->face_num >= 0 ? finfo->shape.get_shape() : nullptr;
-
-		if (face && !finfo->no_show_face) {
+		bool         done = false;
+		if (native && face && !finfo->no_show_face && conv_width > 0 && conv_height > 0 && dest.w > 0 && dest.h > 0) {
+			const float rx = dest.w / static_cast<float>(conv_width);
+			const float ry = dest.h / static_cast<float>(conv_height);
+			const int   x0 = static_cast<int>(std::lround(dest.x + static_cast<float>(finfo->face_rect.x) * rx));
+			const int   y0 = static_cast<int>(std::lround(dest.y + static_cast<float>(finfo->face_rect.y) * ry));
+			const int x1 = static_cast<int>(std::lround(dest.x + static_cast<float>(finfo->face_rect.x + face->get_width()) * rx));
+			const int y1 = static_cast<int>(std::lround(dest.y + static_cast<float>(finfo->face_rect.y + face->get_height()) * ry));
+			done         = Hires_face::show(slot, finfo->shape, x0, y0, x1 - x0, y1 - y0, 1);
+		} else if (native) {
+			Hires_face::hide(slot);
+		}
+		if (face && !finfo->no_show_face && !done) {
 			const int face_xleft  = face->get_xleft();
 			const int face_yabove = face->get_yabove();
 			const int fx          = finfo->face_rect.x + face_xleft;
@@ -990,7 +1018,6 @@ void Conversation::paint_faces(bool text) {
 		}
 	}
 }
-
 /*
  *  return nr. of conversation option 'str'. -1 if not found
  */

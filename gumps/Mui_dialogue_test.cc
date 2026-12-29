@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_dialogue_test.h"
 
+#include "Hires_face.h"
 #include "Mui_dialogue.h"
 #include "Mui_selftest.h"
 #include "actors.h"
@@ -584,7 +585,105 @@ void Mui_dialogue_test::run_pending() {
 	}
 }
 
+namespace {
+	// conv-hires SUB ARGS: the hi-res conversation faces (Hires_face.h).
+	//   clear | report
+	//   expect-layers N          native face layers visible now
+	//   expect-source set|game   what the last face shown was drawn from
+	//   expect-built N           faces built since clear (a kept face is not built again)
+	//   expect-scale N           the art scale of the last built face (0 for no scale)
+	//   expect-slot SLOT yes|no  slot has a visible native layer
+	//   expect-size SLOT W H     the native layer's size in display pixels
+	//   expect-inside SLOT X Y W H   the native layer lies inside the display rectangle
+	void run_hires(const std::string& rest) {
+		std::istringstream args(rest);
+		std::string        sub;
+		args >> sub;
+		const Hires_face::Report& r    = Hires_face::report();
+		const std::string         name = "conv-hires " + rest;
+		if (sub == "clear") {
+			Hires_face::clear_report();
+		} else if (sub == "report") {
+			std::cout << "MUI-TEST info conv-hires shows " << r.shows << " set " << r.from_set << " game " << r.from_game
+					  << " declined " << r.declined << " built " << r.built << " scale " << r.scale << " rect " << r.x << "," << r.y
+					  << " " << r.w << "x" << r.h << " layers " << Hires_face::visible_layers() << std::endl;
+		} else if (sub == "expect-layers") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(Hires_face::visible_layers() == n, name, std::to_string(Hires_face::visible_layers()));
+		} else if (sub == "expect-source") {
+			std::string want;
+			args >> want;
+			const std::string got = r.shows == 0 ? "none" : r.last_set ? "set" : "game";
+			Mui_selftest::report(got == want, name, got);
+		} else if (sub == "expect-built") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(r.built == n, name, std::to_string(r.built));
+		} else if (sub == "expect-scale") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(r.scale == n, name, std::to_string(r.scale));
+		} else if (sub == "expect-slot") {
+			int         slot = -1;
+			std::string want;
+			args >> slot >> want;
+			const bool vis = Hires_face::slot_visible(slot);
+			Mui_selftest::report(vis == (want == "yes"), name, vis ? "yes" : "no");
+		} else if (sub == "expect-size") {
+			int slot = -1;
+			int ew   = 0;
+			int eh   = 0;
+			args >> slot >> ew >> eh;
+			int        x, y, w, h;
+			const bool have = Hires_face::slot_rect(slot, x, y, w, h);
+			Mui_selftest::report(have && w == ew && h == eh, name, have ? std::to_string(w) + "x" + std::to_string(h) : "no layer");
+		} else if (sub == "expect-inside") {
+			int slot = -1;
+			int bx   = 0;
+			int by   = 0;
+			int bw   = 0;
+			int bh   = 0;
+			args >> slot >> bx >> by >> bw >> bh;
+			int        x, y, w, h;
+			const bool have = Hires_face::slot_rect(slot, x, y, w, h);
+			const bool ok   = have && x >= bx && y >= by && x + w <= bx + bw && y + h <= by + bh;
+			Mui_selftest::report(
+					ok, name,
+					have ? std::to_string(x) + "," + std::to_string(y) + " " + std::to_string(w) + "x" + std::to_string(h)
+						 : "no layer");
+		} else {
+			Mui_selftest::report(false, name, "unknown conv-hires command");
+		}
+	}
+}    // namespace
 bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
+	if (cmd == "conv-hires") {
+		run_hires(rest);
+		return true;
+	}
+	if (cmd == "conv-show-face" || cmd == "conv-end-faces") {
+		// conv-show-face SLOT SHAPE FRAME: put a face (a faces.vga shape) in a slot without usecode, to
+		// test the second speaker and faces with no hi-res entry. conv-end-faces clears the faces and the session.
+		Conversation* conv = conversation();
+		if (!conv) {
+			Mui_selftest::report(false, cmd + " " + rest, "no conversation");
+			return true;
+		}
+		if (cmd == "conv-end-faces") {
+			conv->init_faces();
+			conv->enter_usecode();
+			conv->leave_usecode();
+			return true;
+		}
+		std::istringstream args(rest);
+		int                slot  = 0;
+		int                shape = 0;
+		int                frame = 0;
+		args >> slot >> shape >> frame;
+		conv->show_face(shape, frame, slot, nullptr);
+		return true;
+	}
 	if (cmd == "talk") {
 		talk(rest);
 		return true;

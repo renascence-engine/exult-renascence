@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Configuration.h"
 #include "Controller.h"
+#include "Hires_face.h"
 #include "Mui_font.h"
 #include "Mui_painter.h"
 #include "Mui_router.h"
@@ -113,6 +114,7 @@ namespace {
 	// The window is at least this fraction of the display wide (a 3.5th), so the larger text keeps lines of a readable length.
 	constexpr float floor_div    = 3.5f;
 	constexpr float card_pad_ref = 6;
+	constexpr int   face_z       = 2;    // Layer order of a native hi-res face, above "mui dlg faces" (1).
 
 	Image_window* iwin() {
 		return Game_window::get_instance()->get_win();
@@ -314,6 +316,7 @@ bool Mui_dialogue::ensure_layers() {
 }
 
 void Mui_dialogue::destroy_layers() {
+	Hires_face::release_all();
 	Image_window* w = iwin();
 	if (layer >= 0) {
 		w->destroy_layer(layer);
@@ -339,6 +342,7 @@ void Mui_dialogue::hide() {
 	if (bg_layer >= 0) {
 		w->layer_set_visible(bg_layer, false);
 	}
+	Hires_face::hide_all();
 	shown = false;
 	Tts::get().end_session();
 	Game_window::get_instance()->set_all_dirty();
@@ -1180,15 +1184,22 @@ bool Mui_dialogue::hist_key(int key) {
 }
 
 void Mui_dialogue::paint_faces(Mui_painter& p) {
-	const int pad = p.px(card_pad_ref);
+	const int  pad    = p.px(card_pad_ref);
+	const bool native = Hires_face::wanted();    // Hi-res faces (Hires_face.h): the face is drawn by its own native layer.
 	for (size_t i = 0; i < 2; i++) {
 		const Face& f = faces[i];
 		if (!f.used || !f.drawable || !lay.card_shown[i]) {
+			if (native) {
+				Hires_face::hide(int(i));
+			}
 			continue;
 		}
 		ShapeID      sid(f.shape, f.frame, SF_FACES_VGA);
 		Shape_frame* fr = sid.get_shape();
 		if (!fr || fr->get_width() <= 0 || fr->get_height() <= 0) {
+			if (native) {
+				Hires_face::hide(int(i));
+			}
 			continue;
 		}
 		const int fw = fr->get_width();
@@ -1196,6 +1207,13 @@ void Mui_dialogue::paint_faces(Mui_painter& p) {
 		TileRect  in = lay.cards[i];
 		in.enlarge(-pad);
 		const int s = std::min(in.w / fw, in.h / fh);
+		if (native) {
+			// The same rectangle the 8-bit face would fill: the card's inside, or the integer scale's size centred in it.
+			const TileRect box = s < 1 ? in : TileRect(in.x + (in.w - fw * s) / 2, in.y + (in.h - fh * s) / 2, fw * s, fh * s);
+			if (Hires_face::show(int(i), sid, box.x, box.y, box.w, box.h, face_z)) {
+				continue;
+			}
+		}
 		if (s < 1) {
 			p.blit_shape(fr, in, true);    // Too big for the card (the large faces): shrink.
 			continue;
@@ -1205,7 +1223,6 @@ void Mui_dialogue::paint_faces(Mui_painter& p) {
 		p.blit_shape(fr, TileRect(in.x + (in.w - w) / 2, in.y + (in.h - h) / 2, w, h), false);
 	}
 }
-
 void Mui_dialogue::paint() {
 	if (!ensure_layers()) {
 		return;
@@ -1249,6 +1266,8 @@ void Mui_dialogue::paint() {
 	Mui_painter fp(fbuf, *theme, scale);
 	if (!hist_open) {    // The portraits are hidden while the history is open.
 		paint_faces(fp);
+	} else {
+		Hires_face::hide_all();
 	}
 	fbuf->clear_clip();
 	w->layer_set_dirty(layer);

@@ -1,0 +1,159 @@
+# timeout: 300
+# Hi-res conversation faces (feature/hires-conversation-portraits), Serpent Isle, 960x600, in Classic, Enhanced (ultima)
+# and Modern. Run with hires-portraits.sh, which writes the test face set into the throwaway mod's patch folder
+# (hires_overlays.flx: shape 168 at scales 4 and 8, shape 170 at 4, shape 30 damaged; no entry for shape 20).
+#  - option off (default): no native face layer, whatever the style;
+#  - option on: the face is drawn from the set (slot 0), a second speaker's face too (slot 1, from the game's
+#    art through Scale2x/3x when it has no entry), a damaged entry falls back, a face that has not changed is
+#    not built again, and the faces go when the conversation ends.
+# Shots go to ${SHOTS}.
+wait 1500
+inv-gump free-avatar
+pause-world on
+display 960 600
+wait 600
+set-config config/video/hires_overlays/conversation_faces no
+# ===== classic
+style classic
+talk Stefano
+wait 500
+expect-conv-style classic
+expect-conv-faces 1
+conv-hires expect-layers 0
+shot ${SHOTS}/hires-portraits-classic-off.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+expect-conv-faces 0
+# option on, a real conversation
+set-config config/video/hires_overlays/conversation_faces yes
+conv-hires clear
+talk Stefano
+wait 500
+conv-hires expect-layers 1
+conv-hires expect-source set
+conv-hires expect-scale 4
+shot ${SHOTS}/hires-portraits-classic-on-talk.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+expect-conv-faces 0
+conv-hires expect-layers 0
+conv-show-face 0 168 0
+wait 300
+conv-hires expect-layers 1
+conv-hires expect-source set
+conv-hires expect-slot 0 yes
+conv-hires expect-slot 1 no
+conv-hires expect-built 1
+conv-hires expect-inside 0 0 0 960 600
+shot ${SHOTS}/hires-portraits-classic-on-slot0.png
+# the second speaker, with no entry: the game's art through Scale2x/3x
+conv-show-face 1 20 0
+wait 300
+conv-hires expect-layers 2
+conv-hires expect-slot 1 yes
+conv-hires expect-source game
+conv-hires expect-inside 1 0 0 960 600
+shot ${SHOTS}/hires-portraits-classic-on-two.png
+# repainting the same faces builds nothing again
+conv-hires clear
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 200
+conv-hires expect-built 0
+# the second face has an entry, then a damaged one (falls back)
+conv-show-face 1 170 0
+wait 300
+conv-hires expect-source set
+conv-show-face 1 30 0
+wait 300
+conv-hires expect-source game
+conv-hires expect-layers 2
+conv-end-faces
+wait 200
+conv-hires expect-layers 0
+# the option off again hides a face that was showing
+conv-show-face 0 168 0
+wait 200
+conv-hires expect-layers 1
+set-config config/video/hires_overlays/conversation_faces no
+wait 200
+conv-hires expect-layers 0
+conv-end-faces
+set-config config/video/hires_overlays/conversation_faces yes
+# ===== enhanced and modern
+style ultima
+conv-hires clear
+talk Stefano
+wait 500
+expect-conv-style ultima
+conv-hires expect-layers 1
+conv-hires expect-source set
+conv-hires expect-inside 0 0 0 960 600
+shot ${SHOTS}/hires-portraits-ultima-on.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-hires expect-layers 0
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 300
+# the themed panel shows the portrait of the speaker (the last face shown): the second speaker's, from the game's art
+conv-hires expect-slot 1 yes
+conv-hires expect-slot 0 no
+conv-hires expect-source game
+conv-hires expect-inside 1 0 0 960 600
+shot ${SHOTS}/hires-portraits-ultima-on-two.png
+# back to the first speaker: its face is from the set, the other card's native layer is hidden
+conv-show-face 0 168 0
+wait 300
+conv-hires expect-slot 0 yes
+conv-hires expect-slot 1 no
+conv-hires expect-source set
+shot ${SHOTS}/hires-portraits-ultima-on-first.png
+conv-end-faces
+wait 200
+conv-hires expect-layers 0
+set-config config/video/hires_overlays/conversation_faces no
+talk Stefano
+wait 500
+conv-hires expect-layers 0
+shot ${SHOTS}/hires-portraits-ultima-off.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+set-config config/video/hires_overlays/conversation_faces yes
+style modern
+conv-hires clear
+talk Stefano
+wait 500
+expect-conv-style modern
+conv-hires expect-layers 1
+conv-hires expect-source set
+shot ${SHOTS}/hires-portraits-modern-on.png
+# the history view hides the portraits, closing it brings the native face back
+key h
+wait 300
+conv-hires expect-layers 0
+key escape
+wait 300
+conv-hires expect-layers 1
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-hires expect-layers 0
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 300
+conv-hires expect-slot 1 yes
+conv-hires expect-source game
+shot ${SHOTS}/hires-portraits-modern-on-two.png
+conv-end-faces
+set-config config/video/hires_overlays/conversation_faces no
+style classic
