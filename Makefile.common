@@ -236,6 +236,8 @@ SHAPES_OBJS:= \
 	shapes/miscinf.o\
 	shapes/shapeinf.o\
 	shapes/shapevga.o \
+	shapes/text_linebreak.o \
+	shapes/text_utf8.o \
 	shapes/u7drag.o \
 	shapes/vgafile.o \
 	shapes/shapeinf/ammoinf.o \

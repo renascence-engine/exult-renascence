@@ -32,8 +32,15 @@ ucparse.h: ucparse.cc
 
 uclex.o: uclex.cc ucparse.h
 
+# make check runs the diagnostics regression suite against the ucc just built (skipped without python3).
+AUTOMAKE_OPTIONS = serial-tests
+if BUILD_COMPILER
+TESTS = tests/run_diagnostics.sh
+TESTS_ENVIRONMENT = UCC=$(abs_builddir)/ucc
+endif
 EXTRA_DIST = \
 	tests/README.md \
+	tests/run_diagnostics.sh \
 	tests/test_diagnostics.py \
 	test1.uc \
 	ucdefs.h

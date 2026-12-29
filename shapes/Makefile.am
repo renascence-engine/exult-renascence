@@ -40,6 +40,11 @@ libshapes_la_SOURCES += \
 	shapevga.cc \
 	shapevga.h \
 	shapewrite.cc \
+	text_linebreak.cc \
+	text_linebreak.h \
+	text_linebreak_data.inc \
+	text_utf8.cc \
+	text_utf8.h \
 	u7drag.cc \
 	u7drag.h
 endif

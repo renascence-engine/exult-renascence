@@ -467,6 +467,12 @@
     <ClCompile Include="..\..\shapes\shapewrite.cc">
       <Filter>shapes</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\shapes\text_linebreak.cc">
+      <Filter>shapes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\shapes\text_utf8.cc">
+      <Filter>shapes</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\shapes\u7drag.cc">
       <Filter>shapes</Filter>
     </ClCompile>
@@ -1121,6 +1127,12 @@
       <Filter>shapes</Filter>
     </ClInclude>
     <ClInclude Include="..\..\shapes\shapevga.h">
+      <Filter>shapes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\shapes\text_linebreak.h">
+      <Filter>shapes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\shapes\text_utf8.h">
       <Filter>shapes</Filter>
     </ClInclude>
     <ClInclude Include="..\..\shapes\u7drag.h">
