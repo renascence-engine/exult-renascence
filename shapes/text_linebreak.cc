@@ -25,44 +25,44 @@ namespace Line_breaker {
 	namespace {
 		// Same order as CLASSES in tools/sir/gen_linebreak.py.
 		enum Cls : uint8_t {
-			BK,
-			CR,
-			LF,
-			NL,
-			SP,
-			ZW,
-			ZWJ,
-			CM,
-			WJ,
-			GL,
-			OP,
-			CL,
-			CP,
-			QU,
-			EX,
-			IS,
-			SY,
-			NU,
-			AL,
-			ID,
-			NS,
-			BA,
-			BB,
-			B2,
-			HY,
-			HH,
-			IN,
-			PR,
-			PO,
-			HL,
-			CB,
-			JL,
-			JV,
-			JT,
-			H2,
-			H3,
-			AI,
-			CJ
+			lb_BK,
+			lb_CR,
+			lb_LF,
+			lb_NL,
+			lb_SP,
+			lb_ZW,
+			lb_ZWJ,
+			lb_CM,
+			lb_WJ,
+			lb_GL,
+			lb_OP,
+			lb_CL,
+			lb_CP,
+			lb_QU,
+			lb_EX,
+			lb_IS,
+			lb_SY,
+			lb_NU,
+			lb_AL,
+			lb_ID,
+			lb_NS,
+			lb_BA,
+			lb_BB,
+			lb_B2,
+			lb_HY,
+			lb_HH,
+			lb_IN,
+			lb_PR,
+			lb_PO,
+			lb_HL,
+			lb_CB,
+			lb_JL,
+			lb_JV,
+			lb_JT,
+			lb_H2,
+			lb_H3,
+			lb_AI,
+			lb_CJ
 		};
 
 		constexpr uint16_t flag_east_asian = 0x40;
@@ -88,7 +88,7 @@ namespace Line_breaker {
 		};
 
 		Props lookup(char32_t cp, const Break_rules& rules) {
-			Props      result{AL, false, false, false};
+			Props      result{lb_AL, false, false, false};
 			const auto it = std::upper_bound(std::begin(table), std::end(table), cp, [](char32_t value, const Row& row) {
 				return value < row.first;
 			});
@@ -99,10 +99,10 @@ namespace Line_breaker {
 				result.pi             = (packed & flag_pi) != 0;
 				result.pf             = (packed & flag_pf) != 0;
 			}
-			if (result.cls == AI) {
-				result.cls = rules.ai_ideographic ? ID : AL;
-			} else if (result.cls == CJ) {
-				result.cls = rules.cj_strict ? NS : ID;
+			if (result.cls == lb_AI) {
+				result.cls = rules.ai_ideographic ? lb_ID : lb_AL;
+			} else if (result.cls == lb_CJ) {
+				result.cls = rules.cj_strict ? lb_NS : lb_ID;
 			}
 			return result;
 		}
@@ -126,12 +126,12 @@ namespace Line_breaker {
 					props[i] = lookup(text[i], rules);
 					raw[i]   = props[i].cls;
 					base[i]  = static_cast<long>(i);
-					if (raw[i] == CM || raw[i] == ZWJ) {
-						if (i > 0 && !in(props[static_cast<size_t>(base[i - 1])].cls, {BK, CR, LF, NL, SP, ZW})) {
+					if (raw[i] == lb_CM || raw[i] == lb_ZWJ) {
+						if (i > 0 && !in(props[static_cast<size_t>(base[i - 1])].cls, {lb_BK, lb_CR, lb_LF, lb_NL, lb_SP, lb_ZW})) {
 							absorbed[i] = true;    // LB9: X (CM | ZWJ)* is X.
 							base[i]     = base[i - 1];
 						} else {
-							props[i] = Props{AL, false, false, false};    // LB10: a stray mark is a letter.
+							props[i] = Props{lb_AL, false, false, false};    // LB10: a stray mark is a letter.
 						}
 					}
 				}
@@ -162,7 +162,7 @@ namespace Line_breaker {
 			// Base of the last character at or before k that is not a space, or -1.
 			long skip_spaces(long k) const {
 				long m = k;
-				while (m >= 0 && raw[static_cast<size_t>(m)] == SP) {
+				while (m >= 0 && raw[static_cast<size_t>(m)] == lb_SP) {
 					--m;
 				}
 				return m >= 0 ? base[static_cast<size_t>(m)] : -1;
@@ -170,10 +170,10 @@ namespace Line_breaker {
 
 			// NU (SY | IS)* ending at cluster base e.
 			bool numeric_prefix(long e) const {
-				while (e >= 0 && in(cls(e), {SY, IS})) {
+				while (e >= 0 && in(cls(e), {lb_SY, lb_IS})) {
 					e = prev_base(e);
 				}
-				return e >= 0 && cls(e) == NU;
+				return e >= 0 && cls(e) == lb_NU;
 			}
 
 			Break after(size_t k) const;
@@ -188,26 +188,26 @@ namespace Line_breaker {
 			const Cls  rk = raw[kk];
 			const Cls  rj = raw[static_cast<size_t>(j)];
 			// LB4, LB5, LB6, LB7: hard breaks and spaces.
-			if (rk == BK || rk == LF || rk == NL) {
+			if (rk == lb_BK || rk == lb_LF || rk == lb_NL) {
 				return mandatory;
 			}
-			if (rk == CR) {
-				return rj == LF ? no_break : mandatory;
+			if (rk == lb_CR) {
+				return rj == lb_LF ? no_break : mandatory;
 			}
-			if (in(rj, {BK, CR, LF, NL, SP, ZW})) {
+			if (in(rj, {lb_BK, lb_CR, lb_LF, lb_NL, lb_SP, lb_ZW})) {
 				return no_break;
 			}
 			// LB8: break after a zero width space, even through spaces.
 			{
 				long m = k;
-				while (m >= 0 && raw[static_cast<size_t>(m)] == SP) {
+				while (m >= 0 && raw[static_cast<size_t>(m)] == lb_SP) {
 					--m;
 				}
-				if (m >= 0 && raw[static_cast<size_t>(m)] == ZW) {
+				if (m >= 0 && raw[static_cast<size_t>(m)] == lb_ZW) {
 					return allowed;
 				}
 			}
-			if (rk == ZWJ) {    // LB8a.
+			if (rk == lb_ZWJ) {    // LB8a.
 				return no_break;
 			}
 			if (absorbed[static_cast<size_t>(j)]) {    // LB9.
@@ -220,144 +220,148 @@ namespace Line_breaker {
 			const Props& pj = at(j);
 			const long   pb = prev_base(p);    // The character before p, for the rules that look two back.
 			// LB11, LB12, LB12a.
-			if (cj == WJ || cp == WJ || cp == GL) {
+			if (cj == lb_WJ || cp == lb_WJ || cp == lb_GL) {
 				return no_break;
 			}
-			if (cj == GL && !in(cp, {SP, HY, HH})) {
+			if (cj == lb_GL && !in(cp, {lb_SP, lb_HY, lb_HH})) {
 				return no_break;
 			}
 			// LB13, LB14.
-			if (in(cj, {CL, CP, EX, SY})) {
+			if (in(cj, {lb_CL, lb_CP, lb_EX, lb_SY})) {
 				return no_break;
 			}
 			const long q = skip_spaces(k);    // Base before any run of spaces.
-			if (q >= 0 && cls(q) == OP) {
+			if (q >= 0 && cls(q) == lb_OP) {
 				return no_break;
 			}
 			// LB15a: unresolved initial quote at the start, after a space or opener.
-			if (q >= 0 && cls(q) == QU && at(q).pi) {
+			if (q >= 0 && cls(q) == lb_QU && at(q).pi) {
 				const long before = prev_base(q);
-				if (before < 0 || in(cls(before), {BK, CR, LF, NL, OP, QU, GL, SP, ZW})) {
+				if (before < 0 || in(cls(before), {lb_BK, lb_CR, lb_LF, lb_NL, lb_OP, lb_QU, lb_GL, lb_SP, lb_ZW})) {
 					return no_break;
 				}
 			}
 			// LB15b: unresolved final quote before a space, closer or the end.
-			if (cj == QU && pj.pf) {
+			if (cj == lb_QU && pj.pf) {
 				const long after = next_base(j);
-				if (after < 0 || in(cls(after), {SP, GL, WJ, CL, QU, CP, EX, IS, SY, BK, CR, LF, NL, ZW})) {
+				if (after < 0
+					|| in(cls(after),
+						  {lb_SP, lb_GL, lb_WJ, lb_CL, lb_QU, lb_CP, lb_EX, lb_IS, lb_SY, lb_BK, lb_CR, lb_LF, lb_NL, lb_ZW})) {
 					return no_break;
 				}
 			}
 			// LB15c, LB15d: a decimal mark after a space starts a number; otherwise it sticks to what is before.
-			if (cj == IS) {
-				if (rk == SP) {
+			if (cj == lb_IS) {
+				if (rk == lb_SP) {
 					const long after = next_base(j);
-					if (after >= 0 && cls(after) == NU) {
+					if (after >= 0 && cls(after) == lb_NU) {
 						return allowed;
 					}
 				}
 				return no_break;
 			}
 			// LB16, LB17.
-			if (q >= 0 && in(cls(q), {CL, CP}) && cj == NS) {
+			if (q >= 0 && in(cls(q), {lb_CL, lb_CP}) && cj == lb_NS) {
 				return no_break;
 			}
-			if (q >= 0 && cls(q) == B2 && cj == B2) {
+			if (q >= 0 && cls(q) == lb_B2 && cj == lb_B2) {
 				return no_break;
 			}
 			// LB18.
-			if (rk == SP) {
+			if (rk == lb_SP) {
 				return allowed;
 			}
 			// LB19, LB19a: quotation marks.
-			if (cj == QU && !pj.pi) {
+			if (cj == lb_QU && !pj.pi) {
 				return no_break;
 			}
-			if (cp == QU && !pp.pf) {
+			if (cp == lb_QU && !pp.pf) {
 				return no_break;
 			}
-			if (cj == QU) {
+			if (cj == lb_QU) {
 				const long after = next_base(j);
 				if (!pp.east_asian || after < 0 || !at(after).east_asian) {
 					return no_break;
 				}
 			}
-			if (cp == QU && (!pj.east_asian || pb < 0 || !at(pb).east_asian)) {
+			if (cp == lb_QU && (!pj.east_asian || pb < 0 || !at(pb).east_asian)) {
 				return no_break;
 			}
 			// LB20, LB20a.
-			if (cj == CB || cp == CB) {
+			if (cj == lb_CB || cp == lb_CB) {
 				return allowed;
 			}
-			if (in(cp, {HY, HH}) && in(cj, {AL, HL}) && (pb < 0 || in(cls(pb), {BK, CR, LF, NL, SP, ZW, CB, GL}))) {
+			if (in(cp, {lb_HY, lb_HH}) && in(cj, {lb_AL, lb_HL})
+				&& (pb < 0 || in(cls(pb), {lb_BK, lb_CR, lb_LF, lb_NL, lb_SP, lb_ZW, lb_CB, lb_GL}))) {
 				return no_break;
 			}
 			// LB21, LB21a, LB21b, LB22.
-			if (in(cj, {BA, HH, HY, NS}) || cp == BB) {
+			if (in(cj, {lb_BA, lb_HH, lb_HY, lb_NS}) || cp == lb_BB) {
 				return no_break;
 			}
-			if (in(cp, {HY, HH}) && pb >= 0 && cls(pb) == HL && cj != HL) {
+			if (in(cp, {lb_HY, lb_HH}) && pb >= 0 && cls(pb) == lb_HL && cj != lb_HL) {
 				return no_break;
 			}
-			if (cp == SY && cj == HL) {
+			if (cp == lb_SY && cj == lb_HL) {
 				return no_break;
 			}
-			if (cj == IN) {
+			if (cj == lb_IN) {
 				return no_break;
 			}
 			// LB23, LB23a, LB24.
-			if ((in(cp, {AL, HL}) && cj == NU) || (cp == NU && in(cj, {AL, HL}))) {
+			if ((in(cp, {lb_AL, lb_HL}) && cj == lb_NU) || (cp == lb_NU && in(cj, {lb_AL, lb_HL}))) {
 				return no_break;
 			}
-			if ((cp == PR && cj == ID) || (cp == ID && cj == PO)) {
+			if ((cp == lb_PR && cj == lb_ID) || (cp == lb_ID && cj == lb_PO)) {
 				return no_break;
 			}
-			if ((in(cp, {PR, PO}) && in(cj, {AL, HL})) || (in(cp, {AL, HL}) && in(cj, {PR, PO}))) {
+			if ((in(cp, {lb_PR, lb_PO}) && in(cj, {lb_AL, lb_HL})) || (in(cp, {lb_AL, lb_HL}) && in(cj, {lb_PR, lb_PO}))) {
 				return no_break;
 			}
 			// LB25: numbers.
-			if (in(cj, {PO, PR})) {
-				if (in(cp, {CL, CP}) && numeric_prefix(pb)) {
+			if (in(cj, {lb_PO, lb_PR})) {
+				if (in(cp, {lb_CL, lb_CP}) && numeric_prefix(pb)) {
 					return no_break;
 				}
 				if (numeric_prefix(p)) {
 					return no_break;
 				}
 			}
-			if (in(cp, {PO, PR}) && cj == OP) {
+			if (in(cp, {lb_PO, lb_PR}) && cj == lb_OP) {
 				const long n1 = next_base(j);
-				if (n1 >= 0 && cls(n1) == NU) {
+				if (n1 >= 0 && cls(n1) == lb_NU) {
 					return no_break;
 				}
-				if (n1 >= 0 && cls(n1) == IS) {
+				if (n1 >= 0 && cls(n1) == lb_IS) {
 					const long n2 = next_base(n1);
-					if (n2 >= 0 && cls(n2) == NU) {
+					if (n2 >= 0 && cls(n2) == lb_NU) {
 						return no_break;
 					}
 				}
 			}
-			if (cj == NU && (in(cp, {PO, PR, HY, IS}) || numeric_prefix(p))) {
+			if (cj == lb_NU && (in(cp, {lb_PO, lb_PR, lb_HY, lb_IS}) || numeric_prefix(p))) {
 				return no_break;
 			}
 			// LB26, LB27: Korean syllable blocks.
-			if ((cp == JL && in(cj, {JL, JV, H2, H3})) || (in(cp, {JV, H2}) && in(cj, {JV, JT}))
-				|| (in(cp, {JT, H3}) && cj == JT)) {
+			if ((cp == lb_JL && in(cj, {lb_JL, lb_JV, lb_H2, lb_H3})) || (in(cp, {lb_JV, lb_H2}) && in(cj, {lb_JV, lb_JT}))
+				|| (in(cp, {lb_JT, lb_H3}) && cj == lb_JT)) {
 				return no_break;
 			}
-			if ((in(cp, {JL, JV, JT, H2, H3}) && cj == PO) || (cp == PR && in(cj, {JL, JV, JT, H2, H3}))) {
+			if ((in(cp, {lb_JL, lb_JV, lb_JT, lb_H2, lb_H3}) && cj == lb_PO)
+				|| (cp == lb_PR && in(cj, {lb_JL, lb_JV, lb_JT, lb_H2, lb_H3}))) {
 				return no_break;
 			}
 			// LB28, LB29, LB30.
-			if (in(cp, {AL, HL}) && in(cj, {AL, HL})) {
+			if (in(cp, {lb_AL, lb_HL}) && in(cj, {lb_AL, lb_HL})) {
 				return no_break;
 			}
-			if (cp == IS && in(cj, {AL, HL})) {
+			if (cp == lb_IS && in(cj, {lb_AL, lb_HL})) {
 				return no_break;
 			}
-			if (in(cp, {AL, HL, NU}) && cj == OP && !pj.east_asian) {
+			if (in(cp, {lb_AL, lb_HL, lb_NU}) && cj == lb_OP && !pj.east_asian) {
 				return no_break;
 			}
-			if (cp == CP && !pp.east_asian && in(cj, {AL, HL, NU})) {
+			if (cp == lb_CP && !pp.east_asian && in(cj, {lb_AL, lb_HL, lb_NU})) {
 				return no_break;
 			}
 			return allowed;    // LB31.
