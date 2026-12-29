@@ -354,6 +354,10 @@ public:
 	virtual void paint();
 	void         paint_to_layer();
 
+	int get_end_ticks() const {    // Ticks this text stays up (the headless scenario reads it).
+		return end_ticks;
+	}
+
 	TileRect get_pos() const {
 		return pos;
 	}

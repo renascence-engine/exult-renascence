@@ -2337,3 +2337,5 @@
 0xB2B:No Screenshot
 0x1480:Hi-res conversation faces
 0x1481:Draw the face in a conversation sharp at the screen's resolution: a hi-res face from the mod when it has one, else the game's face smoothed. All three styles. Off: the original faces.
+0x1490:Floating text duration
+0x1491:How long floating text (barks and spoken lines over a head) stays on screen, as a percent of the original time. 100% is stock: the original game. Longer lines get longer.

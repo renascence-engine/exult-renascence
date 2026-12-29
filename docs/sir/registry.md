@@ -557,3 +557,10 @@ Branch `feature/hires-conversation-portraits`, cut from `feature/hires-overlays`
 | `flx.in` entries | none | No faces are bundled. |
 | Environment | `EXULT_HIRES_FACES` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | |
+## 41. text-effect-duration block (30 Dec 2026, Integration batch 30, edition T)
+Branch `fix/floating-text-duration`. Card: `.agents/tasks/pm/cards/text-effect-duration.md`. Doc: `docs/text_effect_duration.md`. Wiring added at integration.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1490-0x149F | 0x1490 "Floating text duration", 0x1491 its help. 0x1492-0x149F free. |
+| Config keys | `config/gameplay/text_effect_duration` | 100 by default (stock). In `data/mui_config_keys.txt`. Options row `engine/text_effect_duration`. |
+| Key actions, usecode intrinsics, save files, `flx.in` entries | none | |

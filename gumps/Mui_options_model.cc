@@ -303,6 +303,18 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("feeding", G::id_feeding, 0x633, 0xC5F, "config/gameplay/feeding"),
         };
 		rows.back().indent = true;
+		{
+			// Floating text duration (fix/floating-text-duration, text_effect_ticks.h): no classic screen, so the row
+			// keeps its own config key. 100 is stock.
+			R r = row("text_effect_duration", -1, 0x1490, 0x1491, "config/gameplay/text_effect_duration");
+			for (int v = 100; v <= 400; v += 25) {
+				r.config_labels.push_back(v == 100 ? std::string("100% (stock)") : std::to_string(v) + "%");
+				r.config_values.push_back(std::to_string(v));
+			}
+			r.config_default = "100";
+			auto at          = std::find_if(rows.begin(), rows.end(), [](const R& x) { return std::string(x.id) == "sleep_length"; });
+			rows.insert(at + 1, std::move(r));
+		}
 		break;
 	}
 	case Tab::display: {

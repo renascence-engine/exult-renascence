@@ -3181,6 +3181,23 @@ namespace {
 			const auto r  = te->get_pos();
 			expect(r.x == 0 && r.y == 0 && r.w == 0 && r.h == 0, "text effect of an unplaced item starts at zero",
 				   std::to_string(r.x) + "," + std::to_string(r.y) + "," + std::to_string(r.w) + "," + std::to_string(r.h));
+		} else if (cmd == "expect-text-effect-ticks") {
+			// expect-text-effect-ticks CHARS TICKS: a floating text of CHARS characters, made now with the current
+			// config/gameplay/text_effect_duration, stays up TICKS ticks (10 with the key at 100 or absent: stock).
+			int chars = 0;
+			int want  = 0;
+			args >> chars >> want;
+			const auto te  = std::make_unique<Text_effect>(std::string(chars, 'a'), 0, 0, gwin);
+			const int  got = te->get_end_ticks();
+			expect(got == want, "text effect of " + std::to_string(chars) + " characters stays " + std::to_string(want) + " ticks",
+				   std::to_string(got));
+		} else if (cmd == "expect-collapse-caladin") {
+			// expect-collapse-caladin: Caladin's retail line (fn 0x43F) has CR/LF and tabs inside the sentence; the
+			// conversation text turns the run into one space (fix/conversation-crlf-collapse).
+			std::string line = "We found evidence among the Goblins. Documents signed by\r\n\t\t\t\t\t\t\tthe traitor!";
+			Collapse_linebreak_indent(line);
+			expect(line == "We found evidence among the Goblins. Documents signed by the traitor!", "Caladin's line has no hard break",
+				   line);
 		} else if (cmd == "tip-item") {
 			// tip-item SHAPE FRAME QUALITY: what the rich tooltip says for a new item of that kind (one line each, "|" between).
 			int shape = 0;

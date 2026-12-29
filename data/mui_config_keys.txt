@@ -369,3 +369,4 @@ config/video/palette_rules/enabled|bool|yes||restart|Palette rules: use palette_
 config/video/palette_rules/dim/max|int|100|0..100|restart|Palette rules: the most the rules may dim a palette, percent.
 config/mapedit/undo_depth|int|50|0..1000|restart|Exult Studio map editing: how many edits Undo remembers. 0 turns undo off.
 config/video/hires_overlays/conversation_faces|bool|no||now|Hi-res conversation faces: the conversation face is drawn at the screen's resolution in every style, from a hi-res face in <PATCH>/hires_overlays.flx (faces rows), else the game's face through Scale2x/3x
+config/gameplay/text_effect_duration|int|100|100..400|now|Floating text duration: percent of the stock time (10 ticks) that floating text stays up. 100 is the original game; above 100 longer texts stay longer.

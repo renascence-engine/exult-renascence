@@ -1,0 +1,8 @@
+# mod: uic
+# Caladin's retail line (fn 0x43F) has CR/LF and tabs inside the sentence; the conversation text collapses the run
+# to one space (fix/conversation-crlf-collapse). Run with tools/mui/tests/run.sh.
+# timeout: 60
+display 960 600
+pause-world on
+wait 500
+expect-collapse-caladin

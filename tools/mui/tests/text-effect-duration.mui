@@ -1,0 +1,17 @@
+# mod: uic
+# Floating text duration (config/gameplay/text_effect_duration): the key at 100 or absent is stock (10 ticks for any
+# length); 200 makes a long bark stay longer. Run with tools/mui/tests/run.sh.
+# timeout: 60
+display 960 600
+pause-world on
+wait 500
+expect-config config/gameplay/text_effect_duration <absent>
+expect-text-effect-ticks 10 10
+expect-text-effect-ticks 60 10
+set-config config/gameplay/text_effect_duration 100
+expect-text-effect-ticks 60 10
+set-config config/gameplay/text_effect_duration 200
+expect-text-effect-ticks 10 20
+expect-text-effect-ticks 60 40
+set-config config/gameplay/text_effect_duration 100
+expect-text-effect-ticks 60 10
