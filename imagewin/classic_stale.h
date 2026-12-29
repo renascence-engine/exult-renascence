@@ -23,6 +23,7 @@
  */
 #ifndef INCL_CLASSIC_STALE
 #define INCL_CLASSIC_STALE 1
+
 /*
  *  Tracks whether screen_texture_a (the classic picture) is out of date because
  *  lit frames were drawn without refreshing it.  With lighting off, lit_ready is
@@ -36,14 +37,17 @@ struct Classic_stale {
 	bool skip_classic(bool lit_ready) const {
 		return lit_ready && !lit_failed;
 	}
+
 	// A frame went ahead without the classic blit.
 	void classic_skipped() {
 		stale = true;
 	}
+
 	// The classic blit ran for the whole window (or the area it was told to).
 	void classic_done() {
 		stale = false;
 	}
+
 	// Whether the lit picture was drawn, after a frame (skipped or not).
 	void lit_result(bool skipped, bool drawn) {
 		lit_failed = skipped && !drawn;

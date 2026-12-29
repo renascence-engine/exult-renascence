@@ -21,6 +21,7 @@
 #	include <config.h>
 #endif
 #include "classic_stale.h"
+
 #include <iostream>
 static int failures = 0;
 #define CHECK(cond)                                                                       \
@@ -30,6 +31,7 @@ static int failures = 0;
 			++failures;                                                                   \
 		}                                                                                 \
 	} while (0)
+
 int main() {
 	// Lighting off: the classic blit runs every frame and nothing goes stale.
 	Classic_stale off;
