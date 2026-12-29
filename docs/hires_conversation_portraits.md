@@ -23,7 +23,7 @@ Environment: `EXULT_HIRES_FACES=1|0` overrides the key (test hook). Manifest row
 Test commands (`conv-hires ...`, `conv-show-face SLOT SHAPE FRAME`, `conv-end-faces`): `clear`, `report`, `expect-layers N`, `expect-source set|game`, `expect-built N`, `expect-scale N`, `expect-slot SLOT yes|no`, `expect-size SLOT W H`, `expect-inside SLOT X Y W H`.
 ## Tests
 - `make check`: `hires_overlay_test` (own-palette records, damaged records, scale limits, `fit_box`, `resize_nearest`, `compose_face` from a set and from game pixels).
-- `tools/mui/tests/hires-portraits.sh`: `hires-portraits.mui` (the set, all three styles, both slots, kept faces, a damaged entry, history, option off) and `hires-portraits-noset.mui` twice (no file; a file that is not a FLEX).
+- `tools/mui/tests/hires-portraits.sh`: `hires/portraits.mui` (the set, all three styles, both slots, kept faces, a damaged entry, history, option off) and `hires-portraits-noset.mui` twice (no file; a file that is not a FLEX).
 - `tools/mui/tests/hires-portraits-off.sh BASE_WORKTREE`: stock-unchanged proof. Option off, Stefano's conversation and a two-face scene in Classic, Enhanced and Modern: classic layer dumps byte identical, screenshots matching the base build. The base build is `d080a608b` plus the two test-driver commands (no paint code).
 - `tools/mui/tests/hires/shots.sh`: before and after captures, headless.
 ## Known limits

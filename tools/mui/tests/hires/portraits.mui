@@ -1,6 +1,6 @@
 # timeout: 300
 # Hi-res conversation faces (feature/hires-conversation-portraits), Serpent Isle, 960x600, in Classic, Enhanced (ultima)
-# and Modern. Run with hires-portraits.sh, which writes the test face set into the throwaway mod's patch folder
+# and Modern. Run with hires-portraits.sh (kept out of run.sh's default set: it needs the set), which writes the test face set into the throwaway mod's patch folder
 # (hires_overlays.flx: shape 168 at scales 4 and 8, shape 170 at 4, shape 30 damaged; no entry for shape 20).
 #  - option off (default): no native face layer, whatever the style;
 #  - option on: the face is drawn from the set (slot 0), a second speaker's face too (slot 1, from the game's
