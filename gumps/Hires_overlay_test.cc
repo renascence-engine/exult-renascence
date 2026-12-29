@@ -315,6 +315,7 @@ static void test_face_pass() {
 	Assets empty;
 	CHECK(compose_face(&empty, 5, 0, 4, 4, &g, 12, 12, img) && !img.from_set);
 }
+
 int main() {
 	test_scale();
 	test_packbits();

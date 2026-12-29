@@ -88,16 +88,16 @@ namespace Hires {
             out.scale    = scale;
             std::copy(pal, pal + 256, out.pal);
             out.pal[255] = 0;
-			if (from_set) {
-				// A zero table entry means "the layer's own palette colour", so a see-through entry of a
-				// set's palette is made transparent here instead.
-				for (uint8_t& v : out.px) {
-					if (v != 255 && out.pal[v] == 0) {
-						v = 255;
-					}
-				}
-			}
-			return true;
+            if (from_set) {
+                // A zero table entry means "the layer's own palette colour", so a see-through entry of a
+                // set's palette is made transparent here instead.
+                for (uint8_t& v : out.px) {
+                    if (v != 255 && out.pal[v] == 0) {
+                        v = 255;
+                    }
+                }
+            }
+            return true;
 		};
 		if (set && !set->empty() && src_face >= 0) {
 			std::vector<int> order = set->scales(src_face);

@@ -657,6 +657,7 @@ namespace {
 		}
 	}
 }    // namespace
+
 bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
 	if (cmd == "conv-hires") {
 		run_hires(rest);

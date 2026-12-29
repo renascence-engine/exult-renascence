@@ -281,6 +281,7 @@ namespace Hires {
 		std::sort(out.begin(), out.end());
 		return out;
 	}
+
 	bool Assets::has(int source, int shape, int frame, int scale) const {
 		return rows.count(Key(source, shape, frame, scale)) != 0;
 	}

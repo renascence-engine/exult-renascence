@@ -1223,6 +1223,7 @@ void Mui_dialogue::paint_faces(Mui_painter& p) {
 		p.blit_shape(fr, TileRect(in.x + (in.w - w) / 2, in.y + (in.h - h) / 2, w, h), false);
 	}
 }
+
 void Mui_dialogue::paint() {
 	if (!ensure_layers()) {
 		return;

@@ -657,6 +657,7 @@ namespace Hires_overlay {
 		load_assets();
 		return assets.empty() ? nullptr : &assets;
 	}
+
 	void reset() {
 		assets       = Hires::Assets();
 		assets_tried = false;
