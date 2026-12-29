@@ -1,0 +1,59 @@
+# timeout: 300
+# Before and after captures of the hi-res conversation faces (feature/hires-conversation-portraits), 1920x1080, headless.
+# The test set puts the pictures of Hurd and Ivor on the existing face shapes 168 (Stefano's) and 170, as stand-ins, so there
+# is real hi-res art to see; shape 20 has no entry, so it is the game's art through Scale2x/3x. (157 and 158 are not in the retail faces.)
+# Run with hires/shots.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+display 1920 1080
+wait 800
+set-config config/video/hires_overlays/conversation_faces no
+style classic
+conv-show-face 0 168 0
+conv-show-face 1 170 0
+wait 400
+shot ${SHOTS}/1-classic-two-before.png
+conv-end-faces
+conv-show-face 0 20 0
+wait 400
+shot ${SHOTS}/1-classic-face20-before.png
+conv-end-faces
+wait 300
+style ultima
+conv-show-face 0 168 0
+wait 400
+shot ${SHOTS}/2-enhanced-before.png
+conv-end-faces
+style modern
+conv-show-face 0 168 0
+wait 400
+shot ${SHOTS}/3-modern-before.png
+conv-end-faces
+set-config config/video/hires_overlays/conversation_faces yes
+style classic
+conv-show-face 0 168 0
+conv-show-face 1 170 0
+wait 400
+shot ${SHOTS}/1-classic-two-after.png
+conv-end-faces
+conv-show-face 0 20 0
+wait 400
+shot ${SHOTS}/1-classic-face20-after-scale3x.png
+conv-end-faces
+wait 300
+style ultima
+conv-show-face 0 168 0
+wait 400
+shot ${SHOTS}/2-enhanced-after.png
+conv-show-face 1 170 0
+wait 400
+shot ${SHOTS}/2-enhanced-second-speaker-after.png
+conv-end-faces
+style modern
+conv-show-face 0 168 0
+wait 400
+shot ${SHOTS}/3-modern-after.png
+conv-end-faces
+set-config config/video/hires_overlays/conversation_faces no
+style classic

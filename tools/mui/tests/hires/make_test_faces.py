@@ -68,15 +68,25 @@ def synthetic(w, h, seed):
 
 
 def from_image(path, w, h):
+    """The picture scaled to h pixels tall (its own proportions, at most w wide); returns (pal, idx, width)."""
     from PIL import Image
-    im = Image.open(path).convert("RGBA").resize((w, h), Image.LANCZOS)
+    raw = Image.open(path)
+    src = raw.convert("RGBA")
+    if "A" not in raw.getbands():
+        # A picture without an alpha channel (a jpeg): keep the oval, as the game's own faces are ovals.
+        from PIL import ImageDraw
+        mask = Image.new("L", src.size, 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, src.width - 1, src.height - 1), fill=255)
+        src.putalpha(mask)
+    w = min(w, max(1, round(src.width * h / src.height)))
+    im = src.resize((w, h), Image.LANCZOS)
     q = im.convert("RGB").quantize(colors=250, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     raw = q.getpalette()[:750]
     pal = [(raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], 255) for i in range(len(raw) // 3)]
     alpha = im.getchannel("A").tobytes()
     px = q.tobytes()
     idx = bytearray(255 if alpha[i] < 128 else min(px[i], len(pal) - 1) for i in range(w * h))
-    return pal, idx
+    return pal, idx, w
 
 
 def main(argv):
@@ -91,8 +101,8 @@ def main(argv):
         shape, frame, scale = int(f[0]), int(f[1]), int(f[2])
         if img_mode:
             gw, gh, path = int(f[3]), int(f[4]), f[5]
-            pal, idx = from_image(path, gw * scale, gh * scale)
-            rec = sprite_record(gw * scale, gh * scale, pal, idx)
+            pal, idx, sw = from_image(path, gw * scale, gh * scale)
+            rec = sprite_record(sw, gh * scale, pal, idx)
         else:
             gw, gh = 56, 62
             pal, idx = synthetic(gw * scale, gh * scale, k)
