@@ -957,7 +957,7 @@ void Cheat::delete_selected() {
 	if (selected.empty()) {
 		return;
 	}
-	const Map_edit_undo::Step undo_step("delete");
+	const Map_edit_undo::Step             undo_step("delete");
 	const std::vector<Game_object_shared> refused_sel = selected;    // To keep if every object is refused.
 	bool                                  any_deleted = false;
 	while (!selected.empty()) {
