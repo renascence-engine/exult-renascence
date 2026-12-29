@@ -554,3 +554,8 @@ clean-local:
 endif
 # The oracle of the relief rows and their generator (relit_relief_test reads the oracle).
 EXTRA_DIST += tools/sir/relit-sync/relief-dump-v032.txt tools/sir/relit-sync/gen_relief_rows.py
+# Classic-blit skip logic while the lit picture is up (header only).
+check_PROGRAMS += classic_stale_test
+TESTS += classic_stale_test
+classic_stale_test_SOURCES = classic_stale_test.cc imagewin/classic_stale.h
+classic_stale_test_CPPFLAGS = $(AM_CPPFLAGS)
