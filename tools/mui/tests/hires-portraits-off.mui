@@ -7,7 +7,6 @@ inv-gump free-avatar
 pause-world on
 display 960 600
 wait 600
-conv-hires expect-layers 0
 style classic
 talk Stefano
 wait 500
@@ -49,5 +48,4 @@ conv-show-face 1 20 0
 wait 300
 shot ${SHOTS}/off-modern-two.png
 conv-end-faces
-conv-hires expect-layers 0
 style classic

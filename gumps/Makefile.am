@@ -152,6 +152,10 @@ libgumps_la_SOURCES = \
 	Hires_assets.h	\
 	Hires_bars.cc	\
 	Hires_bars.h	\
+	Hires_face.cc	\
+	Hires_face.h	\
+	Hires_face_pass.cc	\
+	Hires_face_pass.h	\
 	Hires_overlay.cc	\
 	Hires_overlay.h	\
 	Face_stats.cc	\

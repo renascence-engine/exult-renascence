@@ -2226,3 +2226,5 @@
 0x1333:How far the season looks go, from the original colours (0%) to the full look (100%). A colour look you choose yourself is used instead of the season looks.
 0x1380:Hi-res overlays
 0x1381:Draw the party health display and the shortcut bar sharp at the screen's resolution: smoothed art, and bars drawn at full detail. Enhanced and Modern only; Classic is not changed.
+0x1480:Hi-res conversation faces
+0x1481:Draw the face in a conversation sharp at the screen's resolution: a hi-res face from the mod when it has one, else the game's face smoothed. All three styles. Off: the original faces.

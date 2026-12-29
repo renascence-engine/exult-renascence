@@ -256,7 +256,7 @@ shaded_speed_test_SOURCES = shaded_speed_test.cc shadedweather.h shadedlight.h
 shaded_speed_test_CPPFLAGS = $(AM_CPPFLAGS)
 npc_slot_test_SOURCES = npc_slot.h npc_slot_test.cc
 npc_slot_test_CPPFLAGS = $(AM_CPPFLAGS)
-hires_overlay_test_SOURCES = gumps/Hires_assets.cc gumps/Hires_assets.h gumps/Hires_bars.cc gumps/Hires_bars.h gumps/Hires_overlay_test.cc
+hires_overlay_test_SOURCES = gumps/Hires_assets.cc gumps/Hires_assets.h gumps/Hires_bars.cc gumps/Hires_bars.h gumps/Hires_face_pass.cc gumps/Hires_face_pass.h gumps/Hires_overlay_test.cc
 hires_overlay_test_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 	\
 	README \

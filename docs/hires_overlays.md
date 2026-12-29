@@ -90,6 +90,7 @@ Run: `tools/mui/tests/frame/hires-overlays.mui` through `run.sh` with `EXULT_UI_
 - Hold repaints: the default start scene animates (water), so the stock HUD repaints in hold too (31-34 times in 244 frames). The option adds no repaint of its own (the same counts within one or two); the native pass runs only when the stock path would have painted.
 - Option off or Classic: one cached bool test per HUD paint; the stock-unchanged proof shows identical pixels.
 
+The conversation face has its own option and doc: `config/video/hires_overlays/conversation_faces`, `docs/hires_conversation_portraits.md` (it reads `faces` rows from the same file, with per-sprite palettes).
 ## Known limits
 - One overlay layer is 8-bit indexed: 192 colours for the art set, 63 made per pass. The bundled sets use 69 and 76. A full set with every face (172 colours for Serpent Isle) still fits; past 192 the tool merges the nearest colours. If hand-cleaned art ever bands, the fallback is a 32-bit layer variant, a shared `imagewin` change that goes back to Kiro first.
 - The HUD's size follows the UI layer settings (`config/video/ui`). With the default fixed UI frame (420x263, "Full") the HUD on a 4K screen is about 10.8 display pixels per game pixel, so the 4x art is resampled up by 2.7 (still far finer than the 10.8x blow-up before). On Auto (James's settings) the ratio is the game area's, 4 at 960x540 on 4K, and the 4x art draws 1:1.

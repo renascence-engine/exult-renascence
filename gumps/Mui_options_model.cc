@@ -412,6 +412,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Hi-res overlays (Hires_overlay.h): the party display and the shortcut bar at the screen's resolution,
 		// in Enhanced and Modern; Classic ignores the key.
 		rows.push_back(on_off("hires_overlays", 0x1380, 0x1381, "config/video/hires_overlays/enabled", Apply::now, "no"));
+		// Hi-res conversation faces (Hires_face.h): all three styles.
+		rows.push_back(on_off(
+				"hires_conversation_faces", 0x1480, 0x1481, "config/video/hires_overlays/conversation_faces", Apply::now, "no"));
 		// The seasons (seasons_core.h) have their data in Serpent Isle only.
 		if (Game::get_game_type() == SERPENT_ISLE) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));
