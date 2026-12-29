@@ -1,5 +1,5 @@
 diff --git a/imagewin/imagewin.cc b/imagewin/imagewin.cc
-index f195b6a..c3db592 100644
+index f195b6a..b83072d 100644
 --- a/imagewin/imagewin.cc
 +++ b/imagewin/imagewin.cc
 @@ -46,6 +46,7 @@ Boston, MA  02111-1307, USA.
@@ -10,7 +10,23 @@ index f195b6a..c3db592 100644
  
  #include <algorithm>
  #include <cmath>
-@@ -2480,8 +2481,12 @@ void Image_window::update_frame(int x, int y, int w, int h, bool for_screenshot)
+@@ -1086,6 +1087,7 @@ void Image_window::show(int x, int y, int w, int h) {
+ 	if (!ready()) {
+ 		return;
+ 	}
++	Relit_probe::Frame probe_frame;
+ 	// While a full-screen scene layer is driving the display, the caller paints
+ 	// into the scene buffer (not the game buffer) and blits via the normal path
+ 	// (show(), palette apply/fade, FLI player). Re-upload the layers each show so
+@@ -1114,6 +1116,7 @@ void Image_window::show(int x, int y, int w, int h) {
+ }
+ 
+ bool Image_window::update_classic(int x, int y, int w, int h, SDL_FRect& fullrect) {
++	Relit_probe::Scope probe_blit(Relit_probe::Blit);
+ 	if (classic_stale) {
+ 		x = y = 0;
+ 		w = get_full_width();
+@@ -2480,8 +2483,12 @@ void Image_window::update_frame(int x, int y, int w, int h, bool for_screenshot)
  		depth_output = &encoded_depth;
  	}
  #endif
@@ -23,7 +39,7 @@ index f195b6a..c3db592 100644
  		// (Framed full screen: the picture's drawn apart, then set on its backdrop.)
  		if (!SDL_SetRenderTarget(screen_renderer, output)) {
  			const char* err = SDL_GetError();
-@@ -2532,9 +2537,14 @@ void Image_window::update_frame(int x, int y, int w, int h, bool for_screenshot)
+@@ -2532,9 +2539,13 @@ void Image_window::update_frame(int x, int y, int w, int h, bool for_screenshot)
  		present_hook(screen_renderer, guard_band - light_margin);
  	}
  	if (!for_screenshot) {
@@ -34,7 +50,6 @@ index f195b6a..c3db592 100644
 -		if (!SDL_RenderPresent(screen_renderer)) {
 +		const bool probe_presented = SDL_RenderPresent(screen_renderer);
 +		Relit_probe::add(Relit_probe::Present, probe_c);
-+		Relit_probe::flush();
 +		if (!probe_presented) {
  			const char* err = SDL_GetError();
  			std::cerr << "SDL_RenderPresent failed: " << (err ? err : "") << std::endl;
@@ -157,10 +172,10 @@ index 97612a9..53e398d 100644
  
 diff --git a/imagewin/relit_probe.h b/imagewin/relit_probe.h
 new file mode 100644
-index 0000000..5935783
+index 0000000..f4240be
 --- /dev/null
 +++ b/imagewin/relit_probe.h
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,72 @@
 +/*
 + *  relit_probe.h - T-10 measurement probe for the Britannia Relit v0.3.2 reference (RELIT_PROBE_BUILD). Not for merging.
 + *
@@ -176,7 +191,7 @@ index 0000000..5935783
 +#	include <SDL3/SDL.h>
 +#	include <iostream>
 +namespace Relit_probe {
-+	enum Slot { Fence, Copy, Pave, Soil, Roof, Maps, Submit, Upload, Trees, Prepare, Draw, Present, Count };
++	enum Slot { Fence, Copy, Pave, Soil, Roof, Maps, Submit, Upload, Trees, Prepare, Draw, Present, Show, Blit, Unlock, RT, Count };
 +	struct State {
 +		int  us[Count] = {};
 +		bool print     = false;
@@ -199,13 +214,31 @@ index 0000000..5935783
 +	inline void add(Slot slot, Uint64 t0) {
 +		st().us[slot] += int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
 +	}
++	// A scope that adds its lifetime to one slot; Frame also prints the line (one per presented show()).
++	struct Scope {
++		Slot   slot;
++		Uint64 t0;
++		explicit Scope(Slot s) : slot(s), t0(SDL_GetPerformanceCounter()) {}
++		~Scope() {
++			add(slot, t0);
++		}
++	};
++	inline void flush();
++	struct Frame {
++		Uint64 t0 = SDL_GetPerformanceCounter();
++		~Frame() {
++			add(Show, t0);
++			flush();
++		}
++	};
 +	inline void flush() {
 +		State& s = st();
 +		if (s.print) {
 +			std::cout << "[probe] " << SDL_GetTicks() << " fence " << s.us[Fence] << " copy " << s.us[Copy] << " pave " << s.us[Pave]
 +					  << " soil " << s.us[Soil] << " roof " << s.us[Roof] << " maps " << s.us[Maps] << " submit " << s.us[Submit]
 +					  << " upload " << s.us[Upload] << " trees " << s.us[Trees] << " prepare " << s.us[Prepare] << " draw "
-+					  << s.us[Draw] << " present " << s.us[Present] << std::endl;
++					  << s.us[Draw] << " present " << s.us[Present] << " show " << s.us[Show] << " blit " << s.us[Blit] << " unlock "
++					  << s.us[Unlock] << " rt " << s.us[RT] << std::endl;
 +		}
 +		for (int& v : s.us) {
 +			v = 0;

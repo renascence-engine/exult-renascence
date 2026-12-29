@@ -12,7 +12,7 @@
 #	include <SDL3/SDL.h>
 #	include <iostream>
 namespace Relit_probe {
-	enum Slot { Fence, Copy, Pave, Soil, Roof, Maps, Submit, Upload, Trees, Prepare, Draw, Present, Count };
+	enum Slot { Fence, Copy, Pave, Soil, Roof, Maps, Submit, Upload, Trees, Prepare, Draw, Present, Show, Blit, Unlock, RT, Count };
 	struct State {
 		int  us[Count] = {};
 		bool print     = false;
@@ -35,13 +35,31 @@ namespace Relit_probe {
 	inline void add(Slot slot, Uint64 t0) {
 		st().us[slot] += int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
 	}
+	// A scope that adds its lifetime to one slot; Frame also prints the line (one per presented show()).
+	struct Scope {
+		Slot   slot;
+		Uint64 t0;
+		explicit Scope(Slot s) : slot(s), t0(SDL_GetPerformanceCounter()) {}
+		~Scope() {
+			add(slot, t0);
+		}
+	};
+	inline void flush();
+	struct Frame {
+		Uint64 t0 = SDL_GetPerformanceCounter();
+		~Frame() {
+			add(Show, t0);
+			flush();
+		}
+	};
 	inline void flush() {
 		State& s = st();
 		if (s.print) {
 			std::cout << "[probe] " << SDL_GetTicks() << " fence " << s.us[Fence] << " copy " << s.us[Copy] << " pave " << s.us[Pave]
 					  << " soil " << s.us[Soil] << " roof " << s.us[Roof] << " maps " << s.us[Maps] << " submit " << s.us[Submit]
 					  << " upload " << s.us[Upload] << " trees " << s.us[Trees] << " prepare " << s.us[Prepare] << " draw "
-					  << s.us[Draw] << " present " << s.us[Present] << std::endl;
+					  << s.us[Draw] << " present " << s.us[Present] << " show " << s.us[Show] << " blit " << s.us[Blit] << " unlock "
+					  << s.us[Unlock] << " rt " << s.us[RT] << std::endl;
 		}
 		for (int& v : s.us) {
 			v = 0;

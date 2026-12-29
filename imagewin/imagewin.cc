@@ -1138,6 +1138,9 @@ void Image_window::show(int x, int y, int w, int h) {
 	if (!ready()) {
 		return;
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::Frame probe_frame;
+#endif
 	// While a full-screen scene layer is driving the display, the caller paints
 	// into the scene buffer (not the game buffer) and blits via the normal path
 	// (show(), palette apply/fade, FLI player). Re-upload the layers each show so
@@ -1157,6 +1160,13 @@ void Image_window::show(int x, int y, int w, int h) {
 	if (!ibuf->clip(srcx, srcy, w, h, x, y)) {
 		return;
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	if (RELIT_PROBE_OFF("RELIT_PROBE_SKIPCLASSIC") && lighting && Light_frame::get().enabled && !gbuffer_store.empty()) {
+		SDL_FRect none = {0, 0, float(get_full_width()), float(get_full_height())};    // (Timing only: the lit frame never reads it.)
+		UpdateRect(&none, &none, false, true);
+		return;
+	}
+#endif
 	x -= get_start_x();
 	y -= get_start_y();
 
@@ -1213,6 +1223,9 @@ void Image_window::show(int x, int y, int w, int h) {
 		h                   = buffer_h;
 		mark_all_layers_dirty();
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	const Uint64 probe_blit0 = Relit_probe::now();
+#endif
 	// Create temporary display_surface from screen_texture;
 	SDL_Surface* display_surface;
 
@@ -1374,7 +1387,14 @@ void Image_window::show(int x, int y, int w, int h) {
 		inter_surface = nullptr;
 	}
 	// Unlocking the texture destroys display_surface
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Blit, probe_blit0);
+	const Uint64 probe_unlock0 = Relit_probe::now();
+#endif
 	SDL_UnlockTexture(screen_texture);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Unlock, probe_unlock0);
+#endif
 	UpdateRect(&dirtyrect, &fullrect, false);
 
 	const char* err = SDL_GetError();
@@ -2742,7 +2762,14 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 				SDL_ClearError();
 			}
 
-			if (!already_updated && !SDL_RenderTexture(screen_renderer, screen_texture, dirtyRect, dirtyRect)) {
+#ifdef RELIT_CAPTURE_SHIM
+			const Uint64 probe_rt0 = Relit_probe::now();
+#endif
+			const bool probe_rt_ok = already_updated || SDL_RenderTexture(screen_renderer, screen_texture, dirtyRect, dirtyRect);
+#ifdef RELIT_CAPTURE_SHIM
+			Relit_probe::add(Relit_probe::RT, probe_rt0);
+#endif
+			if (!probe_rt_ok) {
 				const char* err = SDL_GetError();
 				std::cerr << "SDL_RenderTexture(screen_renderer, screen_texture, srcRect, srcRect) failed: " << (err ? err : "")
 						  << std::endl;
@@ -2814,7 +2841,6 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 		Relit_probe::st().us[Relit_probe::Prepare] = stall_prepare_us;
 		Relit_probe::st().us[Relit_probe::Draw]    = stall_draw_us;
 		Relit_probe::st().us[Relit_probe::Present] = stall_present_us;
-		Relit_probe::flush();
 		if (stall_prepare_us + stall_draw_us + stall_present_us > 200000) {
 			std::cout << "[stall] " << SDL_GetTicks() << " prepare " << stall_prepare_us << " draw " << stall_draw_us << " present "
 					  << stall_present_us << std::endl;
