@@ -115,6 +115,17 @@ static void test_invalid_corpus() {
 	CHECK(!validate(S({0xE4, 0xB8})));
 	CHECK(!validate(S({'a', 0xFF})));
 	CHECK(validate(S({0xEF, 0xBF, 0xBD})));
+	// Truncated 4-byte sequences are invalid, even though their prefix is three bytes long.
+	CHECK(!validate(S({0xF0, 0x90, 0x80, 'A'})));
+	CHECK(!validate(S({0xF0, 0x90, 0x80})));
+	CHECK(!validate(S({0xF4, 0x8F, 0xBF, 'A'})));
+	CHECK(count(S({0xF0, 0x90, 0x80, 'A'})) == 2);
+	CHECK(count(S({0xF4, 0x8F, 0xBF})) == 1);
+	// An invalid prefix is a base character: a following combining mark attaches to it.
+	CHECK(cluster_next(S({0xF0, 0x90, 0x80, 'A'}), 0) == 3);
+	CHECK(cluster_next(S({0xF0, 0x90, 0x80, 0xCC, 0x81}), 0) == 5);
+	// An invalid prefix is never an extender.
+	CHECK(cluster_next(S({'a', 0xF0, 0x90, 0x80, 0xCC, 0x81}), 0) == 1);
 	// Encoding refuses surrogates and out-of-range values.
 	std::string out;
 	encode(0xD800, out);

@@ -20,6 +20,10 @@
 #include <iterator>
 
 namespace Text_utf8 {
+	// True when decode_one returned U+FFFD for a genuine EF BF BD, not for an invalid sequence.
+	static bool is_invalid(std::string_view text, size_t pos, char32_t cp, size_t length) {
+		return cp == replacement && !(length == 3 && text.compare(pos, 3, "\xEF\xBF\xBD") == 0);
+	}
 	char32_t decode_one(std::string_view text, size_t pos, size_t& length) {
 		const auto byte = [&](size_t i) {
 			return static_cast<unsigned char>(text[i]);
@@ -125,8 +129,7 @@ namespace Text_utf8 {
 		for (size_t pos = 0; pos < text.size();) {
 			size_t         length;
 			const char32_t cp = decode_one(text, pos, length);
-			// A real U+FFFD is three bytes; an invalid sequence reports it with another length.
-			if (cp == replacement && length != 3) {
+			if (is_invalid(text, pos, cp, length)) {
 				return false;
 			}
 			pos += length;
@@ -222,7 +225,7 @@ namespace Text_utf8 {
 		}
 		while (pos < text.size()) {
 			const char32_t cp = decode_one(text, pos, length);
-			if (cp == replacement && length != 3) {
+			if (is_invalid(text, pos, cp, length)) {
 				break;    // An invalid byte is never an extender.
 			}
 			if (!is_cluster_extender(cp)) {
