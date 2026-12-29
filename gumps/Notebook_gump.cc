@@ -979,7 +979,8 @@ void Notebook_gump::read_auto_text() {
 				reader.get_global_section_strings(auto_text);
 			}
 		} else {
-			const str_int_pair& resource = game->get_resource("config/autonotes");
+			const bool          portuguese = Game::get_game_message_language() == Game_Language::PORTUGUESE;
+			const str_int_pair& resource   = game->get_resource(portuguese ? "config/autonotes_pt" : "config/autonotes");
 			IExultDataSource    notesfile(resource.str, resource.num);
 			if (notesfile.good()) {
 				cout << "Loading default autonotes" << endl;

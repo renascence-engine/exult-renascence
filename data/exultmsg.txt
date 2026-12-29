@@ -220,6 +220,7 @@
 0x5D8:Built-in fonts:
 0x5D9:Original
 0x5DA:Serif
+0x5DC:Portuguese
 
 # Gamemenu_gump.cc
 0x5E0:Load/Save Game
@@ -537,6 +538,8 @@
 0x771: Terrain-Editing Done
 0x772: Terrain-Editing Enabled
 0x773: Map #
+# cheat.cc
+0x774: Terrain objects can only be changed in Edit terrain mode
 
 #keys.cc - Action description strings
 #VOLUME_MIXER
@@ -2308,3 +2311,27 @@
 0x1414:Nothing to undo
 0x1415:Nothing to redo
 0x1416:That edit can't be undone, so the undo history is cleared
+
+#Newfile_gump.cc, File_gump.cc
+0xB20:Okay to write over existing saved game?
+0xB21:Okay to delete saved game?
+0xB22:Okay to load over your current game?
+0xB23:Quick Save
+0xB24:Empty Slot
+0xB25:Unreadable
+0xB26:Savegame
+0xB27:No Info
+
+#ucinternal.cc
+# Conversation answer chosen by the Escape key, besides "bye".
+# Must be exactly the word used for "bye" in a translated usecode.
+0xB28:bye
+
+#cheat_screen_actors.cc
+0xB29:Schedules:
+
+#AudioOptions_gump.cc
+0xB2A:None
+
+#Newfile_gump.cc
+0xB2B:No Screenshot

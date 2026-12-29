@@ -46,6 +46,7 @@
 #include "ignore_unused_variable_warning.h"
 #include "shadedweather.h"
 #include "shapeinf.h"
+#include "text_effect_ticks.h"
 #include "ucmachine.h"
 #include "weaponinf.h"
 #include "weatherdrops.h"
@@ -1297,6 +1298,10 @@ void Text_effect::init() {
 	//   when paused.
 	width  = 8 + sman->get_text_width(0, msg.c_str());
 	height = 8 + sman->get_text_height(0);
+	// Optional longer stay, scaled by length; the default 100 is the stock 10 ticks.
+	int percent = Text_effect_ticks::stock_percent;
+	config->value("config/gameplay/text_effect_duration", percent, Text_effect_ticks::stock_percent);
+	end_ticks = Text_effect_ticks::Ticks(static_cast<int>(msg.size()), percent);
 	add_dirty();    // Force first paint.
 	// Start immediately.
 	gwin->get_tqueue()->add(Game::get_ticks(), this);
@@ -1346,7 +1351,7 @@ void Text_effect::handle_event(
 		uintptr       udata       // Ignored.
 ) {
 	ignore_unused_variable_warning(curtime, udata);
-	if (++num_ticks == 10) {    // About 1-2 seconds.
+	if (++num_ticks == end_ticks) {    // Stock 10: about 1-2 seconds.
 		// All done.
 		add_dirty();
 		eman->remove_text_effect(this);
