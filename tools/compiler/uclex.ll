@@ -226,6 +226,81 @@ static int Integer_literal(const char* text, int base) {
 }
 
 /*
+ *	Return the length of the valid UTF-8 sequence at the start of [from, end),
+ *	or 0 if the bytes there do not start a valid sequence. ASCII (including
+ *	control characters, which the official translations use as frame bytes)
+ *	is always valid. Overlong forms, surrogates and values above U+10FFFF are
+ *	not.
+ */
+static size_t Utf8_sequence_length(const unsigned char* from, const unsigned char* end) {
+	const unsigned char lead = *from;
+	if (lead < 0x80) {
+		return 1;
+	}
+	size_t        count;
+	unsigned char low = 0x80;    // Allowed range of the first continuation byte.
+	unsigned char high = 0xBF;
+	if (lead >= 0xC2 && lead <= 0xDF) {
+		count = 2;
+	} else if (lead >= 0xE0 && lead <= 0xEF) {
+		count = 3;
+		if (lead == 0xE0) {
+			low = 0xA0;
+		} else if (lead == 0xED) {
+			high = 0x9F;
+		}
+	} else if (lead >= 0xF0 && lead <= 0xF4) {
+		count = 4;
+		if (lead == 0xF0) {
+			low = 0x90;
+		} else if (lead == 0xF4) {
+			high = 0x8F;
+		}
+	} else {
+		return 0;
+	}
+	if (static_cast<size_t>(end - from) < count || from[1] < low || from[1] > high) {
+		return 0;
+	}
+	for (size_t i = 2; i < count; ++i) {
+		if ((from[i] & 0xC0) != 0x80) {
+			return 0;
+		}
+	}
+	return count;
+}
+/*
+ *	Report every byte of a string literal that is not valid UTF-8 (issue #979).
+ *	'from' follows the opening quote; the literal ends at its closing quote.
+ *
+ *	Output:	true if the literal is valid.
+ */
+static bool Validate_string_utf8(const char* from, const Uc_location& token_location) {
+	const char* begin = from - 1;    // Include the opening quote in offsets.
+	const char* end   = from;
+	while (*end && *end != '\"') {
+		if (*end == '\\' && end[1]) {
+			++end;    // The escaped byte is part of the literal too.
+		}
+		++end;
+	}
+	bool valid = true;
+	while (from < end) {
+		const size_t length = Utf8_sequence_length(
+				reinterpret_cast<const unsigned char*>(from), reinterpret_cast<const unsigned char*>(end));
+		if (length == 0) {
+			valid = false;
+			token_location.at_offset(begin, from - begin, 1)
+					.error("invalid UTF-8 byte 0x%02X in string literal; source files must be UTF-8",
+						   static_cast<unsigned>(static_cast<unsigned char>(*from)));
+			++from;    // Resynchronise on the next byte.
+		} else {
+			from += length;
+		}
+	}
+	return valid;
+}
+/*
  *	Make a copy of a string, interpreting '\' codes.
  *
  *	Output:	->allocated string.
@@ -236,6 +311,7 @@ char* Handle_string(
 		size_t      length) {
 	const Uc_location token_location;
 	const char* begin = from - 1; // Include the opening quote in offsets.
+	Validate_string_utf8(from, token_location);
 	char* to  = new char[length];    // (Bigger than needed.)
 	char* str = to;
 
