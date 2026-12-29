@@ -513,6 +513,12 @@ TESTS = text_effect_ticks_test
 text_effect_ticks_test_SOURCES = text_effect_ticks.h text_effect_ticks_test.cc
 text_effect_ticks_test_CPPFLAGS = $(AM_CPPFLAGS)
 BUILT_SOURCES=gitinfo.h
+# Unit tests (make check). serial-tests avoids needing automake's test-driver.
+AUTOMAKE_OPTIONS = serial-tests
+check_PROGRAMS = conversation_text_test
+TESTS = conversation_text_test
+conversation_text_test_SOURCES = conversation_text_test.cc
+conversation_text_test_CPPFLAGS = $(AM_CPPFLAGS)
 
 CLEANFILES = gitinfo.h *~
 
