@@ -192,3 +192,83 @@
 :C394/O
 
 %%endsection
+%%section runes
+#	Format
+#		:UTF-8 Hex Byte/font byte
+#	Rune fonts draw Latin letters and a few symbols as runes. This maps Unicode runic characters to the byte
+#	that draws them, for text shown in a rune font (issue #980; the table is marzojr's runes.txt). It is not
+#	applied to other text: translate_utf8_to_font_hex() does not read this section.
+#	The escapes \{th} \{ee} \{ng} \{ea} \{st} \{dot} of ucc give the same bytes as the runes for ( ) * + , |.
+# ᚫ U+16AB RUNIC LETTER AESC -> a
+:E19AAB/61
+# ᛒ U+16D2 RUNIC LETTER BERKANAN BEORC BJARKAN B -> b
+:E19B92/62
+# ᚳ U+16B3 RUNIC LETTER CEN -> c
+:E19AB3/63
+# ᛞ U+16DE RUNIC LETTER DAGAZ DAEG D -> d
+:E19B9E/64
+# ᛖ U+16D6 RUNIC LETTER EHWAZ EH E -> e
+:E19B96/65
+# ᚠ U+16A0 RUNIC LETTER FEHU FEOH FE F -> f
+:E19AA0/66
+# ᚷ U+16B7 RUNIC LETTER GEBO GYFU G -> g
+:E19AB7/67
+# ᚹ U+16B9 RUNIC LETTER WUNJO WYNN W -> h
+:E19AB9/68
+# ᛁ U+16C1 RUNIC LETTER ISAZ IS ISS I -> i
+:E19B81/69
+# ᛳ U+16F3 RUNIC LETTER OO -> j
+:E19BB3/6A
+# Ⱇ U+2C17 GLAGOLITIC CAPITAL LETTER FRITU -> j
+:E2B097/6A
+# ᛱ U+16F1 RUNIC LETTER K -> k
+:E19BB1/6B
+# ᛷ U+16F7 RUNIC LETTER FRANKS CASKET AC -> k
+:E19BB7/6B
+# ᛚ U+16DA RUNIC LETTER LAUKAZ LAGU LOGR L -> l
+:E19B9A/6C
+# ᛗ U+16D7 RUNIC LETTER MANNAZ MAN M -> m
+:E19B97/6D
+# ᚾ U+16BE RUNIC LETTER NAUDIZ NYD NAUD N -> n
+:E19ABE/6E
+# ᚩ U+16A9 RUNIC LETTER OS O -> o
+:E19AA9/6F
+# ᛕ U+16D5 RUNIC LETTER OPEN-P -> p
+:E19B95/70
+# ᚴ U+16B4 RUNIC LETTER KAUN K -> q
+:E19AB4/71
+# ᚱ U+16B1 RUNIC LETTER RAIDO RAD REID R -> r
+:E19AB1/72
+# ᛋ U+16CB RUNIC LETTER SIGEL LONG-BRANCH-SOL S -> s
+:E19B8B/73
+# ᛏ U+16CF RUNIC LETTER TIWAZ TIR TYR T -> t
+:E19B8F/74
+# ᚢ U+16A2 RUNIC LETTER URUZ UR U -> u
+:E19AA2/75
+# 𐌡 U+10321 OLD ITALIC NUMERAL FIVE -> v
+:F0908CA1/76
+# ᚻ U+16BB RUNIC LETTER HAEGL H -> w
+:E19ABB/77
+# ᛣ U+16E3 RUNIC LETTER CALC -> x
+:E19BA3/78
+# ᚥ U+16A5 RUNIC LETTER W -> y
+:E19AA5/79
+# ᛉ U+16C9 RUNIC LETTER ALGIZ EOLHX -> z
+:E19B89/7A
+# ᚦ U+16A6 RUNIC LETTER THURISAZ THURS THORN -> (
+:E19AA6/28
+# ᛝ U+16DD RUNIC LETTER ING -> )
+:E19B9D/29
+# ᛟ U+16DF RUNIC LETTER OTHALAN ETHEL O -> *
+:E19B9F/2A
+# ᛠ U+16E0 RUNIC LETTER EAR -> +
+:E19BA0/2B
+# ᛥ U+16E5 RUNIC LETTER STAN -> ,
+:E19BA5/2C
+# · U+00B7 MIDDLE DOT -> |
+:C2B7/7C
+# ᛫ U+16EB RUNIC SINGLE PUNCTUATION -> |
+:E19BAB/7C
+# ᛬ U+16EC RUNIC MULTIPLE PUNCTUATION -> :
+:E19BAC/3A
+%%endsection

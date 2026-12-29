@@ -21,6 +21,7 @@
 #include "databuf.h"
 #include "exult_flx.h"
 #include "fnames.h"
+#include "font_map_runes.h"
 #include "msgfile.h"
 #include "utils.h"
 
@@ -36,6 +37,8 @@ using std::endl;
 
 static std::unordered_map<std::string, std::string> utf8_to_font_special;
 static std::unordered_map<std::string, std::string> utf8_to_font_ascii;
+// Runic characters to rune-font bytes (the "runes" section); read only by translate_runes_to_font_hex().
+static Font_map_runes::Table utf8_to_font_runes;
 // Reverse lookup of utf8_to_font_special, indexed by font byte. Each entry is
 // a NUL-terminated UTF-8 sequence (max 4 bytes + NUL). Empty first byte means
 // "no mapping".
@@ -101,6 +104,9 @@ static void ensure_font_maps_loaded() {
 			std::string key                    = hex_to_bytes({s.data(), slash});
 			utf8_to_font_ascii[std::move(key)] = s.substr(slash + 1);
 		}
+		// runes section: entries are  <UTF8HEX>/<HEXBYTE>  e.g. E19AAB/61
+		reader.get_section_strings("runes", strings);
+		Font_map_runes::parse(strings, utf8_to_font_runes);
 	};
 
 	// Base font map: always loaded from exult.flx.
@@ -177,6 +183,11 @@ size_t translate_font_hex_to_utf8(unsigned char font_byte, char out[FONT_MAP_MAX
 	out[0] = static_cast<char>(font_byte);
 	out[1] = '\0';
 	return 1;
+}
+
+void translate_runes_to_font_hex(std::string& text) {
+	ensure_font_maps_loaded();
+	Font_map_runes::translate(utf8_to_font_runes, text);
 }
 
 void init_font_map() {
