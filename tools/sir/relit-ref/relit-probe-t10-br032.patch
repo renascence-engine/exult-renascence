@@ -1,0 +1,217 @@
+diff --git a/imagewin/imagewin.cc b/imagewin/imagewin.cc
+index f195b6a..c3db592 100644
+--- a/imagewin/imagewin.cc
++++ b/imagewin/imagewin.cc
+@@ -46,6 +46,7 @@ Boston, MA  02111-1307, USA.
+ #include "perf.h"
+ #include "screenframe.h"
+ #include "rgbd_export.h"
++#include "relit_probe.h"
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -2480,8 +2481,12 @@ void Image_window::update_frame(int x, int y, int w, int h, bool for_screenshot)
+ 		depth_output = &encoded_depth;
+ 	}
+ #endif
++	const Uint64 probe_a = Relit_probe::now();
++	Uint64       probe_b = probe_a;
+ 	{
+ 		const bool lit = prepare_lit();
++		Relit_probe::add(Relit_probe::Prepare, probe_a);
++		probe_b = Relit_probe::now();
+ 		// (Framed full screen: the picture's drawn apart, then set on its backdrop.)
+ 		if (!SDL_SetRenderTarget(screen_renderer, output)) {
+ 			const char* err = SDL_GetError();
+@@ -2532,9 +2537,14 @@ void Image_window::update_frame(int x, int y, int w, int h, bool for_screenshot)
+ 		present_hook(screen_renderer, guard_band - light_margin);
+ 	}
+ 	if (!for_screenshot) {
++		Relit_probe::add(Relit_probe::Draw, probe_b);
++		const Uint64 probe_c = Relit_probe::now();
+ 		auto perfcounter_srp = PerformanceTimer::GetScopedPerfTimer(__func__, " SDL_RenderPresent");
+ 		Screen_frame::get().present(screen_renderer);
+-		if (!SDL_RenderPresent(screen_renderer)) {
++		const bool probe_presented = SDL_RenderPresent(screen_renderer);
++		Relit_probe::add(Relit_probe::Present, probe_c);
++		Relit_probe::flush();
++		if (!probe_presented) {
+ 			const char* err = SDL_GetError();
+ 			std::cerr << "SDL_RenderPresent failed: " << (err ? err : "") << std::endl;
+ 			SDL_ClearError();
+diff --git a/imagewin/lightrender.cc b/imagewin/lightrender.cc
+index 97612a9..53e398d 100644
+--- a/imagewin/lightrender.cc
++++ b/imagewin/lightrender.cc
+@@ -30,6 +30,7 @@
+ #include "relief/effect-depth.h"
+ #include "relief/mountain-depth.h"
+ #include "relief/soil.h"
++#include "relit_probe.h"
+ #include "listfiles.h"
+ #include "utils.h"
+ 
+@@ -1486,14 +1487,18 @@ bool Light_renderer::upload(
+ 	// Hidden windows have no swapchain to pace submissions. Wait for the
+ 	// previous upload (queued after the preceding frame) before cycling
+ 	// buffers again. The current frame can still overlap GPU rendering.
++	const Uint64 probe_u0 = Relit_probe::now();
++	Uint64       probe_t  = probe_u0;
+ 	if (hidden_upload) {
+-		const bool ready = SDL_WaitForGPUFences(device, true, &hidden_upload, 1);
++		const bool ready = RELIT_PROBE_OFF("RELIT_PROBE_NOFENCE") ? true : SDL_WaitForGPUFences(device, true, &hidden_upload, 1);
+ 		SDL_ReleaseGPUFence(device, hidden_upload);
+ 		hidden_upload = nullptr;
+ 		if (!ready) {
+ 			return false;
+ 		}
+ 	}
++	Relit_probe::add(Relit_probe::Fence, probe_t);
++	probe_t = Relit_probe::now();
+ 	const size_t index_size = align16(size_t(width) * height);
+ 	const size_t plane_size = align16(size_t(width) * height * 4);
+ 	auto*        dst        = static_cast<uint8*>(SDL_MapGPUTransferBuffer(device, transfer, true));
+@@ -1510,11 +1515,13 @@ bool Light_renderer::upload(
+ 		std::memcpy(plane_dst[0] + size_t(y) * width * 4, surface_plane + size_t(y) * surface->pitch, size_t(width) * 4);
+ 		std::memcpy(plane_dst[1] + size_t(y) * width * 4, normal_plane + size_t(y) * surface->pitch, size_t(width) * 4);
+ 	}
++	Relit_probe::add(Relit_probe::Copy, probe_t);
++	probe_t = Relit_probe::now();
+ 	// Strip temporary floor tags only from the upload copy. The soil
+ 	// pass still reads the originals, including their neighbouring tiles.
+ 	const auto& terrain = Light_frame::get();
+ 	bool have_range = false;
+-	for (int y = 0; y < height; ++y) {
++	for (int y = 0; y < height && !RELIT_PROBE_OFF("RELIT_PROBE_NOPAVE"); ++y) {
+ 		for (int x = 0; x < width; ++x) {
+ 			const int  i     = y * surface->pitch + x;
+ 			if (packed_effects && !have_range && relit::mountain_pixel(surface_plane[i])) {
+@@ -1542,6 +1549,8 @@ bool Light_renderer::upload(
+ 			}
+ 		}
+ 	}
++	Relit_probe::add(Relit_probe::Pave, probe_t);
++	probe_t = Relit_probe::now();
+ 	// The red channel is always the effect index. Only depth exports need
+ 	// the extra channels. Clear them even on terrain cache hits and water.
+ 	uint8*       fdst        = dst + index_size + 2 * plane_size;
+@@ -1563,15 +1572,23 @@ bool Light_renderer::upload(
+ 			relit::stamp_effect(fdst, width, height, origin_x, origin_y, stamp, normal_plane, surface->pitch);
+ 		}
+ 	}
+-	relit::soil_relief(
+-			packed_effects ? fdst : nullptr, plane_dst[1], surface_plane, normal_plane, pixels, albedo, surface->pitch, width, height,
+-			int(terrain.world_x) - origin_x, int(terrain.world_y) - origin_y, terrain.on(Light_frame::Fx_detail));
++	Relit_probe::add(Relit_probe::Copy, probe_t);
++	probe_t = Relit_probe::now();
++	if (!RELIT_PROBE_OFF("RELIT_PROBE_NOSOIL"))
++		relit::soil_relief(
++				packed_effects ? fdst : nullptr, plane_dst[1], surface_plane, normal_plane, pixels, albedo, surface->pitch, width, height,
++				int(terrain.world_x) - origin_x, int(terrain.world_y) - origin_y, terrain.on(Light_frame::Fx_detail));
++	Relit_probe::add(Relit_probe::Soil, probe_t);
++	probe_t = Relit_probe::now();
+ 	if (have_range) {
+ 		static thread_local relit::MountainDepth mountains;
+ 		mountains.tune(SDL_getenv("RELIT_MOUNTAIN_FILE"));
+ 		mountains.apply(fdst, surface_plane, pixels, albedo, surface->pitch, width, height);
+ 	}
+-	roof_lighting.apply(plane_dst[0], plane_dst[1], width, height, origin_x, origin_y, surface_plane, surface->pitch, pixels, albedo);
++	if (!RELIT_PROBE_OFF("RELIT_PROBE_NOROOF"))
++		roof_lighting.apply(plane_dst[0], plane_dst[1], width, height, origin_x, origin_y, surface_plane, surface->pitch, pixels, albedo);
++	Relit_probe::add(Relit_probe::Roof, probe_t);
++	probe_t = Relit_probe::now();
+ 	uint8* cdst = fdst + effect_size;
+ 	for (int y = 0; y < height; y++) {
+ 		std::memcpy(cdst + size_t(y) * width * 4, ceiling_plane + size_t(y) * surface->pitch, size_t(width) * 4);
+@@ -1698,12 +1715,19 @@ bool Light_renderer::upload(
+ 	region.texture = river_tex;
+ 	SDL_UploadToGPUTexture(pass, &src, &region, true);
+ 	SDL_EndGPUCopyPass(pass);
++	Relit_probe::add(Relit_probe::Maps, probe_t);
++	probe_t = Relit_probe::now();
+ 	SDL_Window* window = SDL_GetRenderWindow(renderer);
++	bool        probe_ok;
+ 	if (!window || (SDL_GetWindowFlags(window) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED))) {
+ 		hidden_upload = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+-		return hidden_upload != nullptr;
++		probe_ok      = hidden_upload != nullptr;
++	} else {
++		probe_ok = SDL_SubmitGPUCommandBuffer(cmd);
+ 	}
+-	return SDL_SubmitGPUCommandBuffer(cmd);
++	Relit_probe::add(Relit_probe::Submit, probe_t);
++	Relit_probe::add(Relit_probe::Upload, probe_u0);
++	return probe_ok;
+ }
+ 
+ // Render a pass over the whole of its target with the current uniforms.
+@@ -2815,7 +2839,8 @@ bool Light_renderer::draw(const SDL_FRect* dst, bool* encoded_depth, const std::
+ 	SDL_RenderTexture(renderer, wet, nullptr, nullptr);
+ 	// Use the same switch as post.frag so it never samples stale cues.
+ 	if (!(skip & 4) && (u.depth_cue[0] != 0.0f || u.depth_cue[1] > 0.0f)) {
+-		run_pass(depth);
++		if (!RELIT_PROBE_OFF("RELIT_PROBE_NODEPTH"))
++			run_pass(depth);
+ 	}
+ 	SDL_SetRenderTarget(renderer, window);
+ 
+diff --git a/imagewin/relit_probe.h b/imagewin/relit_probe.h
+new file mode 100644
+index 0000000..5935783
+--- /dev/null
++++ b/imagewin/relit_probe.h
+@@ -0,0 +1,54 @@
++/*
++ *  relit_probe.h - T-10 measurement probe for the Britannia Relit v0.3.2 reference (RELIT_PROBE_BUILD). Not for merging.
++ *
++ *  Built only with -DRELIT_CAPTURE_SHIM, like relit_shim.h. With RELIT_PROBE=1 it prints one `[probe]` line per
++ *  presented frame (microseconds spent in each slot, summed over the frame). RELIT_PROBE_NO<X>=1 switches a stage
++ *  off for timing (the picture is wrong then; never used for the gate): NOFENCE, NOSOIL, NOROOF, NOPAVE, NODEPTH.
++ *  SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#define RELIT_PROBE_BUILD 1
++#ifndef RELIT_PROBE_H
++#define RELIT_PROBE_H
++#if 1
++#	include <SDL3/SDL.h>
++#	include <iostream>
++namespace Relit_probe {
++	enum Slot { Fence, Copy, Pave, Soil, Roof, Maps, Submit, Upload, Trees, Prepare, Draw, Present, Count };
++	struct State {
++		int  us[Count] = {};
++		bool print     = false;
++	};
++	inline bool env(const char* name) {
++		const char* v = SDL_getenv(name);
++		return v && *v && *v != '0';
++	}
++	inline State& st() {
++		static State s = [] {
++			State x;
++			x.print = env("RELIT_PROBE");
++			return x;
++		}();
++		return s;
++	}
++	inline Uint64 now() {
++		return SDL_GetPerformanceCounter();
++	}
++	inline void add(Slot slot, Uint64 t0) {
++		st().us[slot] += int((SDL_GetPerformanceCounter() - t0) * 1000000 / SDL_GetPerformanceFrequency());
++	}
++	inline void flush() {
++		State& s = st();
++		if (s.print) {
++			std::cout << "[probe] " << SDL_GetTicks() << " fence " << s.us[Fence] << " copy " << s.us[Copy] << " pave " << s.us[Pave]
++					  << " soil " << s.us[Soil] << " roof " << s.us[Roof] << " maps " << s.us[Maps] << " submit " << s.us[Submit]
++					  << " upload " << s.us[Upload] << " trees " << s.us[Trees] << " prepare " << s.us[Prepare] << " draw "
++					  << s.us[Draw] << " present " << s.us[Present] << std::endl;
++		}
++		for (int& v : s.us) {
++			v = 0;
++		}
++	}
++}    // namespace Relit_probe
++#	define RELIT_PROBE_OFF(name) ([] { static const bool v = Relit_probe::env(name); return v; }())
++#endif
++#endif

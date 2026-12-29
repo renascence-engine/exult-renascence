@@ -88,6 +88,7 @@
 // A shader in each form this build has it in, for make_shader.
 #define SHADER(name) name##_frag_spv, sizeof(name##_frag_spv), SHADER_MSL(name), SHADER_METALLIB(name)
 
+#include "relit_probe.h"
 #include "relit_shim.h"
 
 #include <SDL3/SDL.h>
@@ -1587,6 +1588,10 @@ bool Light_renderer::upload(
 		const unsigned char* roofs, const unsigned char* heights, const unsigned char* desert, bool raised, const uint16* leaves,
 		const Light_frame::Woodland* woodland, const unsigned char* prints, const unsigned char* rivers,
 		const Roof_lighting& roof_lighting, int origin_x, int origin_y) {
+#ifdef RELIT_CAPTURE_SHIM
+	const Uint64 probe_u0 = Relit_probe::now();
+	Uint64       probe_t  = probe_u0;
+#endif
 	const size_t index_size = align16(size_t(width) * height);
 	const size_t plane_size = align16(size_t(width) * height * 4);
 	auto*        dst        = static_cast<uint8*>(SDL_MapGPUTransferBuffer(device, transfer, true));
@@ -1603,11 +1608,20 @@ bool Light_renderer::upload(
 		std::memcpy(plane_dst[0] + size_t(y) * width * 4, surface_plane + size_t(y) * surface->pitch, size_t(width) * 4);
 		std::memcpy(plane_dst[1] + size_t(y) * width * 4, normal_plane + size_t(y) * surface->pitch, size_t(width) * 4);
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Copy, probe_t);
+	probe_t = Relit_probe::now();
+#endif
 	// Strip temporary floor tags only from the upload copy. The soil pass still reads the originals, including their
 	// neighbouring tiles. (Britannia Relit v0.3.2, GPL-2.0-or-later; changed from it: with no packed effects texture
 	// here, the cobbles always take the shader's bump and the mountains' depth, which it writes there, is not made.)
 	const auto& terrain = Light_frame::get();
-	for (int y = 0; y < height; ++y) {
+	for (int y = 0; y < height
+#ifdef RELIT_CAPTURE_SHIM
+						&& !RELIT_PROBE_OFF("RELIT_PROBE_NOPAVE")
+#endif
+		 ;
+		 ++y) {
 		for (int x = 0; x < width; ++x) {
 			const int i = y * surface->pitch + x;
 			// In 2D the soil normal alone picks out the cobbles.
@@ -1631,15 +1645,33 @@ bool Light_renderer::upload(
 			}
 		}
 	}
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Pave, probe_t);
+	probe_t = Relit_probe::now();
+#endif
 	uint8* fdst = dst + index_size + 2 * plane_size;
 	for (int y = 0; y < height; y++) {
 		std::memcpy(fdst + size_t(y) * width, effects + size_t(y) * surface->pitch, width);
 	}
-	relit::soil_relief(
-			nullptr, plane_dst[1], surface_plane, normal_plane, pixels, albedo, surface->pitch, width, height,
-			int(terrain.world_x) - origin_x, int(terrain.world_y) - origin_y, terrain.on(Light_frame::Fx_detail));
-	roof_lighting.apply(
-			plane_dst[0], plane_dst[1], width, height, origin_x, origin_y, surface_plane, surface->pitch, pixels, albedo);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Copy, probe_t);
+	probe_t = Relit_probe::now();
+	if (!RELIT_PROBE_OFF("RELIT_PROBE_NOSOIL"))
+#endif
+		relit::soil_relief(
+				nullptr, plane_dst[1], surface_plane, normal_plane, pixels, albedo, surface->pitch, width, height,
+				int(terrain.world_x) - origin_x, int(terrain.world_y) - origin_y, terrain.on(Light_frame::Fx_detail));
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Soil, probe_t);
+	probe_t = Relit_probe::now();
+	if (!RELIT_PROBE_OFF("RELIT_PROBE_NOROOF"))
+#endif
+		roof_lighting.apply(
+				plane_dst[0], plane_dst[1], width, height, origin_x, origin_y, surface_plane, surface->pitch, pixels, albedo);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Roof, probe_t);
+	probe_t = Relit_probe::now();
+#endif
 	uint8* cdst = fdst + index_size;
 	for (int y = 0; y < height; y++) {
 		std::memcpy(cdst + size_t(y) * width * 4, ceiling_plane + size_t(y) * surface->pitch, size_t(width) * 4);
@@ -1704,6 +1736,10 @@ bool Light_renderer::upload(
 		std::memset(mdst + print_size, 0, river_size);
 	}
 	SDL_UnmapGPUTransferBuffer(device, transfer);
+#ifdef RELIT_CAPTURE_SHIM
+	Relit_probe::add(Relit_probe::Maps, probe_t);
+	probe_t = Relit_probe::now();
+#endif
 
 	SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device);
 	if (!cmd) {
@@ -1763,7 +1799,14 @@ bool Light_renderer::upload(
 	region.texture      = river_tex;
 	SDL_UploadToGPUTexture(pass, &src, &region, true);
 	SDL_EndGPUCopyPass(pass);
+#ifdef RELIT_CAPTURE_SHIM
+	const bool probe_ok = SDL_SubmitGPUCommandBuffer(cmd);
+	Relit_probe::add(Relit_probe::Submit, probe_t);
+	Relit_probe::add(Relit_probe::Upload, probe_u0);
+	return probe_ok;
+#else
 	return SDL_SubmitGPUCommandBuffer(cmd);
+#endif
 }
 
 // Render a pass over the whole of its target with the current uniforms.
@@ -2301,7 +2344,14 @@ bool Light_renderer::prepare(
 	// 55 MB at 1440p) stayed alive until the card caught up, so memory reached 20 GB and the driver stalled for seconds.
 	// An empty command buffer queued now is done when everything submitted before it is.)
 	if (frame_fences[0]) {
-		SDL_WaitForGPUFences(device, true, &frame_fences[0], 1);
+#ifdef RELIT_CAPTURE_SHIM
+		const Uint64 probe_f0 = Relit_probe::now();
+		if (!RELIT_PROBE_OFF("RELIT_PROBE_NOFENCE"))
+#endif
+			SDL_WaitForGPUFences(device, true, &frame_fences[0], 1);
+#ifdef RELIT_CAPTURE_SHIM
+		Relit_probe::add(Relit_probe::Fence, probe_f0);
+#endif
 		SDL_ReleaseGPUFence(device, frame_fences[0]);
 	}
 	frame_fences[0] = frame_fences[1];
@@ -3050,7 +3100,11 @@ bool Light_renderer::draw(const SDL_FRect* dst, bool* encoded_depth, const std::
 	Relit_shim::dump_target(renderer, "air");
 #endif
 	// Use the same switch as post.frag so it never samples stale cues.
-	if (!(skip & 4) && (u.depth_cue[0] != 0.0f || u.depth_cue[1] > 0.0f)) {
+	if (!(skip & 4) && (u.depth_cue[0] != 0.0f || u.depth_cue[1] > 0.0f)
+#ifdef RELIT_CAPTURE_SHIM
+		&& !RELIT_PROBE_OFF("RELIT_PROBE_NODEPTH")
+#endif
+	) {
 		run_pass(depth);
 	}
 	SDL_SetRenderTarget(renderer, window);

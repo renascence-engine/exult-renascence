@@ -45,6 +45,7 @@ Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "perf.h"
 #include "relit/lightrender.h"
+#include "relit_probe.h"
 #include "relit_shim.h"
 #include "scale_scalefx.h"
 #include "scalefx_gpu.h"
@@ -2810,6 +2811,10 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 #ifdef RELIT_CAPTURE_SHIM
 		// (A frame over 200 ms: the lighting passes, the draw and composite, and SDL_RenderPresent, in microseconds.)
 		const int stall_present_us = Relit_shim::micros_since(stall_t2);
+		Relit_probe::st().us[Relit_probe::Prepare] = stall_prepare_us;
+		Relit_probe::st().us[Relit_probe::Draw]    = stall_draw_us;
+		Relit_probe::st().us[Relit_probe::Present] = stall_present_us;
+		Relit_probe::flush();
 		if (stall_prepare_us + stall_draw_us + stall_present_us > 200000) {
 			std::cout << "[stall] " << SDL_GetTicks() << " prepare " << stall_prepare_us << " draw " << stall_draw_us << " present "
 					  << stall_present_us << std::endl;
