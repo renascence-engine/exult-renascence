@@ -24,6 +24,7 @@ namespace Text_utf8 {
 	static bool is_invalid(std::string_view text, size_t pos, char32_t cp, size_t length) {
 		return cp == replacement && !(length == 3 && text.compare(pos, 3, "\xEF\xBF\xBD") == 0);
 	}
+
 	char32_t decode_one(std::string_view text, size_t pos, size_t& length) {
 		const auto byte = [&](size_t i) {
 			return static_cast<unsigned char>(text[i]);
