@@ -231,7 +231,7 @@ static void test_translate_keyboard_pin() {
 	CHECK(condition.find("(event.text.text[3] & 0xC0) == 0x80") != std::string::npos);
 }
 
-int main() {
+int main() try {
 	test_round_trip();
 	test_invalid_corpus();
 	test_truncate();
@@ -243,4 +243,7 @@ int main() {
 	}
 	std::cout << "text_utf8_test: all checks passed\n";
 	return EXIT_SUCCESS;
+} catch (...) {
+	std::cerr << "text_utf8_test: unexpected exception\n";
+	return 2;
 }

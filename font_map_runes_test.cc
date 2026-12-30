@@ -165,7 +165,7 @@ static void test_parse_and_translate() {
 	CHECK(broken == copy);
 }
 
-int main() {
+int main() try {
 	test_data_file();
 	test_parse_and_translate();
 	if (failures) {
@@ -174,4 +174,7 @@ int main() {
 	}
 	std::cout << "font_map_runes_test: all checks passed\n";
 	return EXIT_SUCCESS;
+} catch (...) {
+	std::cerr << "font_map_runes_test: unexpected exception\n";
+	return 2;
 }
