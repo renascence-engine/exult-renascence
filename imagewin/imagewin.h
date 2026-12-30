@@ -28,6 +28,7 @@ Boston, MA  02111-1307, USA.
 #ifndef INCL_IMAGEWIN
 #define INCL_IMAGEWIN 1
 
+#include "classic_stale.h"
 #include "common_types.h"
 #include "ignore_unused_variable_warning.h"
 #include "imagebuf.h"
@@ -426,6 +427,11 @@ protected:
 	struct SDL_Texture* screen_texture_a;    // What gets drawn to the screen by SDL. The is the accumulation of all updates to
 											 // screen_texture and contains the current full frame being displayed
 
+	// Whether the classic picture (screen_texture_a) is behind the lit one, and the
+	// lit result prepared by show() for the UpdateRect that follows it (-1: none).
+	Classic_stale classic;
+	int           lit_prepared    = -1;
+	bool          classic_skipped = false;
 	// Update screen_texture_a with the dirtyRect changes made to screen_texture and render fullRect of screen_texture_a
 	void UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool for_screenshot, bool already_updated = false);
 

@@ -1885,6 +1885,9 @@
     <ClInclude Include="..\..\imagewin\imagebuf.h">
       <Filter>imagewin</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\imagewin\classic_stale.h">
+      <Filter>imagewin</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\imagewin\imagewin.h">
       <Filter>imagewin</Filter>
     </ClInclude>
