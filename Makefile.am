@@ -547,8 +547,8 @@ sleep_time_test_CPPFLAGS = $(AM_CPPFLAGS)
 # Unit tests (make check). serial-tests avoids needing automake's test-driver.
 AUTOMAKE_OPTIONS = serial-tests
 # Pure text helpers (UTF-8 and line breaking): no SDL, no game state; the tests build their sources directly.
-check_PROGRAMS = text_utf8_test text_linebreak_test font_map_runes_test
-TESTS = text_utf8_test text_linebreak_test font_map_runes_test
+check_PROGRAMS += text_utf8_test text_linebreak_test font_map_runes_test
+TESTS += text_utf8_test text_linebreak_test font_map_runes_test
 text_utf8_test_SOURCES = text_utf8_test.cc shapes/text_utf8.cc shapes/text_utf8.h
 text_utf8_test_CPPFLAGS = $(AM_CPPFLAGS) -DTEXT_SRCDIR=\"$(abs_srcdir)\"
 text_linebreak_test_SOURCES = text_linebreak_test.cc shapes/text_linebreak.cc shapes/text_linebreak.h \
