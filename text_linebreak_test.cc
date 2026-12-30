@@ -188,7 +188,7 @@ static void test_properties() {
 	CHECK(Line_breaker::find(odd, 4).size() == 4);
 }
 
-int main() {
+int main() try {
 	test_conformance();
 	test_basics();
 	test_cjk();
@@ -199,4 +199,7 @@ int main() {
 	}
 	std::cout << "text_linebreak_test: all checks passed\n";
 	return EXIT_SUCCESS;
+} catch (...) {
+	std::cerr << "text_linebreak_test: unexpected exception\n";
+	return 2;
 }
