@@ -353,11 +353,14 @@ IMAGEWIN_OBJS:=\
 SHAPES_OBJS:= \
 	shapes/font.o \
 	shapes/font_map.o \
+	shapes/font_map_runes.o \
 	shapes/fontvga.o\
 	shapes/items.o \
 	shapes/miscinf.o\
 	shapes/shapeinf.o\
 	shapes/shapevga.o \
+	shapes/text_linebreak.o \
+	shapes/text_utf8.o \
 	shapes/u7drag.o \
 	shapes/vgafile.o \
 	shapes/shapeinf/ammoinf.o \

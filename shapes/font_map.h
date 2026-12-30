@@ -48,6 +48,11 @@ constexpr size_t FONT_MAP_MAX_UTF8_BYTES = 4;
 // unchanged and returns 1.
 size_t translate_font_hex_to_utf8(unsigned char font_byte, char out[FONT_MAP_MAX_UTF8_BYTES + 1]);
 
+// Translate Unicode runic characters to the bytes a rune font draws them with, in place, using the "runes"
+// section of font_map.txt (issue #980). Other bytes are kept. Only for text drawn in a rune font; no stock text
+// path calls it, and translate_utf8_to_font_hex() does not read the runes section.
+void translate_runes_to_font_hex(std::string& text);
+
 // Register translate_utf8_to_font_hex() as the Text_msg_file_reader translator
 // and trigger the initial load of font_map.txt. Call once early at startup.
 void init_font_map();

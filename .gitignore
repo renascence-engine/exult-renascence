@@ -347,3 +347,9 @@ npc_slot_test
 /health_bars_test
 /test-driver
 /sleep_time_test
+/text_utf8_test
+/text_linebreak_test
+/text_utf8_test.o
+/text_linebreak_test.o
+/font_map_runes_test
+/font_map_runes_test.o

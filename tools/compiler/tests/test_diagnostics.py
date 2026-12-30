@@ -1437,10 +1437,39 @@ void example 0x901 () { var callback = &helper; script item call callback; }
 
     def test_nonascii_escape_diagnostic_is_printable(self):
         source = self.directory / "input.uc"
-        source.write_bytes(b'void example 0x900 () { say("\\\xff"); }\n')
+        source.write_bytes(b'void example 0x900 () { say("\\\xc3\xa9"); }\n')
         result = self.run_ucc("-c", "never", "-o", str(self.output), str(source))
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn(r"unknown escape sequence '\xFF'", result.stdout)
+        self.assertIn(r"unknown escape sequence '\xC3'", result.stdout)
+    def compile_bytes(self, body):
+        source = self.directory / "input.uc"
+        source.write_bytes(b'#game "blackgate"\n' + body)
+        return self.run_ucc("-c", "never", "-o", str(self.output), str(source))
+    def test_valid_utf8_and_control_bytes_in_strings_compile(self):
+        for body in (b'say("caf\xc3\xa9 \xe4\xb8\xad \xf0\x9f\x98\x80");',
+                     b'say("\x01\x1f frame bytes");',
+                     b'say("plain ASCII");'):
+            with self.subTest(body=body):
+                result = self.compile_bytes(b'void example 0x900 () { ' + body + b' }\n')
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertTrue(self.output.exists())
+    def test_invalid_utf8_in_strings_is_an_error_with_line_number(self):
+        for name, bad in (("latin1 e acute", b"caf\xe9"), ("lone continuation", b"a\x80b"),
+                          ("truncated 3 byte", b"\xe4\xb8"), ("overlong", b"\xc0\xaf"),
+                          ("surrogate", b"\xed\xa0\x80"), ("above U+10FFFF", b"\xf4\x90\x80\x80"),
+                          ("lead byte 0xff", b"\xff")):
+            with self.subTest(name=name):
+                result = self.compile_bytes(b'void example 0x900 () {\n  say("ok");\n  say("' + bad + b'");\n}\n')
+                self.assert_failed(result, "invalid UTF-8 byte 0x")
+                self.assertIn("input.uc:4:", result.stdout)
+    def test_invalid_utf8_after_backslash_and_in_prefix_strings_is_an_error(self):
+        for body in (b'say("\\\xff");', b'say("a" + "\xe9");', b'converse (0) { case "caf\xe9": break; }'):
+            with self.subTest(body=body):
+                result = self.compile_bytes(b'void example 0x900 () { ' + body + b' }\n')
+                self.assert_failed(result, "invalid UTF-8 byte 0x")
+    def test_invalid_utf8_in_comments_is_ignored(self):
+        result = self.compile_bytes(b'// caf\xe9\n/* \xff */ void example 0x900 () {}\n')
+        self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_malformed_token_corpus_does_not_crash_or_hang(self):
         source = '''#game "blackgate"
