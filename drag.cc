@@ -688,11 +688,11 @@ bool Dragging_info::drop_on_map(
 			possible_theft = true;
 		}
 		// Try to place on 'found'.
-		else if ((lift = found->get_lift() + found->get_info().get_3d_height()) <= max_lift) {
-			dropped = gwin->drop_at_lift(to_drop, posx, posy, lift);
+		else if (const int top = found->get_lift() + found->get_info().get_3d_height(); top <= max_lift) {
+			dropped = gwin->drop_at_lift(to_drop, posx, posy, top);
 		} else if (
 				// Object is too tall to drop on.
-				(lift = found->get_info().get_3d_height()) > max_lift) {
+				found->get_info().get_3d_height() > max_lift) {
 			Mouse::mouse()->flash_shape(Mouse::redx);
 			Audio::get_ptr()->play_engine_sfx(
 					Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));

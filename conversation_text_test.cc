@@ -21,7 +21,7 @@ static void Check(const char* name, const std::string& in, const std::string& wa
 	}
 }
 
-int main() {
+int main() try {
 	// Retail strings with a CR/LF + indent run (first = reported, from fn 0x43F Caladin).
 	struct Row {
 		const char* name;
@@ -92,4 +92,7 @@ int main() {
 	}
 	std::printf("conversation_text_test: all passed\n");
 	return 0;
+} catch (...) {
+	std::printf("conversation_text_test: unexpected exception\n");
+	return 2;
 }

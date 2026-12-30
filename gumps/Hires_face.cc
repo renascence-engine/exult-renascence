@@ -181,12 +181,10 @@ namespace Hires_face {
 			return false;
 		}
 		buf->fill8(255);
-		unsigned char* bits  = buf->get_bits();
-		const int      pitch = int(buf->get_line_width());
-		for (int row = 0; row < img.h; ++row) {
-			std::copy(
-					img.px.begin() + std::ptrdiff_t(row) * img.w, img.px.begin() + std::ptrdiff_t(row + 1) * img.w,
-					bits + row * pitch);
+		unsigned char*       bits  = buf->get_bits();
+		const std::ptrdiff_t pitch = buf->get_line_width();
+		for (std::ptrdiff_t row = 0; row < img.h; ++row) {
+			std::copy(img.px.begin() + row * img.w, img.px.begin() + (row + 1) * img.w, bits + row * pitch);
 		}
 		gwin->layer_set_z(s.layer, z);
 		gwin->layer_set_dest(s.layer, x + img.x, y + img.y, img.w, img.h);
