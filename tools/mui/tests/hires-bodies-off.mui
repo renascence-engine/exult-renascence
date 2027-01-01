@@ -1,0 +1,53 @@
+# timeout: 200
+# Stock-unchanged proof of feature/full-body-conversation: the row off (the default) or on with no hires_bodies.flx (BODY_ROW), a real conversation
+# (Stefano, Serpent Isle) and a two-face scene in Classic, Enhanced and Modern. The shots and the classic layer
+# dumps are compared with the base build by hires-bodies-off.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+display 960 600
+wait 600
+set-config config/video/hires_overlays/full_body_conversation ${BODY_ROW}
+style classic
+talk Stefano
+wait 500
+shot ${SHOTS}/off-classic-talk.png
+conv-dump ${SHOTS}/off-classic-talk.excv
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 300
+shot ${SHOTS}/off-classic-two.png
+conv-dump ${SHOTS}/off-classic-two.excv
+conv-end-faces
+style ultima
+talk Stefano
+wait 500
+shot ${SHOTS}/off-ultima-talk.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 300
+shot ${SHOTS}/off-ultima-two.png
+conv-end-faces
+style modern
+talk Stefano
+wait 500
+shot ${SHOTS}/off-modern-talk.png
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-show-face 0 168 0
+conv-show-face 1 20 0
+wait 300
+shot ${SHOTS}/off-modern-two.png
+conv-end-faces
+style classic
+set-config config/video/hires_overlays/full_body_conversation no

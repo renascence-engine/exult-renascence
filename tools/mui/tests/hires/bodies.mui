@@ -1,0 +1,114 @@
+# timeout: 200
+# Full-body portraits in conversations (feature/full-body-conversation), Serpent Isle, 960x600. Run with hires-bodies.sh, which writes
+# the test body set into the throwaway mod's patch folder (hires_bodies.flx: shape 168 at scales 4 and 8, shape 170 at 4,
+# shape 30 damaged; no entry for shape 20).
+#  - row off (default): no body layer, whatever the style;
+#  - row on, Classic menu style: no body layer (the classic conversation is not changed);
+#  - row on, Enhanced and Modern: the speaker's card holds the body (a tall layer inside the display, from the set);
+#    a speaker with no entry, or a damaged one, keeps the face; a body that has not changed is not built again; the
+#    body goes with the history view, the end of the conversation and the row being turned off.
+# Shots go to ${SHOTS}.
+wait 1500
+inv-gump free-avatar
+pause-world on
+display 960 600
+wait 600
+set-config config/video/hires_overlays/full_body_conversation no
+set-config config/video/hires_overlays/conversation_faces no
+conv-body clear
+# ===== row off, every style
+style ultima
+conv-show-face 0 168 0
+wait 300
+conv-body expect-layers 0
+conv-body expect-loads 0
+conv-end-faces
+# ===== classic, row on
+set-config config/video/hires_overlays/full_body_conversation yes
+style classic
+conv-show-face 0 168 0
+wait 300
+conv-body expect-layers 0
+conv-end-faces
+wait 200
+# ===== enhanced
+style ultima
+conv-body clear
+conv-show-face 0 168 0
+wait 400
+conv-body expect-layers 1
+conv-body expect-slot 0 yes
+conv-body expect-taller 0
+conv-body expect-inside 0 0 0 960 600
+conv-body expect-scale 4
+conv-body expect-built 1
+conv-body expect-loads 1
+shot ${SHOTS}/bodies-ultima-on.png
+# the same body again builds nothing
+conv-body clear
+conv-show-face 0 168 0
+wait 200
+conv-body expect-built 0
+# the second speaker has no entry: the face, the body layer is hidden
+conv-show-face 1 20 0
+wait 300
+conv-body expect-layers 0
+shot ${SHOTS}/bodies-ultima-noentry.png
+# back to the first speaker
+conv-show-face 0 168 0
+wait 300
+conv-body expect-slot 0 yes
+# an entry at another shape
+conv-show-face 1 170 0
+wait 300
+conv-body expect-slot 1 yes
+conv-body expect-slot 0 no
+conv-body expect-layers 1
+# a damaged entry falls back to the face
+conv-body clear
+conv-show-face 1 30 0
+wait 300
+conv-body expect-layers 0
+conv-end-faces
+wait 200
+conv-body expect-layers 0
+# the row off hides a body that was showing
+conv-show-face 0 168 0
+wait 300
+conv-body expect-layers 1
+set-config config/video/hires_overlays/full_body_conversation no
+wait 300
+conv-body expect-layers 0
+conv-end-faces
+set-config config/video/hires_overlays/full_body_conversation yes
+# ===== modern, a real conversation and the history view
+style modern
+conv-body clear
+conv-show-face 0 168 0
+wait 400
+conv-body expect-layers 1
+conv-body expect-taller 0
+conv-body expect-inside 0 0 0 960 600
+shot ${SHOTS}/bodies-modern-on.png
+conv-end-faces
+wait 200
+conv-body expect-layers 0
+# a real conversation (Stefano's face is shape 168): the history view hides the body, closing it brings it back
+talk Stefano
+wait 500
+conv-body expect-layers 1
+conv-body expect-taller 0
+shot ${SHOTS}/bodies-modern-talk.png
+key h
+wait 300
+conv-body expect-layers 0
+key escape
+wait 300
+conv-body expect-layers 1
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-body expect-layers 0
+set-config config/video/hires_overlays/full_body_conversation no
+style classic

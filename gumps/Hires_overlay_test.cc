@@ -316,6 +316,72 @@ static void test_face_pass() {
 	CHECK(compose_face(&empty, 5, 0, 4, 4, &g, 12, 12, img) && !img.from_set);
 }
 
+// Full bodies (docs/full_body_portraits.md): the `bodies` source, the scale choice, the fit and the fallbacks.
+static std::vector<uint8_t> body_own(int w, int h) {
+	// w x h indices all 0, one opaque colour (red), own palette, as one PackBits run per up-to-128 bytes.
+	std::vector<uint8_t> r
+			= {uint8_t(w & 0xff), uint8_t((w >> 8) | 0x80), uint8_t(h & 0xff), uint8_t(h >> 8), 0, 0, 0, 0, 1, 255, 0, 0, 255};
+	size_t left = size_t(w) * size_t(h);
+	while (left > 0) {
+		const size_t n = std::min<size_t>(left, 128);
+		r.push_back(uint8_t(257 - n));
+		r.push_back(0);
+		left -= n;
+	}
+	return r;
+}
+
+static void test_bodies() {
+	Assets a;
+	// scales 1-32 for bodies; 52x78 canvas at scale 1 and 2
+	CHECK(a.load(
+			make_flex("bodies 7 0 1 2\nbodies 7 0 2 3\nbodies 9 1 32 4\n", {body_own(52, 78), body_own(104, 156), sprite_2x2()})));
+	const int src = Assets::source_from_name("bodies");
+	CHECK(src == 8 && std::strcmp(Assets::source_name(src), "bodies") == 0);
+	CHECK(a.scales(src) == (std::vector<int>{1, 2, 32}));
+	Assets b;
+	CHECK(!b.load(make_flex("bodies 7 0 33 2\n", {sprite_2x2()})));    // over 32
+	CHECK(!b.load(make_flex("bodies 7 0 0 2\n", {sprite_2x2()})));     // under 1
+	CHECK(has_body(&a, 7, 0) && has_body(&a, 9, 1) && !has_body(&a, 8, 0) && !has_body(&a, 7, 1));
+	CHECK(!has_body(nullptr, 7, 0));
+	Face_image img;
+	// a box of 2 display pixels per game pixel picks scale 2, filled exactly
+	CHECK(compose_body(&a, 7, 0, 104, 156, img) && img.from_set && img.scale == 2 && img.w == 104 && img.h == 156);
+	CHECK(img.pal[0] == 0xffff0000u && img.pal[255] == 0 && img.px[0] == 0);
+	// a wide box: the figure keeps its 2:3 shape and is centred
+	CHECK(compose_body(&a, 7, 0, 300, 156, img) && img.w == 104 && img.h == 156 && img.x == 98 && img.y == 0);
+	// a tall box: width-limited
+	CHECK(compose_body(&a, 7, 0, 52, 400, img) && img.scale == 1 && img.w == 52 && img.h == 78 && img.y == 161);
+	// a tiny box resizes down
+	CHECK(compose_body(&a, 7, 0, 3, 3, img) && img.scale == 1 && img.w == 2 && img.h == 3);
+	// ratio 1.5 is a tie between 1 and 2: the larger
+	CHECK(compose_body(&a, 7, 0, 78, 117, img) && img.scale == 2 && img.w == 78 && img.h == 117);
+	// no body: the caller keeps the face
+	CHECK(!compose_body(&a, 8, 0, 104, 156, img));
+	CHECK(!compose_body(nullptr, 7, 0, 104, 156, img));
+	CHECK(!compose_body(&a, 7, 0, 0, 156, img) && !compose_body(&a, 7, 0, 104, 5000, img));
+	// a face row is not a body
+	Assets f;
+	CHECK(f.load(make_flex("faces 7 0 4 2\n", {body_own(4, 4)})));
+	CHECK(!has_body(&f, 7, 0) && !compose_body(&f, 7, 0, 104, 156, img));
+	// a damaged record (truncated) loads but falls back; a good scale is used instead
+	Assets d;
+	CHECK(d.load(make_flex(
+			"bodies 7 0 2 2\nbodies 7 0 1 3\n", {
+														{2, 0x80, 2, 0},
+                                                        body_own(52, 78)
+    })));
+	CHECK(compose_body(&d, 7, 0, 104, 156, img) && img.scale == 1 && img.w == 104);
+	Assets e;
+	CHECK(e.load(make_flex(
+			"bodies 7 0 2 2\n", {
+										{2, 0x80, 2, 0}
+    })));
+	CHECK(has_body(&e, 7, 0) && !compose_body(&e, 7, 0, 104, 156, img));
+	Assets empty;
+	CHECK(!has_body(&empty, 7, 0) && !compose_body(&empty, 7, 0, 104, 156, img));
+}
+
 int main() {
 	test_scale();
 	test_packbits();
@@ -325,6 +391,7 @@ int main() {
 	test_bars();
 	test_faces_format();
 	test_face_pass();
+	test_bodies();
 	if (failures) {
 		std::cerr << failures << " failures\n";
 		return 1;

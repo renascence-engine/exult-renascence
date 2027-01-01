@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_dialogue_test.h"
 
+#include "Hires_body.h"
 #include "Hires_face.h"
 #include "Mui_dialogue.h"
 #include "Mui_selftest.h"
@@ -658,7 +659,90 @@ namespace {
 	}
 }    // namespace
 
+namespace {
+	// conv-body SUB ARGS: the full-body portraits (Hires_body.h).
+	//   clear | report
+	//   expect-layers N          native body layers visible now
+	//   expect-slot SLOT yes|no  slot has a visible native layer
+	//   expect-built N           bodies built since clear (a kept body is not built again)
+	//   expect-scale N           the art scale of the last built body
+	//   expect-loads N           times hires_bodies.flx was read since clear
+	//   expect-size SLOT W H     the layer's size in display pixels
+	//   expect-inside SLOT X Y W H   the layer lies inside the display rectangle
+	//   expect-taller SLOT       the layer is taller than wide (a 2:3 figure)
+	void run_body(const std::string& rest) {
+		std::istringstream args(rest);
+		std::string        sub;
+		args >> sub;
+		const Hires_body::Report& r    = Hires_body::report();
+		const std::string         name = "conv-body " + rest;
+		if (sub == "clear") {
+			Hires_body::clear_report();
+		} else if (sub == "report") {
+			std::cout << "MUI-TEST info conv-body shows " << r.shows << " declined " << r.declined << " built " << r.built
+					  << " scale " << r.scale << " loads " << r.loads << " rect " << r.x << "," << r.y << " " << r.w << "x" << r.h
+					  << " layers " << Hires_body::visible_layers() << std::endl;
+		} else if (sub == "expect-layers") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(Hires_body::visible_layers() == n, name, std::to_string(Hires_body::visible_layers()));
+		} else if (sub == "expect-built") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(r.built == n, name, std::to_string(r.built));
+		} else if (sub == "expect-scale") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(r.scale == n, name, std::to_string(r.scale));
+		} else if (sub == "expect-loads") {
+			int n = -1;
+			args >> n;
+			Mui_selftest::report(r.loads == n, name, std::to_string(r.loads));
+		} else if (sub == "expect-slot") {
+			int         slot = -1;
+			std::string want;
+			args >> slot >> want;
+			const bool vis = Hires_body::slot_visible(slot);
+			Mui_selftest::report(vis == (want == "yes"), name, vis ? "yes" : "no");
+		} else if (sub == "expect-size") {
+			int slot = -1;
+			int ew   = 0;
+			int eh   = 0;
+			args >> slot >> ew >> eh;
+			int        x, y, w, h;
+			const bool have = Hires_body::slot_rect(slot, x, y, w, h);
+			Mui_selftest::report(have && w == ew && h == eh, name, have ? std::to_string(w) + "x" + std::to_string(h) : "no layer");
+		} else if (sub == "expect-inside") {
+			int slot = -1;
+			int bx   = 0;
+			int by   = 0;
+			int bw   = 0;
+			int bh   = 0;
+			args >> slot >> bx >> by >> bw >> bh;
+			int        x, y, w, h;
+			const bool have = Hires_body::slot_rect(slot, x, y, w, h);
+			const bool ok   = have && x >= bx && y >= by && x + w <= bx + bw && y + h <= by + bh;
+			Mui_selftest::report(
+					ok, name,
+					have ? std::to_string(x) + "," + std::to_string(y) + " " + std::to_string(w) + "x" + std::to_string(h)
+						 : "no layer");
+		} else if (sub == "expect-taller") {
+			int slot = -1;
+			args >> slot;
+			int        x, y, w, h;
+			const bool have = Hires_body::slot_rect(slot, x, y, w, h);
+			Mui_selftest::report(have && h > w, name, have ? std::to_string(w) + "x" + std::to_string(h) : "no layer");
+		} else {
+			Mui_selftest::report(false, name, "unknown conv-body command");
+		}
+	}
+}    // namespace
+
 bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
+	if (cmd == "conv-body") {
+		run_body(rest);
+		return true;
+	}
 	if (cmd == "conv-hires") {
 		run_hires(rest);
 		return true;
