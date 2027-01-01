@@ -191,6 +191,7 @@ private:
 		TileRect         inner;    // The page inside the frame, less padding.
 		TileRect         cards[2];
 		bool             card_shown[2] = {false, false};    // Only the speaker's slot, when it has a portrait.
+		bool             body_card[2]  = {false, false};    // The card holds a full body (Hires_body.h), not a face.
 		TileRect         portrait;                          // The speaker's portrait card (empty: none).
 		TileRect         text;
 		TileRect         answers;    // Visible answer area (when choosing), above the footer.

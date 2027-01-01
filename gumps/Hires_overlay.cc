@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump.h"
 #include "Hires_assets.h"
 #include "Hires_bars.h"
+#include "Hires_body.h"
 #include "Hires_face.h"
 #include "Hires_sink.h"
 #include "Mui_font.h"
@@ -668,6 +669,7 @@ namespace Hires_overlay {
 	void refresh_config() {
 		option_state = -1;
 		Hires_face::refresh_config();    // Shares the config prefix: the conversation faces' option.
+		Hires_body::refresh_config();    // ... and the full-body options.
 		if (Custom_bar* bar = Custom_bar::get()) {
 			bar->refresh();
 		}

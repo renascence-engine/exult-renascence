@@ -127,4 +127,66 @@ namespace Hires {
 		}
 		return false;
 	}
+
+	bool has_body(const Assets* set, int shape, int frame) {
+		const int src = Assets::source_from_name("bodies");
+		if (!set || set->empty() || src < 0) {
+			return false;
+		}
+		for (const int sc : set->scales(src)) {
+			if (set->has(src, shape, frame, sc)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool compose_body(const Assets* set, int shape, int frame, int bw, int bh, Face_image& out) {
+		const int src = Assets::source_from_name("bodies");
+		if (!set || set->empty() || src < 0 || bw <= 0 || bh <= 0 || bw > max_face_box || bh > max_face_box) {
+			return false;
+		}
+		// Display pixels per game pixel of the 52 x 78 canvas.
+		const float      ratio = std::min(float(bw) / float(body_w), float(bh) / float(body_h));
+		std::vector<int> order = set->scales(src);
+		std::sort(order.begin(), order.end(), [&](int a, int b) {
+			const float da = std::fabs(float(a) - ratio);
+			const float db = std::fabs(float(b) - ratio);
+			return da != db ? da < db : a > b;
+		});
+		for (const int sc : order) {
+			Sprite   s;
+			uint32_t pal[256];
+			if (!set->find_own(src, shape, frame, sc, s, pal)) {
+				continue;
+			}
+			int x, y, w, h;
+			if (!fit_box(s.w, s.h, bw, bh, x, y, w, h)) {
+				continue;
+			}
+			Sprite r = (w == s.w && h == s.h) ? std::move(s) : resize_nearest(s, w, h);
+			if (r.px.empty()) {
+				continue;
+			}
+			out          = Face_image();
+			out.x        = x;
+			out.y        = y;
+			out.w        = r.w;
+			out.h        = r.h;
+			out.px       = std::move(r.px);
+			out.from_set = true;
+			out.scale    = sc;
+			std::copy(pal, pal + 256, out.pal);
+			out.pal[255] = 0;
+			// A see-through entry of the record's palette is made transparent (a zero entry would mean "the
+			// layer's own colour").
+			for (uint8_t& v : out.px) {
+				if (v != 255 && out.pal[v] == 0) {
+					v = 255;
+				}
+			}
+			return true;
+		}
+		return false;
+	}
 }    // namespace Hires

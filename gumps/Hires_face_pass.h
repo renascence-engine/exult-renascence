@@ -56,5 +56,15 @@ namespace Hires {
 	// neither can: the caller keeps the stock drawing.
 	bool compose_face(
 			const Assets* set, int shape, int frame, int fw, int fh, const Game_face* game, int bw, int bh, Face_image& out);
+	// A full-body figure (docs/full_body_portraits.md) is packed on a canvas of body_w x body_h game pixels
+	// (52 x 78, 2:3); a record at scale k is 52k x 78k art pixels.
+	constexpr int body_w = 52;
+	constexpr int body_h = 78;
+	// Build the full body of face (shape, frame) from the `bodies` rows of `set` to fit a box of bw x bh
+	// display pixels: the scale nearest to the display ratio (on a tie the larger), fitted inside the box with
+	// its proportions kept. False when `set` is null or empty, has no such body, or the record is damaged.
+	bool compose_body(const Assets* set, int shape, int frame, int bw, int bh, Face_image& out);
+	// Is there a body for (shape, frame) at any scale?
+	bool has_body(const Assets* set, int shape, int frame);
 }    // namespace Hires
 #endif
