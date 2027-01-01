@@ -21,6 +21,7 @@
 		D07C643B0CE7464EB6D598AB /* Gump_skin.cc in Sources */ = {isa = PBXBuildFile; fileRef = E0E20FA8DE6C755F5E6B39F3 /* Gump_skin.cc */; };
 		69EBE6A1A3AAC466BCBD22BE /* Hires_assets.cc in Sources */ = {isa = PBXBuildFile; fileRef = 2A9C4F776D5A5BC81360B6C9 /* Hires_assets.cc */; };
 		2F63FFBBC931DE8EE471B028 /* Hires_bars.cc in Sources */ = {isa = PBXBuildFile; fileRef = 71B4E5D5C25E2F7856947378 /* Hires_bars.cc */; };
+		A1B2C3D4E5F60718293A4B5E /* Hires_body.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* Hires_body.cc */; };
 		19FC58CEC10C1291DA784E42 /* Hires_face.cc in Sources */ = {isa = PBXBuildFile; fileRef = 4B17A6DECB32B58757D70E37 /* Hires_face.cc */; };
 		54F3B8892F0F5B273B34E4C6 /* Hires_face_pass.cc in Sources */ = {isa = PBXBuildFile; fileRef = E4EB9D46F9DB8202732E3CD1 /* Hires_face_pass.cc */; };
 		54987BE4AFEE3514FD7705E8 /* Hires_overlay.cc in Sources */ = {isa = PBXBuildFile; fileRef = 0293BCCC1C1350462A09FB61 /* Hires_overlay.cc */; };
@@ -473,6 +474,8 @@
 		2A9C4F776D5A5BC81360B6C9 /* Hires_assets.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_assets.cc; path = ../gumps/Hires_assets.cc; sourceTree = SOURCE_ROOT; };
 		7938C3BB45138C56B51CC7C2 /* Hires_bars.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_bars.h; path = ../gumps/Hires_bars.h; sourceTree = SOURCE_ROOT; };
 		71B4E5D5C25E2F7856947378 /* Hires_bars.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_bars.cc; path = ../gumps/Hires_bars.cc; sourceTree = SOURCE_ROOT; };
+		A1B2C3D4E5F60718293A4B5C /* Hires_body.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_body.cc; path = ../gumps/Hires_body.cc; sourceTree = SOURCE_ROOT; };
+		A1B2C3D4E5F60718293A4B5D /* Hires_body.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_body.h; path = ../gumps/Hires_body.h; sourceTree = SOURCE_ROOT; };
 		4B17A6DECB32B58757D70E37 /* Hires_face.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_face.cc; path = ../gumps/Hires_face.cc; sourceTree = SOURCE_ROOT; };
 		3705DF8EF6316279C79C9A27 /* Hires_face.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = Hires_face.h; path = ../gumps/Hires_face.h; sourceTree = SOURCE_ROOT; };
 		E4EB9D46F9DB8202732E3CD1 /* Hires_face_pass.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = Hires_face_pass.cc; path = ../gumps/Hires_face_pass.cc; sourceTree = SOURCE_ROOT; };
@@ -1867,6 +1870,8 @@
 				2A9C4F776D5A5BC81360B6C9 /* Hires_assets.cc */,
 				7938C3BB45138C56B51CC7C2 /* Hires_bars.h */,
 				71B4E5D5C25E2F7856947378 /* Hires_bars.cc */,
+				A1B2C3D4E5F60718293A4B5C /* Hires_body.cc */,
+				A1B2C3D4E5F60718293A4B5D /* Hires_body.h */,
 				4B17A6DECB32B58757D70E37 /* Hires_face.cc */,
 				3705DF8EF6316279C79C9A27 /* Hires_face.h */,
 				E4EB9D46F9DB8202732E3CD1 /* Hires_face_pass.cc */,
@@ -2558,6 +2563,7 @@
 				D07C643B0CE7464EB6D598AB /* Gump_skin.cc in Sources */,
 				69EBE6A1A3AAC466BCBD22BE /* Hires_assets.cc in Sources */,
 				2F63FFBBC931DE8EE471B028 /* Hires_bars.cc in Sources */,
+				A1B2C3D4E5F60718293A4B5E /* Hires_body.cc in Sources */,
 				19FC58CEC10C1291DA784E42 /* Hires_face.cc in Sources */,
 				54F3B8892F0F5B273B34E4C6 /* Hires_face_pass.cc in Sources */,
 				54987BE4AFEE3514FD7705E8 /* Hires_overlay.cc in Sources */,

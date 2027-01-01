@@ -2228,3 +2228,5 @@
 0x1381:Draw the party health display and the shortcut bar sharp at the screen's resolution: smoothed art, and bars drawn at full detail. Enhanced and Modern only; Classic is not changed.
 0x1480:Hi-res conversation faces
 0x1481:Draw the face in a conversation sharp at the screen's resolution: a hi-res face from the mod when it has one, else the game's face smoothed. All three styles. Off: the original faces.
+0x14A0:Full-body portraits in conversations
+0x14A1:Show a speaker's full-body picture instead of the face in a conversation, where the mod has one for that character; everyone else keeps the face. Enhanced and Modern only.

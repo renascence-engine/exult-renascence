@@ -415,6 +415,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Hi-res conversation faces (Hires_face.h): all three styles.
 		rows.push_back(on_off(
 				"hires_conversation_faces", 0x1480, 0x1481, "config/video/hires_overlays/conversation_faces", Apply::now, "no"));
+		// Full-body portraits (Hires_body.h): Enhanced and Modern only.
+		rows.push_back(on_off(
+				"full_body_conversation", 0x14A0, 0x14A1, "config/video/hires_overlays/full_body_conversation", Apply::now, "no"));
 		// The seasons (seasons_core.h) have their data in Serpent Isle only.
 		if (Game::get_game_type() == SERPENT_ISLE) {
 			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));
