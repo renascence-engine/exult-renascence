@@ -177,7 +177,12 @@ bin_PROGRAMS =
 endif
 endif
 
+# Headless scenario for --autotest-npc and --autotest-event; skips (77) without Serpent Isle and SIR_ROOT.
+TESTS = tools/test/autotest_options.sh
+
 EXTRA_DIST = 	\
+	tools/test/autotest_options.sh \
+	tools/test/autotest_probe.uc \
 	README \
 	FAQ \
 	README.md \
