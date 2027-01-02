@@ -162,6 +162,7 @@
 #define GAMEDAT_PAPERDOLL   "<GAMEDAT>/paperdoll.dat"
 #define GAMEDAT_WORLDMAP    "<GAMEDAT>/worldmap.dat"
 #define GAMEDAT_CODEX       "<GAMEDAT>/codex.txt"
+#define MODSTAMPDAT "<GAMEDAT>/modstamp.dat"
 
 #define TEXTMSGS       "<STATIC>/textmsg.txt"
 #define PATCH_TEXTMSGS "<PATCH>/textmsg.txt"

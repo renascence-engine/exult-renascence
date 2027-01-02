@@ -968,9 +968,21 @@ public:
 	uint32 get_play_seconds() const;
 	void   set_play_seconds(uint32 secs);
 
+	// Mod id and version found in the last restored savegame; empty if it had none.
+	const std::string& get_saved_mod_id() const {
+		return saved_mod_id;
+	}
+
+	const std::string& get_saved_mod_version() const {
+		return saved_mod_version;
+	}
+
 private:
 	// Take the play time from gamedat's save info and restart the clock.
 	void read_play_time();
+	std::string saved_mod_id;
+	std::string saved_mod_version;
+	void        read_mod_stamp();
 #ifdef HAVE_ZIP_SUPPORT
 	bool get_saveinfo_zip(
 			const char* fname, char*& name, std::unique_ptr<Shape_file>& map, SaveGame_Details*& details, SaveGame_Party*& party);
