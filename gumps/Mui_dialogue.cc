@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Configuration.h"
 #include "Controller.h"
+#include "Hires_body.h"
 #include "Hires_face.h"
 #include "Mui_font.h"
 #include "Mui_painter.h"
@@ -317,6 +318,7 @@ bool Mui_dialogue::ensure_layers() {
 
 void Mui_dialogue::destroy_layers() {
 	Hires_face::release_all();
+	Hires_body::release_all();
 	Image_window* w = iwin();
 	if (layer >= 0) {
 		w->destroy_layer(layer);
@@ -343,6 +345,7 @@ void Mui_dialogue::hide() {
 		w->layer_set_visible(bg_layer, false);
 	}
 	Hires_face::hide_all();
+	Hires_body::hide_all();
 	shown = false;
 	Tts::get().end_session();
 	Game_window::get_instance()->set_all_dirty();
@@ -594,7 +597,21 @@ void Mui_dialogue::layout(Mui_painter& p) {
 			fh = fr->get_height();
 		}
 		const int old_s = fw > 0 && fh > 0 ? std::min((old_side - 2 * pad) / fw, (old_side - 2 * pad) / fh) : 0;
-		if (old_s >= 1) {
+		// A full body (Hires_body.h) replaces the face: a tall card, 40% of the display's height at most.
+		int body_w = 0;
+		int body_h = 0;
+		if (Hires_body::available(faces[size_t(spk)].shape, faces[size_t(spk)].frame)) {
+			Hires_body::card_size(layer_h, C.w - 2 * pad, body_w, body_h);
+			if (body_h + 2 * pad > C.h / 2) {    // Leave the text and the answers room on a short display.
+				body_h = std::max(0, C.h / 2 - 2 * pad);
+				body_w = body_h * 2 / 3;
+			}
+		}
+		if (body_w > 0 && body_h > 0) {
+			pw_card          = body_w + 2 * pad;
+			ph_card          = body_h + 2 * pad;
+			L.body_card[spk] = true;
+		} else if (old_s >= 1) {
 			// Twice the old scale, kept to half the width and a third of the height.
 			int s = 2 * old_s;
 			while (s > old_s && (fw * s + 2 * pad > C.w / 2 || fh * s + 2 * pad > C.h / 3)) {
@@ -1209,8 +1226,19 @@ void Mui_dialogue::paint_faces(Mui_painter& p) {
 			if (native) {
 				Hires_face::hide(int(i));
 			}
+			Hires_body::hide(int(i));
 			continue;
 		}
+		if (lay.body_card[i]) {
+			// The card was laid out for a full body (Hires_body.h): the body replaces the face.
+			TileRect bin = lay.cards[i];
+			bin.enlarge(-pad);
+			if (Hires_body::show(int(i), f.shape, f.frame, bin.x, bin.y, bin.w, bin.h, face_z)) {
+				Hires_face::hide(int(i));
+				continue;
+			}
+		}
+		Hires_body::hide(int(i));
 		ShapeID      sid(f.shape, f.frame, SF_FACES_VGA);
 		Shape_frame* fr = sid.get_shape();
 		if (!fr || fr->get_width() <= 0 || fr->get_height() <= 0) {
@@ -1286,6 +1314,7 @@ void Mui_dialogue::paint() {
 		paint_faces(fp);
 	} else {
 		Hires_face::hide_all();
+		Hires_body::hide_all();
 	}
 	fbuf->clear_clip();
 	w->layer_set_dirty(layer);

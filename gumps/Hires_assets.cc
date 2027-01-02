@@ -24,8 +24,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 namespace Hires {
 	namespace {
-		const char* const source_names[] = {"shapes", "gumps", "paperdol", "sprites", "faces", "exult", "game", "shortcut"};
-		constexpr int     source_count   = 8;
+		const char* const source_names[]
+				= {"shapes", "gumps", "paperdol", "sprites", "faces", "exult", "game", "shortcut", "bodies"};
+		constexpr int source_count = 9;
 
 		uint32_t rd32(const uint8_t* p) {
 			return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
@@ -39,7 +40,7 @@ namespace Hires {
 		constexpr uint32_t flex_magic = 0xffff1a00U;
 		constexpr int      max_dim    = 4096;
 		constexpr int      max_scale  = 8;     // Sources other than faces
-		constexpr int      max_faces  = 32;    // The faces source (hi-res portraits)
+		constexpr int      max_faces  = 32;    // The faces and bodies sources (hi-res portraits)
 		constexpr int      own_flag   = 0x8000;
 	}    // namespace
 
@@ -244,7 +245,7 @@ namespace Hires {
 				continue;    // blank or comment
 			}
 			const int source = source_from_name(src);
-			const int limit  = src == "faces" ? max_faces : max_scale;
+			const int limit  = src == "faces" || src == "bodies" ? max_faces : max_scale;
 			if (source < 0 || scale < 1 || scale > limit || rec < 2 || rec >= r.size()) {
 				return false;
 			}

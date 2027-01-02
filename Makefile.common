@@ -273,6 +273,7 @@ GUMPS_OBJS:= \
 	gumps/Gump_skin.o \
 	gumps/Hires_assets.o \
 	gumps/Hires_bars.o \
+	gumps/Hires_body.o \
 	gumps/Hires_face.o \
 	gumps/Hires_face_pass.o \
 	gumps/Hires_overlay.o \

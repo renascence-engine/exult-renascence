@@ -962,6 +962,9 @@
     <ClCompile Include="..\..\gumps\Hires_bars.cc">
       <Filter>gumps</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\gumps\Hires_body.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\gumps\Hires_face.cc">
       <Filter>gumps</Filter>
     </ClCompile>
@@ -2111,6 +2114,9 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Hires_bars.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Hires_body.h">
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Hires_face.h">

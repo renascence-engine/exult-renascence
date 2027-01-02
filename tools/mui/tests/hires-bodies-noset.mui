@@ -1,0 +1,35 @@
+# timeout: 120
+# Full-body portraits: the row on but no usable hires_bodies.flx (missing, not a FLEX, or a FLEX with no bodies rows).
+# Every speaker keeps the face: no body layer in any style. Run with hires-bodies.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+display 960 600
+wait 600
+set-config config/video/hires_overlays/conversation_faces no
+set-config config/video/hires_overlays/full_body_conversation yes
+style ultima
+conv-show-face 0 168 0
+wait 300
+conv-body expect-layers 0
+conv-end-faces
+style modern
+conv-show-face 0 168 0
+wait 300
+conv-body expect-layers 0
+conv-end-faces
+wait 200
+talk Stefano
+wait 500
+conv-body expect-layers 0
+key space
+wait 300
+conv-choose-key bye
+wait 500
+conv-end-faces
+style classic
+conv-show-face 0 168 0
+wait 300
+conv-body expect-layers 0
+conv-end-faces
+set-config config/video/hires_overlays/full_body_conversation no

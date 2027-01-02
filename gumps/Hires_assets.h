@@ -27,7 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  (index 255 is transparent), record 1 the manifest text, and every other
  *  record one sprite. A manifest row is
  *      source shape frame scale record
- *  with source one of shapes, gumps, paperdol, sprites, faces, exult, game, shortcut.
+ *  with source one of shapes, gumps, paperdol, sprites, faces, exult, game, shortcut, bodies.
  *  A sprite record is  u16 w, u16 h, s16 hotx, s16 hoty  (all little
  *  endian, in art pixels at the entry's scale), then w*h palette indices
  *  packed with PackBits.
@@ -36,6 +36,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  record whose width has bit 15 set carries its own palette, u8 n (1-254) then n x R,G,B,A, between
  *  the header and the PackBits data; its indices run 0..n-1 and 255 is transparent. The `faces`
  *  source may use scales 1-32 (the other sources 1-8).
+ *
+ *  Bodies (full-body portraits, docs/full_body_portraits.md) are the same as faces, in a file of their own,
+ *  hires_bodies.flx: `bodies <face shape> <frame> <scale> <record>`, scales 1-32, own-palette records.
  */
 namespace Hires {
 	struct Sprite {

@@ -370,3 +370,4 @@ config/video/palette_rules/dim/max|int|100|0..100|restart|Palette rules: the mos
 config/mapedit/undo_depth|int|50|0..1000|restart|Exult Studio map editing: how many edits Undo remembers. 0 turns undo off.
 config/video/hires_overlays/conversation_faces|bool|no||now|Hi-res conversation faces: the conversation face is drawn at the screen's resolution in every style, from a hi-res face in <PATCH>/hires_overlays.flx (faces rows), else the game's face through Scale2x/3x
 config/gameplay/text_effect_duration|int|100|100..400|now|Floating text duration: percent of the stock time (10 ticks) that floating text stays up. 100 is the original game; above 100 longer texts stay longer.
+config/video/hires_overlays/full_body_conversation|bool|no||now|Full-body portraits in conversations: a speaker with a full-body picture in <PATCH>/hires_bodies.flx (bodies rows) shows it instead of the face in the themed conversation (Enhanced and Modern; ignored in Classic)

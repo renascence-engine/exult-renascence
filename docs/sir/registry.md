@@ -564,3 +564,13 @@ Branch `fix/floating-text-duration`. Card: `.agents/tasks/pm/cards/text-effect-d
 | exultmsg ids | 0x1490-0x149F | 0x1490 "Floating text duration", 0x1491 its help. 0x1492-0x149F free. |
 | Config keys | `config/gameplay/text_effect_duration` | 100 by default (stock). In `data/mui_config_keys.txt`. Options row `engine/text_effect_duration`. |
 | Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
+## 42. full-body-portraits block (31 Dec 2026, Screens stream, edition T)
+Branch `feature/full-body-conversation` (step 1), cut from `feature/hires-conversation-portraits` e08f9877d (its one declared dependency). Card: `.agents/tasks/pm/cards/full-body-portraits.md`. Doc: `docs/full_body_portraits.md` (after merge). Step 2 (`feature/full-body-bestiary`) uses the same block.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x14A0-0x14A7 | 0x14A0 "Full-body portraits in conversations", 0x14A1 its help, 0x14A2 "Full-body portraits in the Bestiary", 0x14A3 its help (step 2). 0x14A4-0x14A7 free. 0x14A8-0x14AF returned to the free range. |
+| Config keys | `config/video/hires_overlays/full_body_conversation`, `.../full_body_codex` | `no` by default. In `data/mui_config_keys.txt`. Manifest rows `display/full_body_conversation`, `display/full_body_codex`. |
+| Patch-folder data files | `hires_bodies.flx` (new file, existing container format) | `bodies` source rows `bodies <face shape> <frame> <scale> <record>`, scales 4 and 8 shipped (1-32 allowed). Read only while a full-body row is on. One optional `codex.txt` line pair, `portrait:` / `portrait_frame:` (step 2). |
+| `flx.in` entries | none | No bodies are bundled. |
+| Environment | `EXULT_HIRES_BODIES` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | |
