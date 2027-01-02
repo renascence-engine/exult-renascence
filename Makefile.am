@@ -328,7 +328,12 @@ test_terrain_drag_template_CPPFLAGS = $(AM_CPPFLAGS)
 # Map-editing undo stack (map_undo.cc): steps, grouping, depth, redo.
 test_map_undo_SOURCES = tests/test_map_undo.cc map_undo.cc
 test_map_undo_CPPFLAGS = $(AM_CPPFLAGS)
+# Headless scenario for --autotest-npc and --autotest-event; skips (77) without Serpent Isle and SIR_ROOT.
+TESTS += tools/test/autotest_options.sh
+
 EXTRA_DIST = 	\
+	tools/test/autotest_options.sh \
+	tools/test/autotest_probe.uc \
 	README \
 	FAQ \
 	README.md \
