@@ -1,0 +1,23 @@
+# Conversation CR/LF collapse (edition T)
+Branch `fix/conversation-crlf-collapse` on renascence-engine/exult-renascence, cut from upstream `origin/master` 4533e1c4e. Board row T-11 (si-restored #29, part 2). Installed in batch 30 (29 Dec 2026). Upstream: PR #1148 (opened 29 Dec with the test file and a `Makefile.am` block; board Q32 and N47 hold the decision to drop them, nothing pushed). The local `pr/conversation-crlf-collapse` is the fix without them. The test, its `Makefile.am` block and this doc belong to the fork branch only (engineering-policy rule 7b).
+Some retail conversation lines have a CR/LF followed by tabs in the middle of a sentence. It looks like a source-code line wrap. Exult's `Font::paint_text_box` treats the CR/LF as a hard break and draws the tabs as an indent. Caladin (usecode function 0x43F) says "Documents signed by", then starts a new line indented with seven tabs for "the traitor!". Julia, Topo, Draxinar, a shopkeeper line, a debug string and Black Gate strings do the same.
+## How it works
+`Collapse_linebreak_indent(std::string&)` (inline, in `usecode/conversation.h`) scans the text once. A run of CR and LF characters that is followed by at least one space or tab becomes a single space, and the blanks after it are dropped. `Conversation::show_npc_message` calls it on the translated text, one line after `translate_usecode_text`, before the text is laid out.
+- A line break that is **not** followed by a blank stays. `"one\ntwo"` and `"one\r\ntwo"` still break, and a trailing newline stays.
+- A tab that follows no line break stays (`"plain text\twith a tab"`).
+- Only the NPC's spoken text goes through `show_npc_message`. Books, scrolls, signs, gumps, the player's answer choices and the text of other windows are not touched.
+- A line that already ends in a space before the CR/LF ends up with two spaces (some Black Gate strings). Two spaces are not a break; they show as a slightly wider gap at most.
+No data file, no config key, no id, no option. It is a bug-class display fix and is on by default (James chose the engine route over an SI Fixes override on 29 Dec, because it also covers Black Gate; an SI Fixes override could only replace whole functions).
+## Tests
+- `make check`: `conversation_text_test` (`conversation_text_test.cc`, `Makefile.am` block added in the second commit `dc52cca1c`). 14 retail strings (the Caladin, Draxinar, Julia, Topo, shopkeeper, debug and two Black Gate lines) must equal the same text with one space, plus the unchanged cases above and "a break after a collapsed run still breaks at the next bare LF". It passes with the fix and fails without it. The test's header notes the effect on layout: Caladin's line is 1 line at a 400 px box and 2 at 300 px once collapsed, and 2 lines at both widths before.
+- Headless scenario `tools/mui/tests/conversation-collapse.mui` (integration wiring commit `917f96ab2`, not on this branch): the selftest command `expect-collapse-caladin` runs Caladin's string through the function and expects "...Documents signed by the traitor!". It runs with the rest of `tools/mui/tests/run.sh`.
+## Timings against the budgets
+Not a render or UI-widget change. The collapse is one pass over the text of each NPC message, a few hundred bytes, when the message is shown. Nothing runs per frame, so no frame or UI budget applies. It was not timed on its own.
+Batch 30 results (`.agents/tasks/batch30/batch-results.md`): the Mui suite and `make check` pass; ASan+UBSan reports nothing; `leaks --atExit` reports no new leaks against the base. clang-tidy reported one bug-class item in the test (an exception escaping `main` in `conversation_text_test.cc`), fixed on `fix/batch31-hygiene` (T-12), not in the fix itself.
+## Known problems and limits
+- Only the NPC speech path is covered. If a retail string with the same wrap turns up in a book, sign or menu, those paths still show the break.
+- The original engine's own behaviour is not confirmed. PR #1148 asks the maintainers whether the original also drew a break; if so, the collapse can become a config option. Until someone says so it is unconditional.
+- A string that wants a break after a space-led line (a deliberate "\r\n" plus a leading blank) would be joined. None was found in the 14 retail strings checked; the rest of the retail text was not scanned for it.
+## What's next
+- Wait for maintainers' comments on #1148, and rework as asked. Drop the test file and the `Makefile.am` block from the PR head if they ask, or before, if James decides so (Q32).
+- If a second text path (books or signs) shows the same wrap, call the same function there.
