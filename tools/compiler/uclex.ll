@@ -226,79 +226,42 @@ static int Integer_literal(const char* text, int base) {
 }
 
 /*
- *	Return the length of the valid UTF-8 sequence at the start of [from, end),
- *	or 0 if the bytes there do not start a valid sequence. ASCII (including
- *	control characters, which the official translations use as frame bytes)
- *	is always valid. Overlong forms, surrogates and values above U+10FFFF are
- *	not.
+ *	Get the length of the valid UTF-8 sequence at 'text', which starts with a
+ *	byte >= 0x80. Overlong forms, surrogates, values above U+10FFFF and
+ *	truncated sequences are invalid.
+ *
+ *	Output:	Length of the sequence (2-4), or 0 if it is not valid UTF-8.
  */
-static size_t Utf8_sequence_length(const unsigned char* from, const unsigned char* end) {
-	const unsigned char lead = *from;
-	if (lead < 0x80) {
-		return 1;
-	}
-	size_t        count;
-	unsigned char low = 0x80;    // Allowed range of the first continuation byte.
-	unsigned char high = 0xBF;
-	if (lead >= 0xC2 && lead <= 0xDF) {
-		count = 2;
-	} else if (lead >= 0xE0 && lead <= 0xEF) {
-		count = 3;
-		if (lead == 0xE0) {
-			low = 0xA0;
-		} else if (lead == 0xED) {
-			high = 0x9F;
-		}
-	} else if (lead >= 0xF0 && lead <= 0xF4) {
-		count = 4;
-		if (lead == 0xF0) {
-			low = 0x90;
-		} else if (lead == 0xF4) {
-			high = 0x8F;
-		}
+static size_t Utf8_sequence_length(const char* text) {
+	const auto* bytes = reinterpret_cast<const unsigned char*>(text);
+	size_t      length;
+	unsigned    lowest;    // Smallest code point that needs this many bytes.
+	unsigned    code;
+	if (bytes[0] >= 0xC2 && bytes[0] <= 0xDF) {
+		length = 2;
+		lowest = 0x80;
+		code   = bytes[0] & 0x1F;
+	} else if ((bytes[0] & 0xF0) == 0xE0) {
+		length = 3;
+		lowest = 0x800;
+		code   = bytes[0] & 0x0F;
+	} else if (bytes[0] >= 0xF0 && bytes[0] <= 0xF4) {
+		length = 4;
+		lowest = 0x10000;
+		code   = bytes[0] & 0x07;
 	} else {
 		return 0;
 	}
-	if (static_cast<size_t>(end - from) < count || from[1] < low || from[1] > high) {
-		return 0;
-	}
-	for (size_t i = 2; i < count; ++i) {
-		if ((from[i] & 0xC0) != 0x80) {
+	for (size_t i = 1; i < length; i++) {
+		if ((bytes[i] & 0xC0) != 0x80) {    // Also catches the terminating null.
 			return 0;
 		}
+		code = (code << 6) | (bytes[i] & 0x3F);
 	}
-	return count;
-}
-/*
- *	Report every byte of a string literal that is not valid UTF-8 (issue #979).
- *	'from' follows the opening quote; the literal ends at its closing quote.
- *
- *	Output:	true if the literal is valid.
- */
-static bool Validate_string_utf8(const char* from, const Uc_location& token_location) {
-	const char* begin = from - 1;    // Include the opening quote in offsets.
-	const char* end   = from;
-	while (*end && *end != '\"') {
-		if (*end == '\\' && end[1]) {
-			++end;    // The escaped byte is part of the literal too.
-		}
-		++end;
+	if (code < lowest || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) {
+		return 0;
 	}
-	bool valid = true;
-	while (from < end) {
-		const size_t length = Utf8_sequence_length(
-				reinterpret_cast<const unsigned char*>(from), reinterpret_cast<const unsigned char*>(end));
-		if (length == 0) {
-			valid = false;
-			token_location.at_offset(begin, from - begin, 1)
-					.error("invalid UTF-8 byte 0x%02X in string literal; source files must be UTF-8",
-						   static_cast<unsigned>(static_cast<unsigned char>(*from)));
-			++from;    // Resynchronise on the next byte.
-		} else {
-			from += length;
-		}
-	}
-	return valid;
+	return length;
 }
 /*
  *	Make a copy of a string, interpreting '\' codes.
@@ -311,16 +274,34 @@ char* Handle_string(
 		size_t      length) {
 	const Uc_location token_location;
 	const char* begin = from - 1; // Include the opening quote in offsets.
-	Validate_string_utf8(from, token_location);
 	char* to  = new char[length];    // (Bigger than needed.)
 	char* str = to;
 
 	// Note: strings from the official translations can contain almost all
 	// control characters. So we can only filter out nulls here.
+	// Bytes at or above 0x80 must form valid UTF-8.
 	// TODO: Let UCC specify a codepage for source files, a codepage for output,
 	// and convert between them here. Once this is done, default to UTF-8 for
 	// source and the "code page" of the official U7/SI translations.
 	while (*from && *from != '\"') {
+		if (static_cast<unsigned char>(*from) >= 0x80) {
+			const size_t seq = Utf8_sequence_length(from);
+			if (seq == 0) {
+				token_location.at_offset(begin, from - begin)
+						.error("invalid UTF-8 byte 0x%02X in string literal; source files must be UTF-8",
+								static_cast<unsigned>(static_cast<unsigned char>(*from)));
+				*to++ = *from++;
+				// Report the whole malformed sequence once.
+				while ((static_cast<unsigned char>(*from) & 0xC0) == 0x80) {
+					*to++ = *from++;
+				}
+			} else {
+				for (size_t i = 0; i < seq; i++) {
+					*to++ = *from++;
+				}
+			}
+			continue;
+		}
 		if (*from != '\\') {
 			*to++ = *from++;
 			continue;
